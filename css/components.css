@@ -600,11 +600,7 @@
 .apple-headline-bar {
   background: linear-gradient(180deg, #fbfbfb 0%, #ececec 100%);
   border: 1px solid #bebebe;
-<<<<<<< Updated upstream
   border-radius: 4px;
-=======
-  border-radius: 12px;
->>>>>>> Stashed changes
   padding: 6px 12px;
   display: flex;
   align-items: center;
