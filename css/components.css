@@ -1,0 +1,321 @@
+/* ==========================================================================
+   OpenRoom — UI Components (Aqua Room Cards, Modals, Forms, Alerts)
+   Strictly NO Emojis and NO Icons — Pure Typographic Hierarchy & Craft
+   ========================================================================== */
+
+/* ==========================================================================
+   Room Card Component
+   ========================================================================== */
+
+.room-card {
+  background: #FFFFFF;
+  border: 1px solid #C4C4C4;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06), 0 2px 8px rgba(0, 0, 0, 0.03);
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  position: relative;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.room-card:hover {
+  border-color: #9B9B9B;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.05);
+  transform: translateY(-1px);
+}
+
+.room-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+/* Category Badge (Monospace / System Pill, No Icons) */
+.room-category-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #1A3E72;
+  background: #E8F0FE;
+  border: 1px solid #B7CEFA;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+}
+
+/* Freshness Indicators (Clean Text Badges, Zero Emojis) */
+.room-freshness-tag {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+}
+
+.freshness-new {
+  color: #0A6624;
+  background: #E6F4EA;
+  border: 1px solid #A8DAB5;
+}
+
+.freshness-active {
+  color: #6C4F00;
+  background: #FEF7E0;
+  border: 1px solid #FADF96;
+}
+
+.freshness-expiring {
+  color: #8A2B00;
+  background: #FCE8E6;
+  border: 1px solid #F5B4AC;
+}
+
+.room-card-title {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 700;
+  color: #111111;
+  line-height: 1.3;
+  margin-bottom: 6px;
+}
+
+.room-card-desc {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.45;
+  color: #555555;
+  margin-bottom: 14px;
+  flex: 1;
+}
+
+.room-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #EEEEEE;
+  padding-top: 12px;
+  margin-top: auto;
+}
+
+.room-meta-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.room-time-stamp {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #777777;
+}
+
+.room-expiry-stamp {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #333333;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Empty State Card
+   ========================================================================== */
+
+.empty-state-card {
+  grid-column: 1 / -1;
+  background: #FFFFFF;
+  border: 1px dashed #BFBFBF;
+  border-radius: 8px;
+  padding: 40px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.empty-state-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #222222;
+}
+
+.empty-state-desc {
+  font-size: 13px;
+  color: #666666;
+  max-width: 440px;
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   Modal Dialog (Classic Mac OS X Window Chrome)
+   ========================================================================== */
+
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+  padding: 16px;
+}
+
+.modal-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-window {
+  width: 100%;
+  max-width: 520px;
+  background: #FFFFFF;
+  border: 1px solid #8E8E8E;
+  border-radius: 8px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  transform: scale(0.96) translateY(-8px);
+  transition: transform 0.16s ease;
+}
+
+.modal-backdrop.is-open .modal-window {
+  transform: scale(1) translateY(0);
+}
+
+.modal-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px;
+  background: linear-gradient(180deg, #EBEBEB 0%, #D5D5D5 100%);
+  border-bottom: 1px solid #AEAEAE;
+  user-select: none;
+}
+
+.modal-title {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  color: #333333;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.modal-close-trigger {
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  line-height: 0;
+}
+
+.modal-body {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+/* Form Controls & Inputs */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-label {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  color: #333333;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.form-label-optional {
+  font-weight: 400;
+  color: #888888;
+  text-transform: none;
+  font-size: 11px;
+}
+
+.form-input, .form-select, .form-textarea {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  padding: 8px 12px;
+  border: 1px solid #9A9A9A;
+  border-radius: 4px;
+  background: #FFFFFF;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.15), 0 1px 0 #FFFFFF;
+  color: #111111;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: #3B82E8;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1), 0 0 4px rgba(59, 130, 232, 0.4);
+}
+
+.form-textarea {
+  resize: vertical;
+  min-height: 60px;
+}
+
+.form-hint {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: #666666;
+  line-height: 1.4;
+}
+
+/* Google Meet Knocking Guidance Card (No Emojis, Clean Notice) */
+.guidance-box {
+  background: #F7FAFC;
+  border: 1px solid #CBD5E0;
+  border-left: 4px solid #3182CE;
+  border-radius: 4px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.guidance-header {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  color: #1A365D;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.guidance-text {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.45;
+  color: #2D3748;
+}
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 22px;
+  background: #F5F5F5;
+  border-top: 1px solid #D5D5D5;
+}

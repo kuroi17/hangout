@@ -1,0 +1,473 @@
+/* ==========================================================================
+   OpenRoom — Layout & Grid Structure (2001–2003 Apple Style)
+   ========================================================================== */
+
+.page-wrapper {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+/* ==========================================================================
+   Top Header & Apple 2001 Tab Navigation Bar
+   ========================================================================== */
+
+.site-header {
+  width: 100%;
+  padding-top: 12px;
+  margin-bottom: 20px;
+}
+
+/* Apple 2001 Tab Bar */
+.apple-tab-bar {
+  display: flex;
+  align-items: stretch;
+  background: linear-gradient(180deg, #FFFFFF 0%, #E8E8E8 100%);
+  border: 1px solid #AEAEAE;
+  border-radius: 6px 6px 0 0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  overflow-x: auto;
+}
+
+.apple-tab-logo {
+  display: flex;
+  align-items: center;
+  padding: 8px 18px;
+  border-right: 1px solid #C4C4C4;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 700;
+  color: #111111;
+  text-decoration: none;
+  background: linear-gradient(180deg, #FDFDFD 0%, #E1E1E1 100%);
+  letter-spacing: -0.02em;
+}
+
+.apple-tab-links {
+  display: flex;
+  flex: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.apple-tab-item {
+  flex: 1;
+  min-width: 90px;
+  display: flex;
+  border-right: 1px solid #C4C4C4;
+}
+
+.apple-tab-item:last-child {
+  border-right: none;
+}
+
+.apple-tab-link {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: #333333;
+  text-decoration: none;
+  background: linear-gradient(180deg, #FFFFFF 0%, #EBEBEB 50%, #DDDDDD 51%, #ECECEC 100%);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+  border-top: 1px solid #FFFFFF;
+  transition: background 0.1s ease, color 0.1s ease;
+}
+
+.apple-tab-link:hover {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F5F5F5 50%, #E6E6E6 51%, #F2F2F2 100%);
+  color: #000000;
+}
+
+.apple-tab-item.active .apple-tab-link {
+  background: linear-gradient(180deg, #C2C2C2 0%, #A8A8A8 50%, #9C9C9C 51%, #B5B5B5 100%);
+  color: #FFFFFF;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.5);
+  border-top: 1px solid #888888;
+}
+
+/* Sub-Navigation Strip */
+.sub-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 16px;
+  background-color: #F7F7F7;
+  border-left: 1px solid #C4C4C4;
+  border-right: 1px solid #C4C4C4;
+  border-bottom: 1px solid #D2D2D2;
+  font-size: 11px;
+}
+
+.sub-nav-links {
+  display: flex;
+  gap: 16px;
+  list-style: none;
+}
+
+.sub-nav-links a {
+  color: #555555;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.sub-nav-links a:hover {
+  color: #000000;
+  text-decoration: underline;
+}
+
+.sub-nav-status {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #666666;
+  text-transform: uppercase;
+}
+
+/* ==========================================================================
+   Announcement Bar (Hot News Style)
+   ========================================================================== */
+
+.announcement-section {
+  margin: 16px 0;
+}
+
+.announcement-headline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.headline-timestamp {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #777777;
+  margin-left: auto;
+  padding-right: 8px;
+}
+
+/* ==========================================================================
+   Hero Section
+   ========================================================================== */
+
+.hero-section {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 24px;
+  align-items: center;
+  padding: 24px 0 28px 0;
+  border-bottom: 1px solid #E2E2E2;
+}
+
+.hero-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hero-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #0044BB;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hero-title {
+  font-size: 42px;
+  line-height: 1.08;
+  color: #111111;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.hero-subtitle {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  color: #444444;
+  max-width: 520px;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding-top: 6px;
+}
+
+/* Hero Showcase Frame (Mac OS X Window Card) */
+.hero-showcase {
+  background: #FFFFFF;
+  border: 1px solid #BFBFBF;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+}
+
+.showcase-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: linear-gradient(180deg, #EBEBEB 0%, #D8D8D8 100%);
+  border-bottom: 1px solid #B8B8B8;
+}
+
+.showcase-title {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  color: #444444;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.showcase-body {
+  padding: 16px;
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.showcase-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+
+.showcase-stat-box {
+  padding: 10px 8px;
+  background: #F8F8F8;
+  border: 1px solid #E5E5E5;
+  border-radius: 4px;
+}
+
+.showcase-stat-number {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 700;
+  color: #111111;
+  line-height: 1.1;
+}
+
+.showcase-stat-label {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 600;
+  color: #666666;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin-top: 4px;
+}
+
+.showcase-note {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #555555;
+  background-color: #F3F7FF;
+  border: 1px solid #D6E4FF;
+  border-radius: 4px;
+  padding: 8px 10px;
+}
+
+/* ==========================================================================
+   Directory Controls: Category Selector & Search Bar
+   ========================================================================== */
+
+.directory-header {
+  padding: 24px 0 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.directory-headline-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.directory-title {
+  font-size: 24px;
+  font-weight: 600;
+  color: #111111;
+}
+
+.directory-count-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #666666;
+  background: #F0F0F0;
+  border: 1px solid #D0D0D0;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+}
+
+/* Category Tabs (Segmented Bar) */
+.category-segmented-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.category-tab {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: #444444;
+  background: linear-gradient(180deg, #FFFFFF 0%, #EDEDED 100%);
+  border: 1px solid #BCBCBC;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 1px 2px rgba(0, 0, 0, 0.06);
+  cursor: pointer;
+  transition: all 0.12s ease;
+  user-select: none;
+}
+
+.category-tab:hover {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F4F4F4 100%);
+  color: #111111;
+  border-color: #999999;
+}
+
+.category-tab.active {
+  background: linear-gradient(180deg, #3A83E7 0%, #2067CB 100%);
+  color: #FFFFFF;
+  border-color: #164E99;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 2px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.15);
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* Search Bar (Classic Beveled Search Input) */
+.search-bar-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.beveled-search-input {
+  flex: 1;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  padding: 7px 12px;
+  border: 1px solid #9A9A9A;
+  border-radius: var(--radius-pill);
+  background: #FFFFFF;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2), 0 1px 0 #FFFFFF;
+  color: #222222;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.beveled-search-input:focus {
+  border-color: #3B82E8;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15), 0 0 5px rgba(59, 130, 232, 0.4);
+}
+
+/* ==========================================================================
+   Room Cards Grid
+   ========================================================================== */
+
+.room-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 16px;
+  padding: 8px 0 32px 0;
+}
+
+/* ==========================================================================
+   Footer
+   ========================================================================== */
+
+.site-footer {
+  margin-top: auto;
+  border-top: 1px solid #D2D2D2;
+  padding: 24px 0 32px 0;
+  text-align: center;
+  font-size: 11px;
+  color: #666666;
+}
+
+.footer-nav {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.footer-nav a {
+  color: #0044BB;
+  text-decoration: underline;
+}
+
+.footer-copyright {
+  margin-bottom: 8px;
+}
+
+.footer-badge-bar {
+  margin-top: 14px;
+}
+
+.os-server-badge {
+  display: inline-block;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #555555;
+  background: linear-gradient(180deg, #F9F9F9 0%, #E8E8E8 100%);
+  border: 1px solid #C4C4C4;
+  border-radius: var(--radius-pill);
+  padding: 4px 14px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+
+@media (max-width: 860px) {
+  .hero-section {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .hero-title {
+    font-size: 34px;
+  }
+}
+
+@media (max-width: 600px) {
+  .hero-title {
+    font-size: 28px;
+  }
+
+  .apple-tab-bar {
+    overflow-x: auto;
+  }
+
+  .directory-headline-row {
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .room-grid {
+    grid-template-columns: 1fr;
+  }
+}
