@@ -41,6 +41,7 @@
   line-height: 1.25;
   margin-bottom: 6px;
   letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
 }
 
 .meet-card-desc {
@@ -50,12 +51,15 @@
   color: #4a4a4a;
   margin-bottom: 12px;
   flex: 1;
+  overflow-wrap: anywhere;
 }
 
 .meet-card-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   border-top: 1px solid #e5e5e5;
   padding-top: 10px;
   margin-top: auto;
@@ -747,12 +751,21 @@
     gap: 20px;
   }
 
+  .apple-hero-image {
+    max-width: 300px;
+  }
+
   .apple-hero-actions {
     justify-content: center;
+    flex-wrap: wrap;
   }
 
   .apple-hero-headline {
-    font-size: 40px;
+    font-size: 38px;
+  }
+
+  .apple-hero-subhead {
+    font-size: 16px;
   }
 
   .apple-feature-grid {
@@ -761,6 +774,34 @@
 }
 
 @media (max-width: 520px) {
+  .apple-hero-container {
+    padding: 18px 14px;
+    gap: 16px;
+  }
+
+  .apple-hero-image {
+    max-width: 220px;
+  }
+
+  .apple-hero-headline {
+    font-size: 30px;
+  }
+
+  .apple-hero-subhead {
+    font-size: 14px;
+    margin-bottom: 16px;
+  }
+
+  .apple-hero-actions {
+    width: 100%;
+  }
+
+  .apple-hero-actions .aqua-button {
+    flex: 1 1 130px;
+    font-size: 13px;
+    padding: 10px 16px;
+  }
+
   .apple-feature-grid {
     grid-template-columns: 1fr;
   }
@@ -771,7 +812,58 @@
     gap: 6px;
   }
 
+  .apple-headline-left {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
   .apple-news-date {
     margin-left: 0;
+  }
+
+  .content-window-body {
+    padding: 16px 14px;
+  }
+
+  .content-window-body h2 {
+    font-size: 20px;
+  }
+
+  .content-window-body h3 {
+    font-size: 15px;
+  }
+
+  .content-window-body code {
+    word-break: break-word;
+  }
+
+  .modal-backdrop {
+    padding: 10px;
+  }
+
+  .modal-body {
+    padding: 14px;
+    max-height: 75vh;
+  }
+
+  .modal-footer {
+    padding: 10px 14px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .key-display-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .success-meet-link-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .success-meet-anchor {
+    max-width: 100%;
   }
 }

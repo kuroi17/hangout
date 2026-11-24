@@ -7,9 +7,55 @@
 (function () {
   "use strict";
 
+  const TOKEN_STORAGE_KEY = "hangout_google_oauth_token";
   let tokenClient = null;
   let cachedAccessToken = null;
   let tokenExpirationTime = 0;
+
+  function loadStoredToken() {
+    try {
+      const raw = window.sessionStorage.getItem(TOKEN_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (
+        parsed &&
+        typeof parsed.accessToken === "string" &&
+        typeof parsed.expiresAt === "number" &&
+        Date.now() < parsed.expiresAt - 60000
+      ) {
+        cachedAccessToken = parsed.accessToken;
+        tokenExpirationTime = parsed.expiresAt;
+        return parsed.accessToken;
+      }
+      window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+    } catch (e) {
+      // Ignore storage access errors in restricted contexts
+    }
+    return null;
+  }
+
+  function saveStoredToken(accessToken, expiresAt) {
+    cachedAccessToken = accessToken;
+    tokenExpirationTime = expiresAt;
+    try {
+      window.sessionStorage.setItem(
+        TOKEN_STORAGE_KEY,
+        JSON.stringify({ accessToken, expiresAt })
+      );
+    } catch (e) {
+      // Ignore storage write errors
+    }
+  }
+
+  function clearStoredToken() {
+    cachedAccessToken = null;
+    tokenExpirationTime = 0;
+    try {
+      window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+    } catch (e) {
+      // Ignore storage errors
+    }
+  }
 
   function getConfig() {
     return window.OPENROOM_CONFIG || window.HANGOUT_CONFIG || {};
@@ -58,10 +104,14 @@
      */
     requestAccessToken() {
       return new Promise((resolve, reject) => {
-        // Return valid cached token if within validity period
+        // Return valid cached token (memory or sessionStorage across refreshes)
         const now = Date.now();
         if (cachedAccessToken && now < tokenExpirationTime - 60000) {
           return resolve(cachedAccessToken);
+        }
+        const storedToken = loadStoredToken();
+        if (storedToken) {
+          return resolve(storedToken);
         }
 
         try {
@@ -94,9 +144,9 @@
             }
 
             if (response.access_token) {
-              cachedAccessToken = response.access_token;
               const expiresInSec = parseInt(response.expires_in, 10) || 3600;
-              tokenExpirationTime = Date.now() + expiresInSec * 1000;
+              const expiresAt = Date.now() + expiresInSec * 1000;
+              saveStoredToken(response.access_token, expiresAt);
               return resolve(response.access_token);
             }
 
@@ -171,9 +221,8 @@
         }
 
         if (response.status === 401) {
-          // Token expired, clear cache
-          cachedAccessToken = null;
-          tokenExpirationTime = 0;
+          // Token expired, clear memory & sessionStorage cache
+          clearStoredToken();
           throw new Error("Google session expired. Please try publishing again to refresh authorization.");
         }
 

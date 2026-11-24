@@ -58,8 +58,8 @@
         errors.push("Room title is required.");
       } else if (trimmedTitle.length < 3) {
         errors.push("Room title must be at least 3 characters long.");
-      } else if (trimmedTitle.length > 60) {
-        errors.push("Room title must not exceed 60 characters.");
+      } else if (trimmedTitle.length > 20) {
+        errors.push("Room title must not exceed 20 characters.");
       }
 
       // Category validation
@@ -69,8 +69,8 @@
 
       // Description validation (optional)
       const trimmedDesc = (description || "").trim();
-      if (trimmedDesc.length > 160) {
-        errors.push("Description must not exceed 160 characters.");
+      if (trimmedDesc.length > 30) {
+        errors.push("Description must not exceed 30 characters.");
       }
 
       // Google Meet URL validation

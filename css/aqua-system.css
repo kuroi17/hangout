@@ -106,6 +106,7 @@ body {
   display: flex;
   flex-direction: column;
   background-color: var(--bg-canvas);
+  overflow-x: hidden;
 }
 
 /* Apple 2001 Header Pinstripe Background */

@@ -604,8 +604,36 @@
       });
     });
 
+    // Buy Us a Coffee Modal Elements
+    const coffeeModal = document.getElementById("coffeeModal");
+    const coffeeCloseDot = document.getElementById("coffeeCloseDot");
+    const coffeeDoneBtn = document.getElementById("coffeeDoneBtn");
+    const coffeeSupportLink = document.getElementById("coffeeSupportLink");
+
+    if (coffeeSupportLink && window.HANGOUT_CONFIG && window.HANGOUT_CONFIG.SUPPORT_URL) {
+      coffeeSupportLink.href = window.HANGOUT_CONFIG.SUPPORT_URL;
+    }
+
+    function openCoffeeModal() {
+      if (coffeeModal) coffeeModal.classList.add("is-open");
+    }
+
+    function closeCoffeeModal() {
+      if (coffeeModal) coffeeModal.classList.remove("is-open");
+    }
+
+    if (coffeeCloseDot) coffeeCloseDot.addEventListener("click", closeCoffeeModal);
+    if (coffeeDoneBtn) coffeeDoneBtn.addEventListener("click", closeCoffeeModal);
+
+    document.querySelectorAll(".header-coffee-trigger").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
+        openCoffeeModal();
+      });
+    });
+
     // Backdrop click close
-    [createmeetModal, publishSuccessModal, reportModal, privacyPolicyModal].forEach((modal) => {
+    [createmeetModal, publishSuccessModal, reportModal, privacyPolicyModal, coffeeModal].forEach((modal) => {
       if (modal) {
         modal.addEventListener("click", (e) => {
           if (e.target === modal) {
@@ -625,6 +653,7 @@
         closeSuccessModal();
         closeReportModal();
         closePrivacyModal();
+        closeCoffeeModal();
       }
     });
 

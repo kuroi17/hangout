@@ -227,57 +227,110 @@
       </div>
     </div>
 
+    <!-- Buy Us a Coffee Modal Dialog -->
+    <div
+      class="modal-backdrop"
+      id="coffeeModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="coffeeModalTitle"
+    >
+      <div class="modal-window" style="max-width: 400px;">
+        <div class="modal-titlebar">
+          <div class="window-dots">
+            <button
+              type="button"
+              class="modal-close-trigger window-dot window-dot-red"
+              id="coffeeCloseDot"
+              aria-label="Close dialog"
+            ></button>
+            <span class="window-dot window-dot-yellow"></span>
+            <span class="window-dot window-dot-green"></span>
+          </div>
+          <span class="modal-title" id="coffeeModalTitle">Buy Us a Coffee</span>
+        </div>
+
+        <div class="modal-body" style="font-size: 12px; line-height: 1.5; color: #222; text-align: center;">
+          <p style="margin: 0;">
+            hangout is free and account-free. If you enjoy using the directory,
+            you can support its upkeep on Ko-fi.
+          </p>
+          <div style="margin-top: 6px;">
+            <a
+              href="https://ko-fi.com/kuroi17"
+              target="_blank"
+              rel="noopener noreferrer"
+              id="coffeeSupportLink"
+              class="aqua-button aqua-button-blue"
+            >
+              Support on Ko-fi
+            </a>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="aqua-button aqua-button-platinum"
+            id="coffeeDoneBtn"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Clean Footer -->
     <footer class="site-footer">
       <div class="page-wrapper" style="text-align: center;">
         <p class="footer-copyright">
           Copyright &copy; 2001–2003 hangout. All rights reserved.
         </p>
-        <div style="margin-top: 6px; font-size: 11px;">
+        <div class="footer-utility-links">
           <a href="#privacyPolicyModal" class="header-blue-link header-privacy-trigger">Privacy Policy</a>
-          <span class="utility-separator" style="margin: 0 6px;">&bull;</span>
+          <span class="utility-separator">&bull;</span>
           <a href="https://github.com/kuroi17" target="_blank" rel="noopener noreferrer" class="header-blue-link">Contact Us</a>
+          <span class="utility-separator">&bull;</span>
+          <a href="#coffeeModal" class="header-blue-link header-coffee-trigger">Buy Us a Coffee</a>
         </div>
       </div>
     </footer>
 
     <script>
       (function () {
-        const modal = document.getElementById("privacyPolicyModal");
-        const triggers = document.querySelectorAll(".header-privacy-trigger");
-        const closeDot = document.getElementById("privacyCloseDot");
-        const doneBtn = document.getElementById("privacyDoneBtn");
-        function openModal() {
-          if (modal) modal.classList.add("is-open");
-        }
-        function closeModal() {
-          if (modal) modal.classList.remove("is-open");
-        }
-        triggers.forEach(function (trigger) {
-          trigger.addEventListener("click", function (e) {
-            e.preventDefault();
-            openModal();
+        function bindModal(modalId, triggerSelector, closeDotId, doneBtnId) {
+          const modal = document.getElementById(modalId);
+          const triggers = document.querySelectorAll(triggerSelector);
+          const closeDot = document.getElementById(closeDotId);
+          const doneBtn = document.getElementById(doneBtnId);
+          function openModal() {
+            if (modal) modal.classList.add("is-open");
+          }
+          function closeModal() {
+            if (modal) modal.classList.remove("is-open");
+          }
+          triggers.forEach(function (trigger) {
+            trigger.addEventListener("click", function (e) {
+              e.preventDefault();
+              openModal();
+            });
           });
-        });
-        if (closeDot) {
-          closeDot.addEventListener("click", function (e) {
-            e.preventDefault();
-            closeModal();
-          });
+          if (closeDot) closeDot.addEventListener("click", function (e) { e.preventDefault(); closeModal(); });
+          if (doneBtn) doneBtn.addEventListener("click", function (e) { e.preventDefault(); closeModal(); });
+          if (modal) {
+            modal.addEventListener("click", function (e) {
+              if (e.target === modal) closeModal();
+            });
+          }
+          return closeModal;
         }
-        if (doneBtn) {
-          doneBtn.addEventListener("click", function (e) {
-            e.preventDefault();
-            closeModal();
-          });
-        }
-        if (modal) {
-          modal.addEventListener("click", function (e) {
-            if (e.target === modal) closeModal();
-          });
-        }
+        const closePrivacy = bindModal("privacyPolicyModal", ".header-privacy-trigger", "privacyCloseDot", "privacyDoneBtn");
+        const closeCoffee = bindModal("coffeeModal", ".header-coffee-trigger", "coffeeCloseDot", "coffeeDoneBtn");
         window.addEventListener("keydown", function (e) {
-          if (e.key === "Escape") closeModal();
+          if (e.key === "Escape") {
+            closePrivacy();
+            closeCoffee();
+          }
         });
       })();
     </script>

@@ -177,10 +177,12 @@
         <p class="footer-copyright">
           Copyright &copy; 2001–2003 hangout. All rights reserved.
         </p>
-        <div style="margin-top: 6px; font-size: 11px;">
+        <div class="footer-utility-links">
           <a href="#privacyPolicyModal" class="header-blue-link header-privacy-trigger">Privacy Policy</a>
-          <span class="utility-separator" style="margin: 0 6px;">&bull;</span>
+          <span class="utility-separator">&bull;</span>
           <a href="https://github.com/kuroi17" target="_blank" rel="noopener noreferrer" class="header-blue-link">Contact Us</a>
+          <span class="utility-separator">&bull;</span>
+          <a href="#coffeeModal" class="header-blue-link header-coffee-trigger">Buy Us a Coffee</a>
         </div>
       </div>
     </footer>
@@ -235,10 +237,11 @@
                 type="text"
                 id="meetTitleInput"
                 class="form-input"
-                maxlength="60"
+                maxlength="20"
                 required
                 placeholder="quiet study session"
               />
+              <span class="form-hint">Maximum 20 characters.</span>
             </div>
 
             <div class="form-group">
@@ -264,10 +267,11 @@
               <textarea
                 id="meetDescInput"
                 class="form-textarea"
-                maxlength="160"
+                maxlength="30"
                 rows="2"
-                placeholder="calculus or reading? keep mics muted during study."
+                placeholder="mics muted, study together"
               ></textarea>
+              <span class="form-hint">Maximum 30 characters.</span>
             </div>
 
             <div class="guidance-box">
@@ -650,6 +654,62 @@
             type="button"
             class="aqua-button aqua-button-platinum"
             id="privacyDoneBtn"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Buy Us a Coffee Modal Dialog -->
+    <div
+      class="modal-backdrop"
+      id="coffeeModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="coffeeModalTitle"
+    >
+      <div class="modal-window" style="max-width: 400px">
+        <div class="modal-titlebar">
+          <div class="window-dots">
+            <button
+              type="button"
+              class="modal-close-trigger window-dot window-dot-red"
+              id="coffeeCloseDot"
+              aria-label="Close dialog"
+            ></button>
+            <span class="window-dot window-dot-yellow"></span>
+            <span class="window-dot window-dot-green"></span>
+          </div>
+          <span class="modal-title" id="coffeeModalTitle">Buy Us a Coffee</span>
+        </div>
+
+        <div
+          class="modal-body"
+          style="font-size: 12px; line-height: 1.5; color: #222; text-align: center"
+        >
+          <p style="margin: 0">
+            hangout is free and account-free. If you enjoy using the directory,
+            you can support its upkeep on Ko-fi.
+          </p>
+          <div style="margin-top: 6px">
+            <a
+              href="https://ko-fi.com/kuroi17"
+              target="_blank"
+              rel="noopener noreferrer"
+              id="coffeeSupportLink"
+              class="aqua-button aqua-button-blue"
+            >
+              Support on Ko-fi
+            </a>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="aqua-button aqua-button-platinum"
+            id="coffeeDoneBtn"
           >
             Close
           </button>
