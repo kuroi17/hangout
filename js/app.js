@@ -685,6 +685,24 @@
           publishFormErrors.innerHTML = "";
         }
 
+        // Anti-spam publish cooldown (30 seconds between creations per browser)
+        const PUBLISH_COOLDOWN_MS = 30000;
+        const COOLDOWN_KEY = "hangout_last_publish_ts";
+        try {
+          const lastPublish = parseInt(window.localStorage.getItem(COOLDOWN_KEY) || "0", 10);
+          const remainingMs = PUBLISH_COOLDOWN_MS - (Date.now() - lastPublish);
+          if (remainingMs > 0) {
+            const waitSec = Math.ceil(remainingMs / 1000);
+            if (publishFormErrors) {
+              publishFormErrors.innerHTML = `<strong>Please wait:</strong><ul><li>You can publish another room in ${waitSec} seconds.</li></ul>`;
+              publishFormErrors.style.display = "block";
+            }
+            return;
+          }
+        } catch (err) {
+          // Ignore storage access errors
+        }
+
         // Set Loading State
         if (modalPublishBtn) {
           modalPublishBtn.disabled = true;
@@ -732,6 +750,13 @@
               alert(result.errors.join("\n"));
             }
             return;
+          }
+
+          // Record successful publish timestamp for anti-spam cooldown
+          try {
+            window.localStorage.setItem(COOLDOWN_KEY, String(Date.now()));
+          } catch (err) {
+            // Ignore storage errors
           }
 
           // 1. Attempt automatic launch in a new browser tab
@@ -855,15 +880,18 @@
   // Initialize Application
   // =========================================================================
 
+  let realtimeChannel = null;
+
   function setupRealtimeSubscription() {
     if (
+      realtimeChannel ||
       !window.OpenRoomDB ||
       typeof window.OpenRoomDB.subscribeToRooms !== "function"
     ) {
       return;
     }
 
-    window.OpenRoomDB.subscribeToRooms((payload) => {
+    realtimeChannel = window.OpenRoomDB.subscribeToRooms((payload) => {
       const { eventType, new: newRecord, old: oldRecord } = payload;
 
       if (eventType === "INSERT" && newRecord) {
@@ -896,6 +924,9 @@
 
           if (existingIdx === -1) {
             state.rooms.unshift(roomObj);
+            if (state.rooms.length > 50) {
+              state.rooms.length = 50;
+            }
             renderRooms();
           } else {
             state.rooms[existingIdx] = roomObj;
@@ -934,6 +965,17 @@
         renderRooms();
       }
     });
+  }
+
+  function teardownRealtimeSubscription() {
+    if (
+      realtimeChannel &&
+      window.OpenRoomDB &&
+      typeof window.OpenRoomDB.unsubscribeFromRooms === "function"
+    ) {
+      window.OpenRoomDB.unsubscribeFromRooms(realtimeChannel);
+    }
+    realtimeChannel = null;
   }
 
   function updateFreshnessAndPrune() {
@@ -981,17 +1023,33 @@
     setupModal();
     loadActiveRooms();
     checkManagementParam();
-    setupRealtimeSubscription();
+    if (!document.hidden) {
+      setupRealtimeSubscription();
+    }
 
-    // Auto-prune and refresh dynamic freshness every 15 seconds
+    // Pause Realtime when tab is hidden to conserve free-tier connection slots
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        teardownRealtimeSubscription();
+      } else {
+        loadActiveRooms();
+        setupRealtimeSubscription();
+      }
+    });
+
+    // Auto-prune and refresh dynamic freshness every 15 seconds (visible tabs only)
     setInterval(() => {
-      updateFreshnessAndPrune();
+      if (!document.hidden) {
+        updateFreshnessAndPrune();
+      }
     }, 15000);
 
-    // Baseline database re-sync every 45 seconds
+    // Light baseline database re-sync every 90 seconds (visible tabs only)
     setInterval(() => {
-      loadActiveRooms();
-    }, 45000);
+      if (!document.hidden) {
+        loadActiveRooms();
+      }
+    }, 90000);
   }
 
   // Run on DOM Ready

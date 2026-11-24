@@ -34,8 +34,9 @@
 
       let query = db
         .from("active_rooms")
-        .select("*")
-        .order("created_at", { ascending: false });
+        .select("id, title, category, description, meet_url, created_at, expires_at")
+        .order("created_at", { ascending: false })
+        .limit(50);
 
       if (category && category !== "all") {
         query = query.eq("category", category);
@@ -143,6 +144,19 @@
       } catch (err) {
         console.warn("OpenRoomDB: Realtime subscription failed:", err);
         return null;
+      }
+    },
+
+    /**
+     * Unsubscribe from an active Realtime channel to conserve connection slots.
+     */
+    unsubscribeFromRooms(channel) {
+      const db = getClient();
+      if (!db || !channel) return;
+      try {
+        db.removeChannel(channel);
+      } catch (err) {
+        console.warn("OpenRoomDB: Failed to unsubscribe channel:", err);
       }
     },
 
