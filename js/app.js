@@ -1,101 +1,182 @@
 /**
- * OpenRoom — Phase 1 Application Controller
- * Handles client-side layout interactions, mock room rendering,
- * category filtering, instant search, and modal management.
+ * OpenRoom — Application Controller
+ * Handles client-side directory interactions, Supabase active room queries,
+ * automated Google Meet creation, category filtering, search, and deletion controls.
  * Strictly NO emojis and NO icons.
  */
 
 (function () {
-  'use strict';
+  "use strict";
 
   // =========================================================================
-  // Phase 1 Mock Room Dataset (Spanning All 5 Official Categories)
+  // Fallback Mock Dataset (used only if Supabase returns 0 rooms or offline)
   // =========================================================================
 
-  const INITIAL_ROOMS = [
+  const FALLBACK_ROOMS = [
     {
-      id: 'mock-1',
-      title: 'Silent Pomodoro Study Hall (50/10)',
-      category: 'Study Together',
-      description: 'Quiet virtual library for focused college revision and deep reading. Microphones stay muted; feel free to say hello in chat.',
-      meetUrl: 'https://meet.google.com/qwe-rtyu-iop',
+      id: "mock-1",
+      title: "Silent Pomodoro Study Hall (50/10)",
+      category: "Study Together",
+      description:
+        "Quiet virtual library for focused college revision and deep reading. Microphones stay muted; feel free to say hello in chat.",
+      meetUrl: "https://meet.google.com/qwe-rtyu-iop",
       postedMinutesAgo: 6,
       expiresInMinutes: 54,
-      freshness: 'new' // 'new', 'active', 'expiring'
+      freshness: "new",
     },
     {
-      id: 'mock-2',
-      title: 'Rust & Systems Architecture Pair Discussion',
-      category: 'Coding Buddies',
-      description: 'Discussing memory safety, async runtimes, and building high-performance CLI utilities. Screen sharing welcome.',
-      meetUrl: 'https://meet.google.com/asd-fghj-klz',
+      id: "mock-2",
+      title: "Rust & Systems Architecture Pair Discussion",
+      category: "Coding Buddies",
+      description:
+        "Discussing memory safety, async runtimes, and building high-performance CLI utilities. Screen sharing welcome.",
+      meetUrl: "https://meet.google.com/asd-fghj-klz",
       postedMinutesAgo: 18,
       expiresInMinutes: 42,
-      freshness: 'active'
+      freshness: "active",
     },
     {
-      id: 'mock-3',
-      title: 'Late Night Coffee & Open Chat',
-      category: 'Meet New People',
-      description: 'Spontaneous open room for strangers to connect, share book recommendations, and talk about music and travels.',
-      meetUrl: 'https://meet.google.com/zxc-vbnm-qwe',
+      id: "mock-3",
+      title: "Late Night Coffee & Open Chat",
+      category: "Meet New People",
+      description:
+        "Spontaneous open meet for strangers to connect, share book recommendations, and talk about music and travels.",
+      meetUrl: "https://meet.google.com/zxc-vbnm-qwe",
       postedMinutesAgo: 12,
       expiresInMinutes: 48,
-      freshness: 'new'
+      freshness: "new",
     },
     {
-      id: 'mock-4',
-      title: 'Speedrunning & Retro Games Lounge',
-      category: 'Gaming',
-      description: 'Casual talk around 90s/00s platformers, speedrun routing, and favorite handheld consoles. Chill atmosphere.',
-      meetUrl: 'https://meet.google.com/rty-uiop-asd',
+      id: "mock-4",
+      title: "Speedrunning & Retro Games Lounge",
+      category: "Gaming",
+      description:
+        "Casual talk around 90s/00s platformers, speedrun routing, and favorite handheld consoles. Chill atmosphere.",
+      meetUrl: "https://meet.google.com/rty-uiop-asd",
       postedMinutesAgo: 38,
       expiresInMinutes: 22,
-      freshness: 'active'
+      freshness: "active",
     },
     {
-      id: 'mock-5',
-      title: 'Indie Web & Minimalist Tooling Hangout',
-      category: 'Casual Conversations',
-      description: 'Casual exchange on old web aesthetics, self-hosting, personal blogs, and lightweight web software.',
-      meetUrl: 'https://meet.google.com/fgh-jklz-xcv',
+      id: "mock-5",
+      title: "Indie Web & Minimalist Tooling Hangout",
+      category: "Casual Conversations",
+      description:
+        "Casual exchange on old web aesthetics, self-hosting, personal blogs, and lightweight web software.",
+      meetUrl: "https://meet.google.com/fgh-jklz-xcv",
       postedMinutesAgo: 49,
       expiresInMinutes: 11,
-      freshness: 'expiring'
+      freshness: "expiring",
     },
     {
-      id: 'mock-6',
-      title: 'Frontend Craft & Typography Workshop',
-      category: 'Coding Buddies',
-      description: 'Building custom CSS layouts, exploring font rendering, and dissecting classic UI design patterns together.',
-      meetUrl: 'https://meet.google.com/bnm-qwer-tyu',
+      id: "mock-6",
+      title: "Frontend Craft & Typography Workshop",
+      category: "Coding Buddies",
+      description:
+        "Building custom CSS layouts, exploring font rendering, and dissecting classic UI design patterns together.",
+      meetUrl: "https://meet.google.com/bnm-qwer-tyu",
       postedMinutesAgo: 8,
       expiresInMinutes: 52,
-      freshness: 'new'
-    }
+      freshness: "new",
+    },
   ];
 
   // Application State
   const state = {
-    rooms: [...INITIAL_ROOMS],
-    selectedCategory: 'all',
-    searchQuery: ''
+    rooms: [],
+    selectedCategory: "all",
+    searchQuery: "",
+    isLoading: true,
   };
 
   // DOM Elements
-  const roomGrid = document.getElementById('roomGrid');
-  const roomCountBadge = document.getElementById('roomCountBadge');
-  const categoryFilterBar = document.getElementById('categoryFilterBar');
-  const roomSearchInput = document.getElementById('roomSearchInput');
-  const searchActionBtn = document.getElementById('searchActionBtn');
-  const createRoomModal = document.getElementById('createRoomModal');
-  const createRoomForm = document.getElementById('createRoomForm');
-  const modalCloseDot = document.getElementById('modalCloseDot');
-  const modalCancelBtn = document.getElementById('modalCancelBtn');
-  const navCreateRoomLink = document.getElementById('navCreateRoomLink');
-  const heroCreateRoomBtn = document.getElementById('heroCreateRoomBtn');
-  const directoryCreateBtn = document.getElementById('directoryCreateBtn');
-  const topNavLinks = document.querySelectorAll('.apple-tab-link[data-nav-category]');
+  const meetGrid = document.getElementById("meetGrid");
+  const meetCountBadge = document.getElementById("meetCountBadge");
+  const categoryFilterBar = document.getElementById("categoryFilterBar");
+  const meetSearchInput = document.getElementById("meetSearchInput");
+  const searchActionBtn = document.getElementById("searchActionBtn");
+  const createmeetModal = document.getElementById("createmeetModal");
+  const createmeetForm = document.getElementById("createmeetForm");
+  const modalCloseDot = document.getElementById("modalCloseDot");
+  const modalCancelBtn = document.getElementById("modalCancelBtn");
+  const navCreatemeetLink = document.getElementById("navCreatemeetLink");
+  const heroCreatemeetBtn = document.getElementById("heroCreatemeetBtn");
+  const directoryCreateBtn = document.getElementById("directoryCreateBtn");
+  const topNavLinks = document.querySelectorAll(".apple-tab-link[data-nav-category]");
+
+  const publishSuccessModal = document.getElementById("publishSuccessModal");
+  const successCloseDot = document.getElementById("successCloseDot");
+  const successDoneBtn = document.getElementById("successDoneBtn");
+  const copyManagementKeyBtn = document.getElementById("copyManagementKeyBtn");
+  const successManagementUrlInput = document.getElementById("successManagementUrlInput");
+  const copyFeedbackText = document.getElementById("copyFeedbackText");
+  const publishFormErrors = document.getElementById("publishFormErrors");
+  const modalPublishBtn = document.getElementById("modalPublishBtn");
+
+  const toggleManualLinkBtn = document.getElementById("toggleManualLinkBtn");
+  const manualLinkContainer = document.getElementById("manualLinkContainer");
+
+  // =========================================================================
+  // Data Loading & Normalization
+  // =========================================================================
+
+  function calculateFreshness(createdAtIso, expiresAtIso) {
+    const now = Date.now();
+    const createdTime = new Date(createdAtIso).getTime();
+    const expiresTime = new Date(expiresAtIso).getTime();
+
+    const postedMinutesAgo = Math.max(1, Math.round((now - createdTime) / 60000));
+    const expiresInMinutes = Math.max(0, Math.round((expiresTime - now) / 60000));
+
+    let freshness = "active";
+    if (postedMinutesAgo <= 10) {
+      freshness = "new";
+    } else if (expiresInMinutes <= 15) {
+      freshness = "expiring";
+    }
+
+    return { postedMinutesAgo, expiresInMinutes, freshness };
+  }
+
+  async function loadActiveRooms() {
+    state.isLoading = true;
+    try {
+      if (window.OpenRoomDB && typeof window.OpenRoomDB.fetchActiveRooms === "function") {
+        const { data, error } = await window.OpenRoomDB.fetchActiveRooms();
+        if (!error && Array.isArray(data) && data.length > 0) {
+          const now = Date.now();
+          state.rooms = data
+            .filter((r) => new Date(r.expires_at).getTime() > now)
+            .map((r) => {
+              const meta = calculateFreshness(r.created_at, r.expires_at);
+              return {
+                id: r.id,
+                title: r.title,
+                category: r.category,
+                description: r.description || "No description provided.",
+                meetUrl: r.meet_url,
+                createdAt: r.created_at,
+                expiresAt: r.expires_at,
+                postedMinutesAgo: meta.postedMinutesAgo,
+                expiresInMinutes: meta.expiresInMinutes,
+                freshness: meta.freshness,
+              };
+            });
+        } else {
+          // Fallback to sample listings if database has 0 active rooms
+          state.rooms = [...FALLBACK_ROOMS];
+        }
+      } else {
+        state.rooms = [...FALLBACK_ROOMS];
+      }
+    } catch (err) {
+      console.warn("Could not load rooms from Supabase, using local directory:", err);
+      state.rooms = [...FALLBACK_ROOMS];
+    } finally {
+      state.isLoading = false;
+      renderRooms();
+    }
+  }
 
   // =========================================================================
   // Rendering Helpers (Direction 2: Apple Bevel Micro-Tabs & Stamps)
@@ -103,32 +184,35 @@
 
   function getFreshnessLabel(freshness) {
     switch (freshness) {
-      case 'new':
+      case "new":
         return '<span class="freshness-stamp freshness-new">JUST STARTED</span>';
-      case 'expiring':
+      case "expiring":
         return '<span class="freshness-stamp freshness-expiring">EXPIRING SOON</span>';
-      case 'active':
+      case "active":
       default:
         return '<span class="freshness-stamp freshness-active">ACTIVE</span>';
     }
   }
 
   function escapeHTML(str) {
-    if (!str) return '';
+    if (!str) return "";
     return str
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
   }
 
   function renderRooms() {
-    if (!roomGrid) return;
+    if (!meetGrid) return;
 
     // Filter by Category
-    let filtered = state.rooms.filter(room => {
-      if (state.selectedCategory !== 'all' && room.category !== state.selectedCategory) {
+    let filtered = state.rooms.filter((room) => {
+      if (
+        state.selectedCategory !== "all" &&
+        room.category !== state.selectedCategory
+      ) {
         return false;
       }
       return true;
@@ -137,23 +221,23 @@
     // Filter by Search Query
     if (state.searchQuery.trim().length > 0) {
       const q = state.searchQuery.toLowerCase();
-      filtered = filtered.filter(room => {
+      filtered = filtered.filter((room) => {
         const titleMatch = room.title.toLowerCase().includes(q);
-        const descMatch = (room.description || '').toLowerCase().includes(q);
+        const descMatch = (room.description || "").toLowerCase().includes(q);
         const categoryMatch = room.category.toLowerCase().includes(q);
         return titleMatch || descMatch || categoryMatch;
       });
     }
 
     // Update Room Counter
-    if (roomCountBadge) {
+    if (meetCountBadge) {
       const count = filtered.length;
-      roomCountBadge.textContent = `${count} ${count === 1 ? 'Room' : 'Rooms'} Available`;
+      meetCountBadge.textContent = `${count} ${count === 1 ? "room" : "rooms"} Available`;
     }
 
     // Empty State Handling
     if (filtered.length === 0) {
-      roomGrid.innerHTML = `
+      meetGrid.innerHTML = `
         <div class="empty-state-card">
           <div class="window-dots">
             <span class="window-dot window-dot-yellow"></span>
@@ -173,46 +257,47 @@
         </div>
       `;
 
-      const emptyReset = document.getElementById('emptyResetFilterBtn');
-      const emptyCreate = document.getElementById('emptyCreateBtn');
+      const emptyReset = document.getElementById("emptyResetFilterBtn");
+      const emptyCreate = document.getElementById("emptyCreateBtn");
 
       if (emptyReset) {
-        emptyReset.addEventListener('click', () => {
-          state.selectedCategory = 'all';
-          state.searchQuery = '';
-          if (roomSearchInput) roomSearchInput.value = '';
-          updateActiveCategoryTabs('all');
+        emptyReset.addEventListener("click", () => {
+          state.selectedCategory = "all";
+          state.searchQuery = "";
+          if (meetSearchInput) meetSearchInput.value = "";
+          updateActiveCategoryTabs("all");
           renderRooms();
         });
       }
 
       if (emptyCreate) {
-        emptyCreate.addEventListener('click', openModal);
+        emptyCreate.addEventListener("click", openModal);
       }
 
       return;
     }
 
     // Render Cards (Grounded Early-Web Directory Item with Micro-Tabs)
-    const cardsHTML = filtered.map(room => {
-      const safeTitle = escapeHTML(room.title);
-      const safeDesc = escapeHTML(room.description);
-      const safeCat = escapeHTML(room.category);
-      const safeUrl = escapeHTML(room.meetUrl);
-      const freshnessTag = getFreshnessLabel(room.freshness);
+    const cardsHTML = filtered
+      .map((room) => {
+        const safeTitle = escapeHTML(room.title);
+        const safeDesc = escapeHTML(room.description);
+        const safeCat = escapeHTML(room.category);
+        const safeUrl = escapeHTML(room.meetUrl);
+        const freshnessTag = getFreshnessLabel(room.freshness);
 
-      return `
-        <article class="room-card" data-room-id="${room.id}">
-          <div class="room-card-header">
+        return `
+        <article class="meet-card" data-meet-id="${room.id}">
+          <div class="meet-card-header">
             <span class="micro-tab-badge">${safeCat}</span>
             ${freshnessTag}
           </div>
-          <h3 class="room-card-title">${safeTitle}</h3>
-          <p class="room-card-desc">${safeDesc}</p>
-          <div class="room-card-footer">
-            <div class="room-meta-group">
-              <span class="room-time-stamp">Posted ${room.postedMinutesAgo}m ago</span>
-              <span class="room-expiry-stamp">Ends in ${room.expiresInMinutes}m</span>
+          <h3 class="meet-card-title">${safeTitle}</h3>
+          <p class="meet-card-desc">${safeDesc}</p>
+          <div class="meet-card-footer">
+            <div class="meet-meta-group">
+              <span class="meet-time-stamp">Posted ${room.postedMinutesAgo}m ago</span>
+              <span class="meet-expiry-stamp">Ends in ${room.expiresInMinutes}m</span>
             </div>
             <a 
               href="${safeUrl}" 
@@ -226,9 +311,10 @@
           </div>
         </article>
       `;
-    }).join('');
+      })
+      .join("");
 
-    roomGrid.innerHTML = cardsHTML;
+    meetGrid.innerHTML = cardsHTML;
   }
 
   // =========================================================================
@@ -236,44 +322,41 @@
   // =========================================================================
 
   function updateActiveCategoryTabs(category) {
-    // Sync category pill bar
-    const categoryButtons = document.querySelectorAll('.category-tab');
-    categoryButtons.forEach(btn => {
-      if (btn.getAttribute('data-category') === category) {
-        btn.classList.add('active');
+    const categoryButtons = document.querySelectorAll(".category-tab");
+    categoryButtons.forEach((btn) => {
+      if (btn.getAttribute("data-category") === category) {
+        btn.classList.add("active");
       } else {
-        btn.classList.remove('active');
+        btn.classList.remove("active");
       }
     });
 
-    // Sync top navigation bar
-    topNavLinks.forEach(link => {
-      const parent = link.closest('.apple-tab-item');
+    topNavLinks.forEach((link) => {
+      const parent = link.closest(".apple-tab-item");
       if (!parent) return;
-      if (link.getAttribute('data-nav-category') === category) {
-        parent.classList.add('active');
+      if (link.getAttribute("data-nav-category") === category) {
+        parent.classList.add("active");
       } else {
-        parent.classList.remove('active');
+        parent.classList.remove("active");
       }
     });
   }
 
   function setupCategoryFiltering() {
     if (categoryFilterBar) {
-      categoryFilterBar.addEventListener('click', (e) => {
-        const btn = e.target.closest('.category-tab');
+      categoryFilterBar.addEventListener("click", (e) => {
+        const btn = e.target.closest(".category-tab");
         if (!btn) return;
-        const category = btn.getAttribute('data-category');
+        const category = btn.getAttribute("data-category");
         state.selectedCategory = category;
         updateActiveCategoryTabs(category);
         renderRooms();
       });
     }
 
-    // Top Navigation Tabs
-    topNavLinks.forEach(link => {
-      link.addEventListener('click', (e) => {
-        const targetCategory = link.getAttribute('data-nav-category');
+    topNavLinks.forEach((link) => {
+      link.addEventListener("click", (e) => {
+        const targetCategory = link.getAttribute("data-nav-category");
         if (targetCategory) {
           state.selectedCategory = targetCategory;
           updateActiveCategoryTabs(targetCategory);
@@ -288,25 +371,25 @@
   // =========================================================================
 
   function setupSearch() {
-    if (roomSearchInput) {
-      roomSearchInput.addEventListener('input', (e) => {
+    if (meetSearchInput) {
+      meetSearchInput.addEventListener("input", (e) => {
         state.searchQuery = e.target.value;
         renderRooms();
       });
 
-      roomSearchInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          roomSearchInput.value = '';
-          state.searchQuery = '';
+      meetSearchInput.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          meetSearchInput.value = "";
+          state.searchQuery = "";
           renderRooms();
         }
       });
     }
 
     if (searchActionBtn) {
-      searchActionBtn.addEventListener('click', () => {
-        if (roomSearchInput) {
-          state.searchQuery = roomSearchInput.value;
+      searchActionBtn.addEventListener("click", () => {
+        if (meetSearchInput) {
+          state.searchQuery = meetSearchInput.value;
           renderRooms();
         }
       });
@@ -314,88 +397,312 @@
   }
 
   // =========================================================================
-  // Modal Management
+  // Modal & Form Controller
   // =========================================================================
 
   function openModal() {
-    if (!createRoomModal) return;
-    createRoomModal.classList.add('is-open');
-    const firstInput = document.getElementById('roomTitleInput');
+    if (!createmeetModal) return;
+    if (publishFormErrors) publishFormErrors.style.display = "none";
+    createmeetModal.classList.add("is-open");
+    const firstInput = document.getElementById("meetTitleInput");
     if (firstInput) {
       setTimeout(() => firstInput.focus(), 100);
     }
   }
 
   function closeModal() {
-    if (!createRoomModal) return;
-    createRoomModal.classList.remove('is-open');
+    if (!createmeetModal) return;
+    createmeetModal.classList.remove("is-open");
+    if (publishFormErrors) publishFormErrors.style.display = "none";
+  }
+
+  function openSuccessModal(roomData, managementUrl, durationMinutes, meetUrl) {
+    if (!publishSuccessModal) return;
+
+    const summaryTitle = document.getElementById("successSummaryTitle");
+    const summaryMeta = document.getElementById("successSummaryMeta");
+    const successLaunchMeetBtn = document.getElementById("successLaunchMeetBtn");
+    const successMeetDirectLink = document.getElementById("successMeetDirectLink");
+
+    if (summaryTitle) summaryTitle.textContent = roomData.title;
+    if (summaryMeta) {
+      summaryMeta.textContent = `${roomData.category} • ${durationMinutes}m duration`;
+    }
+    if (successManagementUrlInput) {
+      successManagementUrlInput.value = managementUrl;
+    }
+    if (copyFeedbackText) {
+      copyFeedbackText.style.display = "none";
+    }
+
+    if (successLaunchMeetBtn && meetUrl) {
+      successLaunchMeetBtn.href = meetUrl;
+    }
+    if (successMeetDirectLink && meetUrl) {
+      successMeetDirectLink.href = meetUrl;
+      successMeetDirectLink.textContent = meetUrl;
+    }
+
+    publishSuccessModal.classList.add("is-open");
+  }
+
+  function closeSuccessModal() {
+    if (!publishSuccessModal) return;
+    publishSuccessModal.classList.remove("is-open");
   }
 
   function setupModal() {
-    [navCreateRoomLink, heroCreateRoomBtn, directoryCreateBtn].forEach(btn => {
-      if (btn) btn.addEventListener('click', (e) => {
+    [navCreatemeetLink, heroCreatemeetBtn, directoryCreateBtn].forEach(
+      (btn) => {
+        if (btn)
+          btn.addEventListener("click", (e) => {
+            e.preventDefault();
+            openModal();
+          });
+      },
+    );
+
+    if (modalCloseDot) modalCloseDot.addEventListener("click", closeModal);
+    if (modalCancelBtn) modalCancelBtn.addEventListener("click", closeModal);
+    if (successCloseDot)
+      successCloseDot.addEventListener("click", closeSuccessModal);
+    if (successDoneBtn)
+      successDoneBtn.addEventListener("click", closeSuccessModal);
+
+    // Manual Link Input Accordion
+    if (toggleManualLinkBtn && manualLinkContainer) {
+      toggleManualLinkBtn.addEventListener("click", (e) => {
         e.preventDefault();
-        openModal();
+        const isHidden = manualLinkContainer.style.display === "none";
+        manualLinkContainer.style.display = isHidden ? "flex" : "none";
+        toggleManualLinkBtn.textContent = isHidden
+          ? "Hide custom link (Use automated Google Meet)"
+          : "Or paste an existing Google Meet link manually";
       });
-    });
+    }
 
-    if (modalCloseDot) modalCloseDot.addEventListener('click', closeModal);
-    if (modalCancelBtn) modalCancelBtn.addEventListener('click', closeModal);
-
-    // Backdrop click close
-    if (createRoomModal) {
-      createRoomModal.addEventListener('click', (e) => {
-        if (e.target === createRoomModal) {
-          closeModal();
+    // Copy Management Link
+    if (copyManagementKeyBtn && successManagementUrlInput) {
+      copyManagementKeyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(successManagementUrlInput.value);
+          if (copyFeedbackText) copyFeedbackText.style.display = "block";
+        } catch (err) {
+          successManagementUrlInput.select();
+          document.execCommand("copy");
+          if (copyFeedbackText) copyFeedbackText.style.display = "block";
         }
       });
     }
 
-    // Keyboard Escape close
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && createRoomModal && createRoomModal.classList.contains('is-open')) {
-        closeModal();
+    // Backdrop click close
+    [createmeetModal, publishSuccessModal].forEach((modal) => {
+      if (modal) {
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) {
+            modal.classList.remove("is-open");
+          }
+        });
       }
     });
 
-    // Mock Form Submission
-    if (createRoomForm) {
-      createRoomForm.addEventListener('submit', (e) => {
+    // Keyboard Escape close
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeModal();
+        closeSuccessModal();
+      }
+    });
+
+    // Form Submission: Automated or Manual Google Meet Publishing
+    if (createmeetForm) {
+      createmeetForm.addEventListener("submit", async (e) => {
         e.preventDefault();
 
-        const title = document.getElementById('roomTitleInput').value.trim();
-        const category = document.getElementById('roomCategorySelect').value;
-        const description = document.getElementById('roomDescInput').value.trim();
-        const meetUrl = document.getElementById('roomMeetUrlInput').value.trim();
-        const duration = parseInt(document.getElementById('roomDurationSelect').value, 10) || 60;
+        const titleInput = document.getElementById("meetTitleInput");
+        const categorySelect = document.getElementById("meetCategorySelect");
+        const descInput = document.getElementById("meetDescInput");
+        const meetUrlInput = document.getElementById("meetMeetUrlInput");
+        const durationSelect = document.getElementById("meetDurationSelect");
+        const honeypotInput = document.getElementById("meetHoneypot");
 
-        if (!title || !category || !meetUrl) {
-          alert('Please fill in all required fields (Title, Category, Google Meet Link).');
+        const title = titleInput.value.trim();
+        const category = categorySelect.value;
+        const description = descInput.value.trim();
+        const durationMinutes = parseInt(durationSelect.value, 10) || 60;
+        const honeypot = honeypotInput ? honeypotInput.value : "";
+
+        // Check if manual link section is open and has input
+        const isManualOpen = manualLinkContainer && manualLinkContainer.style.display !== "none";
+        const manualMeetUrl = isManualOpen ? (meetUrlInput?.value || "").trim() : "";
+
+        // Reset previous errors
+        if (publishFormErrors) {
+          publishFormErrors.style.display = "none";
+          publishFormErrors.innerHTML = "";
+        }
+
+        // Set Loading State
+        if (modalPublishBtn) {
+          modalPublishBtn.disabled = true;
+          modalPublishBtn.textContent = manualMeetUrl
+            ? "Publishing Room..."
+            : "Connecting Google...";
+        }
+
+        try {
+          let result;
+
+          if (manualMeetUrl) {
+            // Manual link path
+            result = await window.OpenRoomManager.publishRoomManual({
+              title,
+              category,
+              description,
+              meetUrl: manualMeetUrl,
+              durationMinutes,
+              honeypot,
+            });
+          } else {
+            // Automated Google Meet creation path
+            if (modalPublishBtn) {
+              modalPublishBtn.textContent = "Authorizing Google...";
+            }
+
+            result = await window.OpenRoomManager.publishRoomWithGoogleMeet({
+              title,
+              category,
+              description,
+              durationMinutes,
+              honeypot,
+            });
+          }
+
+          if (!result.success) {
+            if (publishFormErrors) {
+              const listHTML = (result.errors || ["Publication failed."])
+                .map((err) => `<li>${escapeHTML(err)}</li>`)
+                .join("");
+              publishFormErrors.innerHTML = `<strong>Please review:</strong><ul>${listHTML}</ul>`;
+              publishFormErrors.style.display = "block";
+            } else {
+              alert(result.errors.join("\n"));
+            }
+            return;
+          }
+
+          // 1. Attempt automatic launch in a new browser tab
+          if (result.meetUrl) {
+            try {
+              window.open(result.meetUrl, "_blank");
+            } catch (popupErr) {
+              console.warn("Browser blocked auto-popup:", popupErr);
+            }
+          }
+
+          // 2. Reset form and close modal
+          createmeetForm.reset();
+          if (manualLinkContainer) {
+            manualLinkContainer.style.display = "none";
+            if (toggleManualLinkBtn) {
+              toggleManualLinkBtn.textContent = "Or paste an existing Google Meet link manually";
+            }
+          }
+          closeModal();
+
+          // 3. Open Success Dialog with private management link and direct Meet launcher
+          openSuccessModal(
+            result.room,
+            result.managementUrl,
+            durationMinutes,
+            result.meetUrl
+          );
+
+          // 4. Synchronize active room list from Supabase
+          await loadActiveRooms();
+
+          const directorySec = document.getElementById("directorySection");
+          if (directorySec) {
+            directorySec.scrollIntoView({ behavior: "smooth" });
+          }
+        } catch (err) {
+          console.error("Publication error:", err);
+          if (publishFormErrors) {
+            publishFormErrors.innerHTML = `<strong>Error:</strong> ${escapeHTML(err.message || "Failed to publish room.")}`;
+            publishFormErrors.style.display = "block";
+          }
+        } finally {
+          if (modalPublishBtn) {
+            modalPublishBtn.disabled = false;
+            modalPublishBtn.textContent = "Publish & Launch Meet";
+          }
+        }
+      });
+    }
+  }
+
+  // =========================================================================
+  // Room Management / Deletion URL Handler (?manage=<token>&id=<id>)
+  // =========================================================================
+
+  async function checkManagementParam() {
+    const params = new URLSearchParams(window.location.search);
+    const manageToken = params.get("manage");
+    const roomId = params.get("id");
+
+    if (!manageToken || !roomId) return;
+
+    // Show management banner at top of directory
+    const directorySection = document.getElementById("directorySection");
+    if (!directorySection) return;
+
+    const banner = document.createElement("div");
+    banner.className = "management-banner";
+    banner.style.cssText =
+      "background: #fffbe6; border: 1px solid #ffd591; padding: 12px 16px; border-radius: 4px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;";
+
+    banner.innerHTML = `
+      <div>
+        <div style="font-weight: 600; font-size: 13px; color: #873800;">Host Management Mode</div>
+        <div style="font-size: 11px; color: #ad4e00;">You hold the private deletion key for this room listing. You can end and remove it early.</div>
+      </div>
+      <button type="button" class="aqua-button aqua-button-platinum" id="btnDeleteRoomImmediate" style="color: #cf1322; font-weight: 600;">
+        End &amp; Delete Room
+      </button>
+    `;
+
+    directorySection.prepend(banner);
+
+    const deleteBtn = banner.querySelector("#btnDeleteRoomImmediate");
+    if (deleteBtn) {
+      deleteBtn.addEventListener("click", async () => {
+        if (!confirm("Are you sure you want to delete and end this room listing from the directory?")) {
           return;
         }
 
-        const newRoom = {
-          id: 'user-' + Date.now(),
-          title,
-          category,
-          description: description || 'No additional description provided.',
-          meetUrl,
-          postedMinutesAgo: 1,
-          expiresInMinutes: duration,
-          freshness: 'new'
-        };
+        deleteBtn.disabled = true;
+        deleteBtn.textContent = "Deleting...";
 
-        state.rooms.unshift(newRoom);
-        createRoomForm.reset();
-        closeModal();
+        try {
+          const tokenHash = await window.OpenRoomManager.hashToken(manageToken);
+          const result = await window.OpenRoomDB.deleteRoomWithToken(roomId, tokenHash);
 
-        state.selectedCategory = 'all';
-        updateActiveCategoryTabs('all');
-        renderRooms();
-
-        const directorySec = document.getElementById('directorySection');
-        if (directorySec) {
-          directorySec.scrollIntoView({ behavior: 'smooth' });
+          if (result && result.success) {
+            alert("Room listing has been ended and removed from the directory.");
+            banner.remove();
+            // Clear URL params without full page reload
+            const cleanUrl = window.location.pathname;
+            window.history.replaceState({}, document.title, cleanUrl);
+            await loadActiveRooms();
+          } else {
+            alert("Failed to delete room: " + (result?.error || "Invalid management token."));
+            deleteBtn.disabled = false;
+            deleteBtn.textContent = "End & Delete Room";
+          }
+        } catch (err) {
+          alert("Error deleting room: " + err.message);
+          deleteBtn.disabled = false;
+          deleteBtn.textContent = "End & Delete Room";
         }
       });
     }
@@ -409,12 +716,18 @@
     setupCategoryFiltering();
     setupSearch();
     setupModal();
-    renderRooms();
+    loadActiveRooms();
+    checkManagementParam();
+
+    // Auto-refresh dynamic timestamps every 60 seconds
+    setInterval(() => {
+      loadActiveRooms();
+    }, 60000);
   }
 
   // Run on DOM Ready
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
   } else {
     init();
   }

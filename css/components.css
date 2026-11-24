@@ -1,13 +1,13 @@
 /* ==========================================================================
-   OpenRoom — UI Components (Aqua Room Cards, Modals, Forms)
+   hangout  — UI Components (Aqua meet Cards, Modals, Forms)
    Strictly NO Emojis and NO Icons — Grounded Early Apple Web Feel
    ========================================================================== */
 
 /* ==========================================================================
-   Room Card Component (Grounded Directory Item)
+   meet Card Component (Grounded Directory Item)
    ========================================================================== */
 
-.room-card {
+.meet-card {
   background: #ffffff;
   border: 1px solid #b8b8b8;
   border-radius: 4px;
@@ -21,19 +21,19 @@
     box-shadow 0.1s ease;
 }
 
-.room-card:hover {
+.meet-card:hover {
   border-color: #888888;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
 }
 
-.room-card-header {
+.meet-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
 }
 
-.room-card-title {
+.meet-card-title {
   font-family: var(--font-sans);
   font-size: 16px;
   font-weight: 700;
@@ -43,7 +43,7 @@
   letter-spacing: -0.01em;
 }
 
-.room-card-desc {
+.meet-card-desc {
   font-family: var(--font-sans);
   font-size: 12px;
   line-height: 1.45;
@@ -52,7 +52,7 @@
   flex: 1;
 }
 
-.room-card-footer {
+.meet-card-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -61,19 +61,19 @@
   margin-top: auto;
 }
 
-.room-meta-group {
+.meet-meta-group {
   display: flex;
   flex-direction: column;
   gap: 1px;
 }
 
-.room-time-stamp {
+.meet-time-stamp {
   font-family: var(--font-sans);
   font-size: 11px;
   color: #666666;
 }
 
-.room-expiry-stamp {
+.meet-expiry-stamp {
   font-family: var(--font-sans);
   font-size: 11px;
   color: #222222;
@@ -252,25 +252,78 @@
   line-height: 1.35;
 }
 
-/* Google Meet Knock Guidance Card (Clean Notice, No Emojis) */
+/* Google Meet Knock Guidance Card (Clean Notice, No Emojis, No Left Color Line) */
 .guidance-box {
-  background: #f8f9fa;
-  border: 1px solid #c4c4c4;
-  border-left: 3px solid #3b82e8;
-  border-radius: 3px;
-  padding: 9px 11px;
+  background: linear-gradient(180deg, #ffffff 0%, #f6f8fa 100%);
+  border: 1px solid #d4d8de;
+  border-radius: 4px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 6px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.guidance-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.guidance-title {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #2b3a4a;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.guidance-desc {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #333333;
+}
+
+.guidance-tip-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid #e7ebf0;
+}
+
+.guidance-tip-badge {
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #475569;
+  background: #eef2f6;
+  border: 1px solid #d0d7de;
+  border-radius: 3px;
+  padding: 1px 5px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.guidance-tip-text {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.35;
+  color: #555555;
 }
 
 .guidance-header {
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
-  color: #1a3e72;
+  color: #2b3a4a;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
 }
 
 .guidance-text {
@@ -291,7 +344,7 @@
 }
 
 /* ==========================================================================
-   Documentation / Showcase Content Box (for openroom.html & about.html)
+   Documentation / Showcase Content Box (for hangout .html & about.html)
    ========================================================================== */
 
 .content-window {
@@ -337,6 +390,99 @@
   font-size: 18px;
   margin: 18px 0 8px 0;
   color: #111111;
+}
+
+/* ==========================================================================
+   Form Error & Success Feedback Components (No Emojis, No Icons)
+   ========================================================================== */
+
+.form-error-alert {
+  background: #fff5f5;
+  border: 1px solid #e2a6a2;
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.45;
+  color: #9e1c16;
+}
+
+.form-error-alert ul {
+  margin-left: 16px;
+  margin-top: 4px;
+}
+
+.form-error-alert li {
+  margin-bottom: 2px;
+}
+
+/* Success Modal Styles */
+.success-summary-box {
+  background: #f8f9fa;
+  border: 1px solid #d0d0d0;
+  border-radius: 3px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #333333;
+}
+
+.success-meet-title {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  color: #111111;
+}
+
+.key-display-group {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.key-readonly-input {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 7px 10px;
+  border: 1px solid #a0a0a0;
+  border-radius: 3px;
+  background: #fafafa;
+  color: #222222;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+  outline: none;
+  user-select: all;
+}
+
+.warning-callout {
+  background: #fffdf0;
+  border: 1px solid #ead896;
+  border-radius: 4px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #5c4300;
+}
+
+.warning-callout-title {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-size: 10px;
+}
+
+.copy-feedback {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 700;
+  color: #1b5e20;
+  margin-top: 4px;
+  display: block;
 }
 
 .content-window-body p {

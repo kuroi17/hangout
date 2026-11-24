@@ -1,0 +1,224 @@
+/**
+ * OpenRoom — Phase 3 Room Publishing, Google Meet Automation & Token Manager
+ * Generates secure management keys, computes SHA-256 hashes via Web Crypto API,
+ * coordinates Google Meet creation, and publishes rooms to Supabase.
+ * Strictly NO emojis and NO icons.
+ */
+
+(function () {
+  "use strict";
+
+  /**
+   * Convert an ArrayBuffer to a 64-character lowercase hex string.
+   */
+  function bufferToHex(buffer) {
+    const byteArray = new Uint8Array(buffer);
+    return Array.from(byteArray)
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+
+  /**
+   * Compute SHA-256 hash in browser using the native Web Crypto API.
+   */
+  async function computeSHA256(text) {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(text);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+    return bufferToHex(hashBuffer);
+  }
+
+  const RoomManagerService = {
+    /**
+     * Generate a cryptographic private management token and its SHA-256 hash.
+     */
+    async generateTokenPair() {
+      const rawToken = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).substring(2, 15)}`;
+      const tokenHash = await computeSHA256(rawToken);
+      return { rawToken, tokenHash };
+    },
+
+    /**
+     * Compute SHA-256 hash for an existing token string.
+     */
+    async hashToken(rawToken) {
+      return computeSHA256(rawToken);
+    },
+
+    /**
+     * Build the private one-time management link.
+     */
+    buildManagementUrl(roomId, rawToken) {
+      const baseUrl = window.location.origin + window.location.pathname;
+      return `${baseUrl}?manage=${encodeURIComponent(rawToken)}&id=${encodeURIComponent(roomId)}`;
+    },
+
+    /**
+     * Automated flow:
+     * 1. Validates form data
+     * 2. Authorizes via Google Identity Services (GIS)
+     * 3. Creates Google Meet conference via Google Calendar API
+     * 4. Generates management key & SHA-256 hash
+     * 5. Saves room to Supabase
+     * 6. Returns meeting link & private management link
+     */
+    async publishRoomWithGoogleMeet({
+      title,
+      category,
+      description,
+      durationMinutes,
+      honeypot,
+    }) {
+      // 1. Validation (without requiring meetUrl upfront)
+      const validation = window.OpenRoomValidation.validateRoomInput({
+        title,
+        category,
+        description,
+        durationMinutes,
+        honeypot,
+        isAutoMeet: true,
+      });
+
+      if (!validation.isValid) {
+        return { success: false, errors: validation.errors };
+      }
+
+      const { sanitizedData } = validation;
+
+      // 2. Request Google Access Token via GIS
+      let accessToken;
+      try {
+        accessToken = await window.GoogleMeetService.requestAccessToken();
+      } catch (err) {
+        return {
+          success: false,
+          errors: [err.message || "Google authorization was cancelled or failed."],
+        };
+      }
+
+      // 3. Create Google Meet Space via Calendar API
+      let meetResult;
+      try {
+        meetResult = await window.GoogleMeetService.createMeetSpace(accessToken, {
+          title: sanitizedData.title,
+          description: sanitizedData.description,
+          durationMinutes: sanitizedData.durationMinutes,
+        });
+      } catch (err) {
+        return {
+          success: false,
+          errors: [err.message || "Failed to create Google Meet space."],
+        };
+      }
+
+      const meetUrl = meetResult.meetUrl;
+
+      // 4. Token Generation & Web Crypto Hashing
+      const { rawToken, tokenHash } = await this.generateTokenPair();
+
+      // 5. Database Insertion via OpenRoomDB
+      const { data, error } = await window.OpenRoomDB.createRoom({
+        title: sanitizedData.title,
+        description: sanitizedData.description,
+        category: sanitizedData.category,
+        meetUrl,
+        durationMinutes: sanitizedData.durationMinutes,
+        managementTokenHash: tokenHash,
+      });
+
+      if (error) {
+        return {
+          success: false,
+          errors: [
+            error.message || "Failed to save room to database. Please try again.",
+          ],
+        };
+      }
+
+      // 6. Build Private Deletion Link
+      const managementUrl = this.buildManagementUrl(data.id, rawToken);
+
+      return {
+        success: true,
+        room: data,
+        rawToken,
+        managementUrl,
+        meetUrl,
+      };
+    },
+
+    /**
+     * Manual link flow: validates an existing pasted Google Meet URL.
+     */
+    async publishRoomManual({
+      title,
+      category,
+      description,
+      meetUrl,
+      durationMinutes,
+      honeypot,
+    }) {
+      const validation = window.OpenRoomValidation.validateRoomInput({
+        title,
+        category,
+        description,
+        meetUrl,
+        durationMinutes,
+        honeypot,
+        isAutoMeet: false,
+      });
+
+      if (!validation.isValid) {
+        return { success: false, errors: validation.errors };
+      }
+
+      const { sanitizedData } = validation;
+      const { rawToken, tokenHash } = await this.generateTokenPair();
+
+      const { data, error } = await window.OpenRoomDB.createRoom({
+        title: sanitizedData.title,
+        description: sanitizedData.description,
+        category: sanitizedData.category,
+        meetUrl: sanitizedData.meetUrl,
+        durationMinutes: sanitizedData.durationMinutes,
+        managementTokenHash: tokenHash,
+      });
+
+      if (error) {
+        return {
+          success: false,
+          errors: [
+            error.message || "Failed to save room to database. Please try again.",
+          ],
+        };
+      }
+
+      const managementUrl = this.buildManagementUrl(data.id, rawToken);
+
+      return {
+        success: true,
+        room: data,
+        rawToken,
+        managementUrl,
+        meetUrl: sanitizedData.meetUrl,
+      };
+    },
+
+    /**
+     * Unified entrypoint: routes to automated or manual depending on whether meetUrl is provided.
+     */
+    async publishmeet(formData) {
+      if (formData.meetUrl && formData.meetUrl.trim().length > 0) {
+        return this.publishRoomManual(formData);
+      }
+      return this.publishRoomWithGoogleMeet(formData);
+    },
+
+    async publishRoom(formData) {
+      return this.publishmeet(formData);
+    },
+  };
+
+  window.OpenRoomManager = RoomManagerService;
+  window.hangoutManager = RoomManagerService;
+})();

@@ -1,217 +1,460 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OpenRoom — Public Google Meet Directory</title>
-  <meta name="description" content="A lightweight, authentication-free public directory for discovering, sharing, and joining Google Meet rooms.">
-  
-  <!-- Apple Aqua Stylesheets -->
-  <link rel="stylesheet" href="css/aqua-system.css">
-  <link rel="stylesheet" href="css/layout.css">
-  <link rel="stylesheet" href="css/components.css">
-</head>
-<body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>hangout</title>
+    <meta
+      name="description"
+      content="A lightweight, authentication-free public directory for discovering, sharing, and joining Google Meet meets."
+    />
 
-  <!-- Top Apple Pinstripe Header Area -->
-  <header class="pinstripe-header">
-    <div class="page-wrapper">
-      <div class="site-header">
-        
-        <!-- Apple 2001 Style Segmented Tabs -->
-        <nav class="apple-tab-bar" aria-label="Main Navigation">
-          <a href="openroom.html" class="apple-tab-logo" title="About OpenRoom Manifesto">OpenRoom</a>
-          <ul class="apple-tab-links">
-            <li class="apple-tab-item active">
-              <a href="index.html" class="apple-tab-link" data-nav-category="all">Directory</a>
-            </li>
-            
-            <li class="apple-tab-item">
-              <a href="about.html" class="apple-tab-link">About</a>
-            </li>
-          </ul>
-        </nav>
+    <!-- Apple Aqua Stylesheets -->
+    <link rel="stylesheet" href="css/aqua-system.css" />
+    <link rel="stylesheet" href="css/layout.css" />
+    <link rel="stylesheet" href="css/components.css" />
+  </head>
+  <body>
+    <!-- Top Apple Pinstripe Header Area -->
+    <header class="pinstripe-header">
+      <div class="page-wrapper">
+        <div class="site-header">
+          <!-- Apple 2001 Style Segmented Tabs -->
+          <nav class="apple-tab-bar" aria-label="Main Navigation">
+            <a
+              href="hangout .html"
+              class="apple-tab-logo"
+              title="About hangout  Manifesto"
+              >hangout
+            </a>
+            <ul class="apple-tab-links">
+              <li class="apple-tab-item active">
+                <a
+                  href="index.html"
+                  class="apple-tab-link"
+                  data-nav-category="all"
+                  >Directory</a
+                >
+              </li>
 
-        <!-- Sub-Navigation Strip -->
-        
+              <li class="apple-tab-item">
+                <a href="about.html" class="apple-tab-link">About</a>
+              </li>
+            </ul>
+          </nav>
+
+          <!-- Sub-Navigation Strip -->
+        </div>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <main class="page-wrapper">
-
-   
-
-    <!-- Two-Button Quick Action Area (Replacing Cluttered Marketing Hero) -->
-    <section class="action-hero-strip" aria-label="Quick Actions">
-      
-      <div class="action-hero-buttons">
-        <button type="button" class="aqua-button aqua-button-large aqua-button-blue" id="heroCreateRoomBtn">
-          Create a Room
-        </button>
-        <a href="#directorySection" class="aqua-button aqua-button-large aqua-button-platinum">
-         Join Private Room
-        </a>
-      </div>
-    </section>
-
-    <!-- Room Discovery Section -->
-    <section class="directory-section" id="directorySection" aria-label="Directory Listings">
-      
-      <div class="directory-header">
-        
-        
-
-        <!-- Predefined Category Segmented Bar (Strictly No Emojis, No Icons) -->
-        <nav class="category-segmented-bar" id="categoryFilterBar" aria-label="Category Filters">
-          <button type="button" class="category-tab active" data-category="all">All Rooms</button>
-          <button type="button" class="category-tab" data-category="Study Together">Study Together</button>
-          <button type="button" class="category-tab" data-category="Coding Buddies">Coding Buddies</button>
-          <button type="button" class="category-tab" data-category="Meet New People">Meet New People</button>
-          <button type="button" class="category-tab" data-category="Gaming">Gaming</button>
-          <button type="button" class="category-tab" data-category="Casual Conversations">Casual Conversations</button>
-        </nav>
-
-        <!-- Search Bar Row -->
-        <div class="search-bar-row">
-          <input 
-            type="search" 
-            class="beveled-search-input" 
-            id="roomSearchInput" 
-            placeholder="Search rooms by title, topic, or keyword..." 
-            aria-label="Search rooms"
+    <main class="page-wrapper">
+      <!-- Two-Button Quick Action Area (Replacing Cluttered Marketing Hero) -->
+      <section class="action-hero-strip" aria-label="Quick Actions">
+        <div class="action-hero-buttons">
+          <button
+            type="button"
+            class="aqua-button aqua-button-large aqua-button-blue"
+            id="heroCreatemeetBtn"
           >
-          <button type="button" class="aqua-button aqua-button-platinum" id="searchActionBtn">
-            Search
+            Create a meet
           </button>
-          
+          <a
+            href="#directorySection"
+            class="aqua-button aqua-button-large aqua-button-platinum"
+          >
+            Join Private meet
+          </a>
+        </div>
+      </section>
+
+      <!-- meet Discovery Section -->
+      <section
+        class="directory-section"
+        id="directorySection"
+        aria-label="Directory Listings"
+      >
+        <div class="directory-header">
+          <!-- Predefined Category Segmented Bar (Strictly No Emojis, No Icons) -->
+          <nav
+            class="category-segmented-bar"
+            id="categoryFilterBar"
+            aria-label="Category Filters"
+          >
+            <button
+              type="button"
+              class="category-tab active"
+              data-category="all"
+            >
+              All meets
+            </button>
+            <button
+              type="button"
+              class="category-tab"
+              data-category="Study Together"
+            >
+              Study Together
+            </button>
+            <button
+              type="button"
+              class="category-tab"
+              data-category="Coding Buddies"
+            >
+              Coding Buddies
+            </button>
+            <button
+              type="button"
+              class="category-tab"
+              data-category="Meet New People"
+            >
+              Meet New People
+            </button>
+            <button type="button" class="category-tab" data-category="Gaming">
+              Gaming
+            </button>
+            <button
+              type="button"
+              class="category-tab"
+              data-category="Casual Conversations"
+            >
+              Casual Conversations
+            </button>
+          </nav>
+
+          <!-- Search Bar Row -->
+          <div class="search-bar-row">
+            <input
+              type="search"
+              class="beveled-search-input"
+              id="meetSearchInput"
+              placeholder="Search meets by title, topic, or keyword..."
+              aria-label="Search meets"
+            />
+            <button
+              type="button"
+              class="aqua-button aqua-button-platinum"
+              id="searchActionBtn"
+            >
+              Search
+            </button>
+          </div>
         </div>
 
+        <!-- meet Cards Grid -->
+        <div class="meet-grid" id="meetGrid">
+          <!-- Rendered dynamically via app.js -->
+        </div>
+      </section>
+    </main>
+
+    <!-- Clean, Minimal Footer -->
+    <footer class="site-footer">
+      <div class="page-wrapper">
+        <p class="footer-copyright">
+          Copyright &copy; 2001–2003 hangout Directory. All rights reserved.
+        </p>
       </div>
+    </footer>
 
-      <!-- Room Cards Grid -->
-      <div class="room-grid" id="roomGrid">
-        <!-- Rendered dynamically via app.js -->
+    <!-- Create meet Modal Dialog -->
+    <div
+      class="modal-backdrop"
+      id="createmeetModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="createmeetTitle"
+    >
+      <div class="modal-window">
+        <div class="modal-titlebar">
+          <div class="window-dots">
+            <button
+              type="button"
+              class="modal-close-trigger window-dot window-dot-red"
+              id="modalCloseDot"
+              aria-label="Close modal"
+            ></button>
+            <span class="window-dot window-dot-yellow"></span>
+            <span class="window-dot window-dot-green"></span>
+          </div>
+          <span class="modal-title" id="createmeetTitle"
+            >Create Public Meet</span
+          >
+        </div>
+
+        <form id="createmeetForm" novalidate>
+          <div class="modal-body">
+            <!-- Client Validation Errors Alert -->
+            <div
+              id="publishFormErrors"
+              class="form-error-alert"
+              style="display: none"
+            ></div>
+
+            <!-- Anti-Spam Honeypot Field -->
+            <input
+              type="text"
+              id="meetHoneypot"
+              name="company_website"
+              style="display: none"
+              tabindex="-1"
+              autocomplete="off"
+            />
+
+            <div class="form-group">
+              <label for="meetTitleInput" class="form-label">Meet Title</label>
+              <input
+                type="text"
+                id="meetTitleInput"
+                class="form-input"
+                maxlength="60"
+                required
+                placeholder="quiet study session"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="meetCategorySelect" class="form-label"
+                >Category</label
+              >
+              <select id="meetCategorySelect" class="form-select" required>
+                <option value="" disabled selected>Select a category...</option>
+                <option value="Study Together">Study Together</option>
+                <option value="Coding Buddies">Coding Buddies</option>
+                <option value="Meet New People">Meet New People</option>
+                <option value="Gaming">Gaming</option>
+                <option value="Casual Conversations">
+                  Casual Conversations
+                </option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="meetDescInput" class="form-label">
+                Description <span class="form-label-optional">(Optional)</span>
+              </label>
+              <textarea
+                id="meetDescInput"
+                class="form-textarea"
+                maxlength="160"
+                rows="2"
+                placeholder="calculus or reading? keep mics muted during study."
+              ></textarea>
+             
+            </div>
+
+            <div class="guidance-box">
+              <div class="guidance-header-row">
+                <span class="guidance-title">instant google meet room</span>
+              </div>
+              <div class="guidance-desc">
+                click <strong>publish & launch to create and open your meet room.</strong>
+              </div>
+              <div class="guidance-tip-row">
+                <span class="guidance-tip-badge">Host Tip</span>
+                <span class="guidance-tip-text">
+                  Open your meeting's <em>Host Controls</em> and turn <em>Quick Access</em> ON so participants can join directly.
+                </span>
+              </div>
+            </div>
+
+            <div style="margin-top: 2px; font-size: 11px">
+              <a
+                href="#"
+                id="toggleManualLinkBtn"
+                style="color: #004499; text-decoration: underline"
+                >Or paste an existing Google Meet link manually</a
+              >
+            </div>
+
+            <div
+              id="manualLinkContainer"
+              class="form-group"
+              style="display: none; margin-top: 6px"
+            >
+              <label for="meetMeetUrlInput" class="form-label"
+                >Google Meet Link</label
+              >
+              <input
+                type="url"
+                id="meetMeetUrlInput"
+                class="form-input"
+                placeholder="https://meet.google.com/abc-defg-hij"
+              />
+              <span class="form-hint"
+                >Must be an active, valid Google Meet URL.</span
+              >
+            </div>
+
+            <div class="form-group" style="margin-top: 6px">
+              <label for="meetDurationSelect" class="form-label"
+                >Expiration Duration</label
+              >
+              <select id="meetDurationSelect" class="form-select" required>
+                <option value="30">
+                  30 Minutes (Recommended for casual drop-in)
+                </option>
+                <option value="60" selected>1 Hour</option>
+                <option value="120">2 Hours</option>
+              </select>
+              <span class="form-hint"
+                >Meets automatically expire from the directory after this period
+                to avoid dead listings.</span
+              >
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="aqua-button aqua-button-platinum"
+              id="modalCancelBtn"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="aqua-button aqua-button-blue"
+              id="modalPublishBtn"
+            >
+              Publish &amp; Launch Meet
+            </button>
+          </div>
+        </form>
       </div>
-
-    </section>
-
-  </main>
-
-  <!-- Clean, Minimal Footer -->
-  <footer class="site-footer">
-    <div class="page-wrapper">
-      <p class="footer-copyright">
-        Copyright &copy; 2001–2003 OpenRoom Directory. All rights reserved.
-      </p>
     </div>
-  </footer>
 
-  <!-- Create Room Modal Dialog -->
-  <div class="modal-backdrop" id="createRoomModal" role="dialog" aria-modal="true" aria-labelledby="createRoomTitle">
-    <div class="modal-window">
-      
-      <div class="modal-titlebar">
-        <div class="window-dots">
-          <button type="button" class="modal-close-trigger window-dot window-dot-red" id="modalCloseDot" aria-label="Close modal"></button>
-          <span class="window-dot window-dot-yellow"></span>
-          <span class="window-dot window-dot-green"></span>
+    <!-- meet Publication Success Dialog (Mac OS X Window Chrome) -->
+    <div
+      class="modal-backdrop"
+      id="publishSuccessModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="successModalTitle"
+    >
+      <div class="modal-window">
+        <div class="modal-titlebar">
+          <div class="window-dots">
+            <button
+              type="button"
+              class="modal-close-trigger window-dot window-dot-red"
+              id="successCloseDot"
+              aria-label="Close dialog"
+            ></button>
+            <span class="window-dot window-dot-yellow"></span>
+            <span class="window-dot window-dot-green"></span>
+          </div>
+          <span class="modal-title" id="successModalTitle"
+            >meet Published Successfully</span
+          >
+          <span class="mono-label">Private Key</span>
         </div>
-        <span class="modal-title" id="createRoomTitle">Create Public Room</span>
-      </div>
 
-      <form id="createRoomForm" novalidate>
         <div class="modal-body">
-          
-          <div class="form-group">
-            <label for="roomTitleInput" class="form-label">Room Title</label>
-            <input 
-              type="text" 
-              id="roomTitleInput" 
-              class="form-input" 
-              maxlength="60" 
-              required 
-              placeholder="e.g. Quiet Library Session — Pomodoro 50/10"
+          <div class="success-summary-box">
+            <span class="success-meet-title" id="successSummaryTitle"
+              >Meet Title</span
             >
-            <span class="form-hint">Maximum 60 characters. Clearly state what this room is for.</span>
-          </div>
-
-          <div class="form-group">
-            <label for="roomCategorySelect" class="form-label">Category</label>
-            <select id="roomCategorySelect" class="form-select" required>
-              <option value="" disabled selected>Select a category...</option>
-              <option value="Study Together">Study Together</option>
-              <option value="Coding Buddies">Coding Buddies</option>
-              <option value="Meet New People">Meet New People</option>
-              <option value="Gaming">Gaming</option>
-              <option value="Casual Conversations">Casual Conversations</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label for="roomDescInput" class="form-label">
-              Description <span class="form-label-optional">(Optional)</span>
-            </label>
-            <textarea 
-              id="roomDescInput" 
-              class="form-textarea" 
-              maxlength="160" 
-              placeholder="e.g. Working on university calculus or reading. Keep mics muted during study blocks."
-            ></textarea>
-            <span class="form-hint">Maximum 160 characters.</span>
-          </div>
-
-          <div class="form-group">
-            <label for="roomMeetUrlInput" class="form-label">Google Meet Link</label>
-            <input 
-              type="url" 
-              id="roomMeetUrlInput" 
-              class="form-input" 
-              required 
-              placeholder="https://meet.google.com/abc-defg-hij"
+            <span style="font-size: 11px; color: #555" id="successSummaryMeta"
+              >Category &bull; 60m duration</span
             >
-            <span class="form-hint">Must be an active, valid Google Meet URL.</span>
-          </div>
-
-          <!-- Google Meet Knock Guidance Card (Strictly No Emojis, Clean Notice) -->
-          <div class="guidance-box">
-            <div class="guidance-header">Important Host Setting</div>
-            <div class="guidance-text">
-              To let participants join without waiting for you to accept every knock, open your meeting's <strong>Host Controls</strong> in Google Meet and turn <strong>Quick Access</strong> (or <em>"Let everyone join without asking"</em>) to <strong>ON</strong>.
+            <div
+              style="
+                margin-top: 6px;
+                padding-top: 6px;
+                border-top: 1px solid #e2e6eb;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                font-size: 11px;
+              "
+            >
+              <span style="font-weight: 600; color: #237804;"
+                >Google Meet Room:</span
+              >
+              <a
+                id="successMeetDirectLink"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                style="color: #0055cc; font-weight: 600; text-decoration: underline;"
+                >Open Meeting Link</a
+              >
             </div>
           </div>
 
           <div class="form-group">
-            <label for="roomDurationSelect" class="form-label">Room Duration</label>
-            <select id="roomDurationSelect" class="form-select" required>
-              <option value="30">30 Minutes (Recommended for casual drop-in)</option>
-              <option value="60" selected>1 Hour</option>
-              <option value="120">2 Hours</option>
-            </select>
-            <span class="form-hint">Rooms automatically expire from the directory after this period to avoid dead listings.</span>
+            <label for="successManagementUrlInput" class="form-label"
+              >Private Deletion Link</label
+            >
+            <div class="key-display-group">
+              <input
+                type="text"
+                id="successManagementUrlInput"
+                class="key-readonly-input"
+                readonly
+                value=""
+              />
+              <button
+                type="button"
+                class="aqua-button aqua-button-blue"
+                id="copyManagementKeyBtn"
+              >
+                Copy Link
+              </button>
+            </div>
+            <span
+              class="copy-feedback"
+              id="copyFeedbackText"
+              style="display: none"
+            >
+              Link copied to clipboard.
+            </span>
           </div>
 
+          <div class="warning-callout">
+            <div class="warning-callout-title">Save This Link Carefully</div>
+            <div>
+              This is your private key to delete or manage your meet listing
+              early. hangout requires no accounts, so this link cannot be
+              recovered if lost.
+            </div>
+          </div>
         </div>
 
         <div class="modal-footer">
-          <button type="button" class="aqua-button aqua-button-platinum" id="modalCancelBtn">
-            Cancel
+          <button
+            type="button"
+            class="aqua-button aqua-button-platinum"
+            id="successDoneBtn"
+          >
+            Done &bull; View Directory
           </button>
-          <button type="submit" class="aqua-button aqua-button-blue" id="modalPublishBtn">
-            Publish Room
-          </button>
+          <a
+            id="successLaunchMeetBtn"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="aqua-button aqua-button-blue"
+            style="text-decoration: none;"
+          >
+            Launch Google Meet
+          </a>
         </div>
-      </form>
-
+      </div>
     </div>
-  </div>
 
-  <!-- Supabase CDN Client & Configuration -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js"></script>
-  <script src="js/supabase.js"></script>
+    <!-- Google Identity Services (GIS) Client for Automated Meet Creation -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
 
-  <!-- Client-side Application Scripts -->
-  <script src="js/app.js"></script>
-</body>
+    <!-- Supabase CDN Client & Configuration -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/config.js"></script>
+    <script src="js/google-meet.js"></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/validation.js"></script>
+    <script src="js/room-manager.js"></script>
+
+    <!-- Client-side Application Scripts -->
+    <script src="js/app.js"></script>
+  </body>
 </html>
