@@ -56,6 +56,88 @@
     },
 
     /**
+     * Generate a clean, unique Talky.io instant room URL (zero login, no API required).
+     */
+    generateTalkyUrl(title) {
+      const slug = (title || "room")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 18) || "room";
+      const randBytes = new Uint8Array(4);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(randBytes);
+      } else {
+        for (let i = 0; i < 4; i++) randBytes[i] = Math.floor(Math.random() * 256);
+      }
+      const randHex = Array.from(randBytes)
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+      return `https://talky.io/hangout-${slug}-${randHex}`;
+    },
+
+    /**
+     * Zero-account instant Talky.io room publishing flow.
+     */
+    async publishRoomWithTalky({
+      title,
+      category,
+      description,
+      durationMinutes,
+      honeypot,
+      pregeneratedUrl,
+    }) {
+      const validation = window.OpenRoomValidation.validateRoomInput({
+        title,
+        category,
+        description,
+        durationMinutes,
+        honeypot,
+        isAutoMeet: true,
+      });
+
+      if (!validation.isValid) {
+        return { success: false, errors: validation.errors };
+      }
+
+      const { sanitizedData } = validation;
+      const meetUrl =
+        pregeneratedUrl && window.OpenRoomValidation.TALKY_URL_REGEX.test(pregeneratedUrl)
+          ? pregeneratedUrl
+          : this.generateTalkyUrl(sanitizedData.title);
+
+      const { rawToken, tokenHash } = await this.generateTokenPair();
+
+      const { data, error } = await window.OpenRoomDB.createRoom({
+        title: sanitizedData.title,
+        description: sanitizedData.description,
+        category: sanitizedData.category,
+        meetUrl,
+        durationMinutes: sanitizedData.durationMinutes,
+        managementTokenHash: tokenHash,
+      });
+
+      if (error) {
+        return {
+          success: false,
+          errors: [
+            error.message || "Failed to save room to database. Please try again.",
+          ],
+        };
+      }
+
+      const managementUrl = this.buildManagementUrl(data.id, rawToken);
+
+      return {
+        success: true,
+        room: data,
+        rawToken,
+        managementUrl,
+        meetUrl,
+      };
+    },
+
+    /**
      * Automated flow:
      * 1. Validates form data
      * 2. Authorizes via Google Identity Services (GIS)

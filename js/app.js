@@ -39,8 +39,10 @@
   const publishFormErrors = document.getElementById("publishFormErrors");
   const modalPublishBtn = document.getElementById("modalPublishBtn");
 
-  const toggleManualLinkBtn = document.getElementById("toggleManualLinkBtn");
-  const manualLinkContainer = document.getElementById("manualLinkContainer");
+  const meetPlatformSelect = document.getElementById("meetPlatformSelect");
+  const platformPanelTalky = document.getElementById("platformPanelTalky");
+  const platformPanelGoogle = document.getElementById("platformPanelGoogle");
+  const platformPanelManual = document.getElementById("platformPanelManual");
 
   // =========================================================================
   // Data Loading & Normalization
@@ -359,7 +361,10 @@
     const summaryMeta = document.getElementById("successSummaryMeta");
     const successLaunchMeetBtn = document.getElementById("successLaunchMeetBtn");
     const successMeetDirectLink = document.getElementById("successMeetDirectLink");
+    const successMeetLinkLabel = document.getElementById("successMeetLinkLabel");
     const popupBlockedNotice = document.getElementById("popupBlockedNotice");
+
+    const isTalky = typeof meetUrl === "string" && meetUrl.includes("talky.io");
 
     if (summaryTitle) summaryTitle.textContent = roomData.title;
     if (summaryMeta) {
@@ -375,8 +380,12 @@
       copyFeedbackText.style.display = "none";
     }
 
+    if (successMeetLinkLabel) {
+      successMeetLinkLabel.textContent = isTalky ? "Talky.io Room:" : "Google Meet Link:";
+    }
     if (successLaunchMeetBtn && meetUrl) {
       successLaunchMeetBtn.href = meetUrl;
+      successLaunchMeetBtn.textContent = isTalky ? "Launch Talky Room" : "Launch Google Meet";
     }
     if (successMeetDirectLink && meetUrl) {
       successMeetDirectLink.href = meetUrl;
@@ -410,16 +419,32 @@
     if (successDoneBtn)
       successDoneBtn.addEventListener("click", closeSuccessModal);
 
-    // Manual Link Input Accordion
-    if (toggleManualLinkBtn && manualLinkContainer) {
-      toggleManualLinkBtn.addEventListener("click", (e) => {
-        e.preventDefault();
-        const isHidden = manualLinkContainer.style.display === "none";
-        manualLinkContainer.style.display = isHidden ? "flex" : "none";
-        toggleManualLinkBtn.textContent = isHidden
-          ? "Hide custom link (Use automated Google Meet)"
-          : "Or paste an existing Google Meet link manually";
-      });
+    // Platform Dropdown Switcher (Talky.io default, Google Meet Auto, Manual Paste)
+    function syncPlatformPanels() {
+      const mode = meetPlatformSelect ? meetPlatformSelect.value : "talky";
+      if (platformPanelTalky) {
+        platformPanelTalky.style.display = mode === "talky" ? "flex" : "none";
+      }
+      if (platformPanelGoogle) {
+        platformPanelGoogle.style.display = mode === "google_auto" ? "flex" : "none";
+      }
+      if (platformPanelManual) {
+        platformPanelManual.style.display = mode === "manual" ? "flex" : "none";
+      }
+      if (modalPublishBtn && !modalPublishBtn.disabled) {
+        if (mode === "manual") {
+          modalPublishBtn.textContent = "Publish Room";
+        } else if (mode === "google_auto") {
+          modalPublishBtn.textContent = "Publish & Launch Meet";
+        } else {
+          modalPublishBtn.textContent = "Publish & Launch Room";
+        }
+      }
+    }
+
+    if (meetPlatformSelect) {
+      meetPlatformSelect.addEventListener("change", syncPlatformPanels);
+      syncPlatformPanels();
     }
 
     // Copy Management Link
@@ -665,7 +690,7 @@
           targetUrl = `https://meet.google.com/${raw.toLowerCase()}`;
         } else if (
           window.OpenRoomValidation &&
-          window.OpenRoomValidation.MEET_URL_REGEX.test(raw)
+          window.OpenRoomValidation.isValidRoomUrl(raw)
         ) {
           targetUrl = raw;
         }
@@ -673,7 +698,7 @@
         if (!targetUrl) {
           if (privateJoinError) {
             privateJoinError.textContent =
-              "Enter a valid Google Meet code (e.g. abc-defg-hij) or full https://meet.google.com/ URL.";
+              "Enter a valid Google Meet code (e.g. abc-defg-hij), Google Meet URL, or Talky.io room link.";
             privateJoinError.style.display = "block";
           }
           return;
@@ -736,9 +761,10 @@
         const durationMinutes = parseInt(durationSelect.value, 10) || 60;
         const honeypot = honeypotInput ? honeypotInput.value : "";
 
-        // Check if manual link section is open and has input
-        const isManualOpen = manualLinkContainer && manualLinkContainer.style.display !== "none";
-        const manualMeetUrl = isManualOpen ? (meetUrlInput?.value || "").trim() : "";
+        // Read selected platform mode: "talky" (default), "google_auto", or "manual"
+        const platformMode = meetPlatformSelect ? meetPlatformSelect.value : "talky";
+        const manualMeetUrl =
+          platformMode === "manual" ? (meetUrlInput?.value || "").trim() : "";
 
         // Reset previous errors
         if (publishFormErrors) {
@@ -764,19 +790,64 @@
           // Ignore storage access errors
         }
 
+        // For Talky.io: validate synchronously first, then open room tab immediately inside user gesture
+        let pregeneratedTalkyUrl = null;
+        let launchedSynchronously = false;
+        let popupBlocked = false;
+
+        if (platformMode === "talky") {
+          const preCheck = window.OpenRoomValidation.validateRoomInput({
+            title,
+            category,
+            description,
+            durationMinutes,
+            honeypot,
+            isAutoMeet: true,
+          });
+          if (!preCheck.isValid) {
+            if (publishFormErrors) {
+              const listHTML = preCheck.errors
+                .map((err) => `<li>${escapeHTML(err)}</li>`)
+                .join("");
+              publishFormErrors.innerHTML = `<strong>Please review:</strong><ul>${listHTML}</ul>`;
+              publishFormErrors.style.display = "block";
+            }
+            return;
+          }
+
+          pregeneratedTalkyUrl = window.OpenRoomManager.generateTalkyUrl(title);
+          try {
+            const syncWin = window.open(pregeneratedTalkyUrl, "_blank");
+            launchedSynchronously = true;
+            if (!syncWin) popupBlocked = true;
+          } catch (popupErr) {
+            launchedSynchronously = true;
+            popupBlocked = true;
+          }
+        }
+
         // Set Loading State
         if (modalPublishBtn) {
           modalPublishBtn.disabled = true;
-          modalPublishBtn.textContent = manualMeetUrl
-            ? "Publishing Room..."
-            : "Connecting Google...";
+          modalPublishBtn.textContent =
+            platformMode === "google_auto"
+              ? "Authorizing Google..."
+              : "Publishing Room...";
         }
 
         try {
           let result;
 
-          if (manualMeetUrl) {
-            // Manual link path
+          if (platformMode === "talky") {
+            result = await window.OpenRoomManager.publishRoomWithTalky({
+              title,
+              category,
+              description,
+              durationMinutes,
+              honeypot,
+              pregeneratedUrl: pregeneratedTalkyUrl,
+            });
+          } else if (platformMode === "manual") {
             result = await window.OpenRoomManager.publishRoomManual({
               title,
               category,
@@ -786,11 +857,6 @@
               honeypot,
             });
           } else {
-            // Automated Google Meet creation path
-            if (modalPublishBtn) {
-              modalPublishBtn.textContent = "Authorizing Google...";
-            }
-
             result = await window.OpenRoomManager.publishRoomWithGoogleMeet({
               title,
               category,
@@ -820,9 +886,8 @@
             // Ignore storage errors
           }
 
-          // 1. Attempt automatic launch in a new browser tab and detect popup block
-          let popupBlocked = false;
-          if (result.meetUrl) {
+          // 1. Launch room in new tab if not already opened synchronously (Google Auto / Manual)
+          if (!launchedSynchronously && result.meetUrl) {
             try {
               const launchedWin = window.open(result.meetUrl, "_blank");
               if (!launchedWin) {
@@ -836,15 +901,10 @@
 
           // 2. Reset form and close modal
           createmeetForm.reset();
-          if (manualLinkContainer) {
-            manualLinkContainer.style.display = "none";
-            if (toggleManualLinkBtn) {
-              toggleManualLinkBtn.textContent = "Or paste an existing Google Meet link manually";
-            }
-          }
+          syncPlatformPanels();
           closeModal();
 
-          // 3. Open Success Dialog with private management link and direct Meet launcher
+          // 3. Open Success Dialog with private management link and direct room launcher
           openSuccessModal(
             result.room,
             result.managementUrl,
@@ -869,7 +929,7 @@
         } finally {
           if (modalPublishBtn) {
             modalPublishBtn.disabled = false;
-            modalPublishBtn.textContent = "Publish & Launch Meet";
+            syncPlatformPanels();
           }
         }
       });

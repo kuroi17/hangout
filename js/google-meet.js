@@ -140,7 +140,7 @@
               if (response.error === "access_denied") {
                 return reject(
                   new Error(
-                    "Google authorization was declined or unavailable. You can still publish by clicking 'Or paste an existing Google Meet link manually' below."
+                    "Google authorization was declined or unavailable. Switch Room Platform to Talky.io (No Login) or Paste Existing Link (Manual)."
                   )
                 );
               }

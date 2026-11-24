@@ -15,13 +15,20 @@
     "Casual Conversations",
   ];
 
-  // Regex strictly matching official Google Meet room URLs
+  // Regex matching official Google Meet and Talky.io room URLs
   const MEET_URL_REGEX =
     /^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}(\?.*)?$/i;
+  const TALKY_URL_REGEX = /^https:\/\/talky\.io\/[a-z0-9][a-z0-9-]{2,60}$/i;
+
+  function isValidRoomUrl(url) {
+    return MEET_URL_REGEX.test(url) || TALKY_URL_REGEX.test(url);
+  }
 
   const ValidationService = {
     ALLOWED_CATEGORIES,
     MEET_URL_REGEX,
+    TALKY_URL_REGEX,
+    isValidRoomUrl,
 
     /**
      * Validate room publication submission.
@@ -73,19 +80,19 @@
         errors.push("Description must not exceed 30 characters.");
       }
 
-      // Google Meet URL validation
+      // Room URL validation (Google Meet or Talky.io)
       const trimmedUrl = (meetUrl || "").trim();
       if (!isAutoMeet) {
         if (!trimmedUrl) {
-          errors.push("Google Meet URL is required when not using automatic link creation.");
-        } else if (!MEET_URL_REGEX.test(trimmedUrl)) {
+          errors.push("Meeting URL is required when pasting a link manually.");
+        } else if (!isValidRoomUrl(trimmedUrl)) {
           errors.push(
-            "Invalid Google Meet URL format. Must look like: https://meet.google.com/abc-defg-hij"
+            "Invalid meeting URL. Must be a valid https://meet.google.com/abc-defg-hij or https://talky.io/room-name link."
           );
         }
-      } else if (trimmedUrl && !MEET_URL_REGEX.test(trimmedUrl)) {
+      } else if (trimmedUrl && !isValidRoomUrl(trimmedUrl)) {
         errors.push(
-          "Invalid Google Meet URL format. Must look like: https://meet.google.com/abc-defg-hij"
+          "Invalid meeting URL. Must be a valid https://meet.google.com/abc-defg-hij or https://talky.io/room-name link."
         );
       }
 

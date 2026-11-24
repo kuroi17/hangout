@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/webp" href="/assets/logo.webp?v=2" />
     <title>hangout</title>
     <meta
       name="description"
@@ -174,16 +175,28 @@
 
     <!-- Clean, Minimal Footer -->
     <footer class="site-footer">
-      <div class="page-wrapper" style="text-align: center;">
+      <div class="page-wrapper" style="text-align: center">
         <p class="footer-copyright">
           Copyright &copy; 2001–2003 hangout. All rights reserved.
         </p>
         <div class="footer-utility-links">
-          <a href="#privacyPolicyModal" class="header-blue-link header-privacy-trigger">Privacy Policy</a>
+          <a
+            href="#privacyPolicyModal"
+            class="header-blue-link header-privacy-trigger"
+            >Privacy Policy</a
+          >
           <span class="utility-separator">&bull;</span>
-          <a href="https://github.com/kuroi17" target="_blank" rel="noopener noreferrer" class="header-blue-link">Contact Us</a>
+          <a
+            href="https://github.com/kuroi17"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="header-blue-link"
+            >Contact Us</a
+          >
           <span class="utility-separator">&bull;</span>
-          <a href="#coffeeModal" class="header-blue-link header-coffee-trigger">Buy Us a Coffee</a>
+          <a href="#coffeeModal" class="header-blue-link header-coffee-trigger"
+            >Buy Us a Coffee</a
+          >
         </div>
       </div>
     </footer>
@@ -242,7 +255,6 @@
                 required
                 placeholder="quiet study session"
               />
-              <span class="form-hint">Maximum 20 characters.</span>
             </div>
 
             <div class="form-group">
@@ -272,18 +284,48 @@
                 rows="2"
                 placeholder="mics muted, study together"
               ></textarea>
-              <span class="form-hint">Maximum 30 characters.</span>
             </div>
 
-            <div class="guidance-box">
+            <div class="form-group">
+              <label for="meetPlatformSelect" class="form-label"
+                >Room Platform</label
+              >
+              <select id="meetPlatformSelect" class="form-select" required>
+                <option value="talky" selected>
+                  Talky.io — Instant Room (No Login)
+                </option>
+                <option value="google_auto">
+                  Google Meet — Auto-Create (Google Login)
+                </option>
+                <option value="manual">Paste Existing Link (Manual)</option>
+              </select>
+            </div>
+
+            <!-- Option 1: Talky.io (Default, Zero Login) -->
+            <div id="platformPanelTalky" class="guidance-box">
               <div class="guidance-header-row">
-                <span class="guidance-title">instant google meet room</span>
+                <span class="guidance-title">Instant Talky.io Room</span>
+                <span class="guidance-tip-badge">No Login</span>
               </div>
               <div class="guidance-desc">
-                click
-                <strong
-                  >publish & launch to create and open your meet room.</strong
-                >
+                Generates and opens a free live video room immediately (up to 6
+                people) with zero sign-in required.
+              </div>
+            </div>
+
+            <!-- Option 2: Automated Google Meet (Google OAuth) -->
+            <div
+              id="platformPanelGoogle"
+              class="guidance-box"
+              style="display: none"
+            >
+              <div class="guidance-header-row">
+                <span class="guidance-title">Automated Google Meet</span>
+                <span class="guidance-tip-badge">Google Login</span>
+              </div>
+              <div class="guidance-desc">
+                Signs in with Google to create and open your Google Meet room
+                automatically.
               </div>
               <div class="guidance-tip-row">
                 <span class="guidance-tip-badge">Host Tip</span>
@@ -294,31 +336,23 @@
               </div>
             </div>
 
-            <div style="margin-top: 2px; font-size: 11px">
-              <a
-                href="#"
-                id="toggleManualLinkBtn"
-                style="color: #004499; text-decoration: underline"
-                >Or paste an existing Google Meet link manually</a
-              >
-            </div>
-
+            <!-- Option 3: Manual Link Paste -->
             <div
-              id="manualLinkContainer"
+              id="platformPanelManual"
               class="form-group"
-              style="display: none; margin-top: 6px"
+              style="display: none"
             >
               <label for="meetMeetUrlInput" class="form-label"
-                >Google Meet Link</label
+                >Meeting Link</label
               >
               <input
                 type="url"
                 id="meetMeetUrlInput"
                 class="form-input"
-                placeholder="https://meet.google.com/abc-defg-hij"
+                placeholder="https://meet.google.com/abc-defg-hij or https://talky.io/..."
               />
               <span class="form-hint"
-                >Must be an active, valid Google Meet URL.</span
+                >Paste an active Google Meet or Talky.io room URL.</span
               >
             </div>
 
@@ -353,7 +387,7 @@
               class="aqua-button aqua-button-blue"
               id="modalPublishBtn"
             >
-              Publish &amp; Launch Meet
+              Publish &amp; Launch Room
             </button>
           </div>
         </form>
@@ -409,14 +443,16 @@
               <span class="freshness-stamp freshness-new">JUST PUBLISHED</span>
             </div>
             <div class="success-meet-link-row">
-              <span class="success-meet-link-label">Google Meet Link:</span>
+              <span class="success-meet-link-label" id="successMeetLinkLabel"
+                >Room Link:</span
+              >
               <a
                 id="successMeetDirectLink"
                 href="#"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="success-meet-anchor"
-                >meet.google.com/...</a
+                >talky.io/...</a
               >
             </div>
             <div
@@ -424,7 +460,8 @@
               class="form-hint"
               style="display: none; color: #873800; font-weight: 600"
             >
-              Browser blocked auto-launch. Click Launch Google Meet below to open your room.
+              Browser blocked auto-launch. Click the launch button below to open
+              your room.
             </div>
           </div>
 
@@ -700,7 +737,12 @@
 
         <div
           class="modal-body"
-          style="font-size: 12px; line-height: 1.5; color: #222; text-align: center"
+          style="
+            font-size: 12px;
+            line-height: 1.5;
+            color: #222;
+            text-align: center;
+          "
         >
           <p style="margin: 0">
             hangout is free and account-free. If you enjoy using the directory,
@@ -765,17 +807,18 @@
             ></div>
             <div class="form-group">
               <label for="privateMeetCodeInput" class="form-label"
-                >Google Meet Code or Link</label
+                >Meet Code or Room Link</label
               >
               <input
                 type="text"
                 id="privateMeetCodeInput"
                 class="form-input"
-                placeholder="abc-defg-hij or https://meet.google.com/..."
+                placeholder="abc-defg-hij, meet.google.com/..., or talky.io/..."
                 required
               />
               <span class="form-hint"
-                >Enter a Google Meet room code or full meeting URL.</span
+                >Enter a Google Meet code, Google Meet URL, or Talky.io room
+                link.</span
               >
             </div>
           </div>
