@@ -95,21 +95,21 @@
   const navCreateRoomLink = document.getElementById('navCreateRoomLink');
   const heroCreateRoomBtn = document.getElementById('heroCreateRoomBtn');
   const directoryCreateBtn = document.getElementById('directoryCreateBtn');
-  const topNavLinks = document.querySelectorAll('.apple-tab-link');
+  const topNavLinks = document.querySelectorAll('.apple-tab-link[data-nav-category]');
 
   // =========================================================================
-  // Rendering Helpers
+  // Rendering Helpers (Direction 2: Apple Bevel Micro-Tabs & Stamps)
   // =========================================================================
 
   function getFreshnessLabel(freshness) {
     switch (freshness) {
       case 'new':
-        return '<span class="room-freshness-tag freshness-new">JUST STARTED</span>';
+        return '<span class="freshness-stamp freshness-new">JUST STARTED</span>';
       case 'expiring':
-        return '<span class="room-freshness-tag freshness-expiring">EXPIRING SOON</span>';
+        return '<span class="freshness-stamp freshness-expiring">EXPIRING SOON</span>';
       case 'active':
       default:
-        return '<span class="room-freshness-tag freshness-active">ACTIVE</span>';
+        return '<span class="freshness-stamp freshness-active">ACTIVE</span>';
     }
   }
 
@@ -193,7 +193,7 @@
       return;
     }
 
-    // Render Cards
+    // Render Cards (Grounded Early-Web Directory Item with Micro-Tabs)
     const cardsHTML = filtered.map(room => {
       const safeTitle = escapeHTML(room.title);
       const safeDesc = escapeHTML(room.description);
@@ -204,7 +204,7 @@
       return `
         <article class="room-card" data-room-id="${room.id}">
           <div class="room-card-header">
-            <span class="room-category-pill">${safeCat}</span>
+            <span class="micro-tab-badge">${safeCat}</span>
             ${freshnessTag}
           </div>
           <h3 class="room-card-title">${safeTitle}</h3>
@@ -358,7 +358,7 @@
       }
     });
 
-    // Mock Form Submission for Phase 1
+    // Mock Form Submission
     if (createRoomForm) {
       createRoomForm.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -374,7 +374,6 @@
           return;
         }
 
-        // Add to local state for Phase 1 demonstration
         const newRoom = {
           id: 'user-' + Date.now(),
           title,
@@ -390,12 +389,10 @@
         createRoomForm.reset();
         closeModal();
 
-        // Switch to that category or 'all' to show the new card
         state.selectedCategory = 'all';
         updateActiveCategoryTabs('all');
         renderRooms();
 
-        // Smooth scroll to directory
         const directorySec = document.getElementById('directorySection');
         if (directorySec) {
           directorySec.scrollIntoView({ behavior: 'smooth' });

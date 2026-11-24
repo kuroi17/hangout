@@ -1,81 +1,87 @@
 /* ==========================================================================
    OpenRoom — 2001–2003 Apple Aqua Design System Tokens & Base Styles
    Authentic Mac OS X / Apple Portal Aesthetic (No Emojis, No Icons)
+   Typography: Option 3 — Mac OS X Native System Font (Lucida Grande / Plus Jakarta Sans)
    ========================================================================== */
 
+/* Google Fonts: Plus Jakarta Sans (Option 3: Mac OS X Native System Feel) */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600;1,700&display=swap');
+
 :root {
-  /* Typography */
-  --font-serif: "Apple Garamond", "Garamond", "New York", "Georgia", "Times New Roman", serif;
-  --font-sans: "Lucida Grande", "Geneva", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* Option 3 Typography: Mac OS X Native System UI Font */
+  --font-serif: "Plus Jakarta Sans", "Lucida Grande", "Geneva", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Lucida Grande", "Geneva", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "Menlo", "Monaco", "Courier New", monospace;
 
-  /* Surfaces & Canvas */
-  --bg-canvas: #FFFFFF;
-  --bg-stripe-1: #FFFFFF;
-  --bg-stripe-2: #F2F2F2;
-  --card-bg: #FFFFFF;
-  --card-border: #D2D2D2;
-  --card-border-subtle: #E8E8E8;
-  --card-shadow: 0 1px 4px rgba(0, 0, 0, 0.08), 0 2px 10px rgba(0, 0, 0, 0.04);
+  /* Surfaces & Canvas (Clean, grounded, raw HTML/CSS feel) */
+  --bg-canvas: #ffffff;
+  --bg-stripe-1: #ffffff;
+  --bg-stripe-2: #f1f1f1;
+  --card-bg: #ffffff;
+  --card-border: #b8b8b8;
+  --card-border-subtle: #d8d8d8;
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 
   /* Text & Ink */
-  --text-primary: #1A1A1A;
-  --text-secondary: #555555;
-  --text-muted: #7A7A7A;
-  --text-link: #0044BB;
+  --text-primary: #111111;
+  --text-secondary: #4a4a4a;
+  --text-muted: #6e6e6e;
+  --text-link: #0044bb;
   --text-link-hover: #002277;
 
   /* Brushed Metal Bar Tokens (Early Mac OS X / 2001-2003 Apple.com) */
-  --metal-bg-top: #E5E5E5;
-  --metal-bg-mid-top: #D1D1D1;
-  --metal-bg-mid-bottom: #C4C4C4;
-  --metal-bg-bottom: #D9D9D9;
-  --metal-border-outer: #8F8F8F;
-  --metal-border-inner: rgba(255, 255, 255, 0.7);
+  --metal-bg-top: #e5e5e5;
+  --metal-bg-mid-top: #d1d1d1;
+  --metal-bg-mid-bottom: #c4c4c4;
+  --metal-bg-bottom: #d9d9d9;
+  --metal-border-outer: #8f8f8f;
+  --metal-border-inner: rgba(255, 255, 255, 0.75);
 
   /* Aqua Blue Gel Tokens */
-  --aqua-blue-top: #72ABF8;
-  --aqua-blue-mid-top: #4088E8;
-  --aqua-blue-mid-bottom: #246ED4;
-  --aqua-blue-bottom: #3C87E8;
-  --aqua-blue-border: #1C52A4;
-  --aqua-blue-text: #FFFFFF;
-  --aqua-blue-glow: 0 0 6px rgba(59, 134, 232, 0.45);
+  --aqua-blue-top: #72abf8;
+  --aqua-blue-mid-top: #4088e8;
+  --aqua-blue-mid-bottom: #246ed4;
+  --aqua-blue-bottom: #3c87e8;
+  --aqua-blue-border: #1c52a4;
+  --aqua-blue-text: #ffffff;
 
   /* Platinum / Graphite Neutral Gel Tokens */
-  --aqua-plat-top: #FFFFFF;
-  --aqua-plat-mid-top: #ECECEC;
-  --aqua-plat-mid-bottom: #DBDBDB;
-  --aqua-plat-bottom: #EEEEEE;
-  --aqua-plat-border: #9D9D9D;
+  --aqua-plat-top: #ffffff;
+  --aqua-plat-mid-top: #ececec;
+  --aqua-plat-mid-bottom: #dbdbdb;
+  --aqua-plat-bottom: #eeeeee;
+  --aqua-plat-border: #9d9d9d;
   --aqua-plat-text: #222222;
 
   /* Classic Mac OS X Traffic Light Accents */
-  --traffic-red: #FF5F56;
-  --traffic-red-border: #E0443E;
-  --traffic-yellow: #FFBD2E;
-  --traffic-yellow-border: #DEA123;
-  --traffic-green: #27C93F;
-  --traffic-green-border: #1AAB29;
+  --traffic-red: #ff5f56;
+  --traffic-red-border: #e0443e;
+  --traffic-yellow: #ffbd2e;
+  --traffic-yellow-border: #dea123;
+  --traffic-green: #27c93f;
+  --traffic-green-border: #1aab29;
 
   /* Spacing Scale */
   --space-2xs: 4px;
   --space-xs: 8px;
   --space-sm: 12px;
   --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 32px;
-  --space-2xl: 48px;
+  --space-lg: 20px;
+  --space-xl: 28px;
+  --space-2xl: 40px;
 
   /* Radii */
+  --radius-micro: 2px;
   --radius-xs: 3px;
-  --radius-sm: 5px;
-  --radius-md: 8px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
   --radius-pill: 9999px;
 }
 
-/* Base Reset & Background Pinstripe Texture */
-*, *::before, *::after {
+/* Base Reset */
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -98,7 +104,7 @@ body {
   background-color: var(--bg-canvas);
 }
 
-/* Subtle Apple 2001 Header Pinstripe Background */
+/* Apple 2001 Header Pinstripe Background */
 .pinstripe-header {
   background-image: repeating-linear-gradient(
     180deg,
@@ -107,29 +113,31 @@ body {
     var(--bg-stripe-2) 2px,
     var(--bg-stripe-2) 4px
   );
-  border-bottom: 1px solid var(--card-border);
+  border-bottom: 1px solid var(--card-border-subtle);
 }
 
 /* Classic Apple Links */
 a {
   color: var(--text-link);
   text-decoration: underline;
-  transition: color 0.15s ease;
+  transition: color 0.1s ease;
 }
 
 a:hover {
   color: var(--text-link-hover);
 }
 
-/* Classic Headlines & Typography */
-h1, h2, h3, h4 {
-  font-family: var(--font-serif);
-  font-weight: 500;
-  letter-spacing: -0.01em;
+/* Typography Hierarchy (Option 3: Mac OS X System Typography) */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.015em;
   color: #111111;
 }
 
-/* Monospace Badges & Technical Accents */
 .mono-label {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -149,7 +157,7 @@ h1, h2, h3, h4 {
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
-  padding: 6px 16px;
+  padding: 7px 18px;
   border-radius: var(--radius-pill);
   cursor: pointer;
   text-decoration: none;
@@ -157,7 +165,17 @@ h1, h2, h3, h4 {
   user-select: none;
   outline: none;
   position: relative;
-  transition: filter 0.12s ease, transform 0.08s ease;
+  transition:
+    filter 0.1s ease,
+    transform 0.08s ease;
+}
+
+/* Big Hero Aqua Button Variant */
+.aqua-button-large {
+  font-size: 16px;
+  font-weight: 700;
+  padding: 13px 36px;
+  letter-spacing: 0.015em;
 }
 
 /* Primary Blue Aqua Button */
@@ -171,15 +189,15 @@ h1, h2, h3, h4 {
     var(--aqua-blue-bottom) 100%
   );
   border: 1px solid var(--aqua-blue-border);
-  box-shadow: 
+  box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
     inset 0 -1px 0 rgba(0, 0, 0, 0.25),
     0 1px 3px rgba(0, 0, 0, 0.2);
-  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.35);
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.4);
 }
 
 .aqua-button-blue:hover {
-  filter: brightness(1.07);
+  filter: brightness(1.06);
 }
 
 .aqua-button-blue:active {
@@ -190,7 +208,7 @@ h1, h2, h3, h4 {
     var(--aqua-blue-top) 50%,
     var(--aqua-blue-mid-top) 100%
   );
-  box-shadow: 
+  box-shadow:
     inset 0 1px 2px rgba(0, 0, 0, 0.5),
     0 1px 1px rgba(255, 255, 255, 0.4);
   transform: translateY(1px);
@@ -207,7 +225,7 @@ h1, h2, h3, h4 {
     var(--aqua-plat-bottom) 100%
   );
   border: 1px solid var(--aqua-plat-border);
-  box-shadow: 
+  box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
     inset 0 -1px 0 rgba(0, 0, 0, 0.15),
     0 1px 2px rgba(0, 0, 0, 0.12);
@@ -215,7 +233,7 @@ h1, h2, h3, h4 {
 }
 
 .aqua-button-platinum:hover {
-  filter: brightness(1.04);
+  filter: brightness(1.03);
 }
 
 .aqua-button-platinum:active {
@@ -226,14 +244,80 @@ h1, h2, h3, h4 {
     var(--aqua-plat-mid-top) 50%,
     var(--aqua-plat-top) 100%
   );
-  box-shadow: 
+  box-shadow:
     inset 0 1px 2px rgba(0, 0, 0, 0.3),
     0 1px 1px rgba(255, 255, 255, 0.5);
   transform: translateY(1px);
 }
 
 /* ==========================================================================
-   Brushed Metal Pill Banner (Classic "Hot News Headlines" styling)
+   2001 Apple Aqua Bevel / Platinum Micro-Tabs (Direction 2 - Anti-Slop)
+   Crisp 2px radius, metallic gradient, 1px border. No pastel pill tags.
+   ========================================================================== */
+
+.micro-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: var(--radius-micro);
+  border: 1px solid #b0b0b0;
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #ececec 48%,
+    #dfdfdf 50%,
+    #ececec 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 1px rgba(0, 0, 0, 0.06);
+  color: #2d2d2d;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+  user-select: none;
+}
+
+/* Freshness Micro-Stamps (Option 3: Mac OS X System Typography, No Emojis, No Icons) */
+.freshness-stamp {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: var(--radius-micro);
+  user-select: none;
+}
+
+.freshness-new {
+  color: #155724;
+  background: linear-gradient(180deg, #fafffa 0%, #e2f0d9 100%);
+  border: 1px solid #94c18f;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+
+.freshness-active {
+  color: #533f03;
+  background: linear-gradient(180deg, #fffffa 0%, #fff3cd 100%);
+  border: 1px solid #d8c26e;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+
+.freshness-expiring {
+  color: #721c24;
+  background: linear-gradient(180deg, #fffdfd 0%, #f8d7da 100%);
+  border: 1px solid #dda5a9;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+
+/* ==========================================================================
+   Brushed Metal Pill Banner (Classic Hot News Style)
    ========================================================================== */
 
 .brushed-metal-bar {
@@ -248,10 +332,10 @@ h1, h2, h3, h4 {
   );
   border: 1px solid var(--metal-border-outer);
   border-radius: var(--radius-pill);
-  box-shadow: 
+  box-shadow:
     inset 0 1px 0 var(--metal-border-inner),
     inset 0 -1px 0 rgba(0, 0, 0, 0.15),
-    0 1px 2px rgba(0, 0, 0, 0.08);
+    0 1px 2px rgba(0, 0, 0, 0.06);
   padding: 3px;
   overflow: hidden;
 }
@@ -259,27 +343,27 @@ h1, h2, h3, h4 {
 .metal-badge {
   background: linear-gradient(
     180deg,
-    #B5B5B5 0%,
-    #9C9C9C 50%,
-    #8E8E8E 51%,
-    #A0A0A0 100%
+    #b5b5b5 0%,
+    #9c9c9c 50%,
+    #8e8e8e 51%,
+    #a0a0a0 100%
   );
   border-radius: var(--radius-pill);
   border: 1px solid #737373;
-  color: #FFFFFF;
+  color: #ffffff;
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.5);
-  padding: 4px 12px;
+  padding: 3px 10px;
   white-space: nowrap;
 }
 
 .metal-content {
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: 11px;
   color: #222222;
-  padding: 0 12px;
+  padding: 0 10px;
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -287,33 +371,50 @@ h1, h2, h3, h4 {
 }
 
 /* ==========================================================================
-   Classic Mac OS X Window Dots (Traffic Lights)
+   Mac OS X Window Dots (Traffic Lights)
    ========================================================================== */
 
 .window-dots {
   display: inline-flex;
-  gap: 6px;
+  gap: 5px;
   align-items: center;
 }
 
 .window-dot {
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 1px 1px rgba(0, 0, 0, 0.2);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.8),
+    0 1px 1px rgba(0, 0, 0, 0.15);
 }
 
 .window-dot-red {
-  background: radial-gradient(circle at 35% 35%, #FF8D85 0%, var(--traffic-red) 70%, #D8332A 100%);
+  background: radial-gradient(
+    circle at 35% 35%,
+    #ff8d85 0%,
+    var(--traffic-red) 70%,
+    #d8332a 100%
+  );
   border: 1px solid var(--traffic-red-border);
 }
 
 .window-dot-yellow {
-  background: radial-gradient(circle at 35% 35%, #FFE275 0%, var(--traffic-yellow) 70%, #C98A11 100%);
+  background: radial-gradient(
+    circle at 35% 35%,
+    #ffe275 0%,
+    var(--traffic-yellow) 70%,
+    #c98a11 100%
+  );
   border: 1px solid var(--traffic-yellow-border);
 }
 
 .window-dot-green {
-  background: radial-gradient(circle at 35% 35%, #69E87D 0%, var(--traffic-green) 70%, #159323 100%);
+  background: radial-gradient(
+    circle at 35% 35%,
+    #69e87d 0%,
+    var(--traffic-green) 70%,
+    #159323 100%
+  );
   border: 1px solid var(--traffic-green-border);
 }
