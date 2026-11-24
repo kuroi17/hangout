@@ -51,6 +51,19 @@
   background: linear-gradient(180deg, #ffffff 0%, #ebebeb 100%);
 }
 
+.apple-tab-logo.active {
+  background: linear-gradient(
+    180deg,
+    #c2c2c2 0%,
+    #a8a8a8 50%,
+    #9c9c9c 51%,
+    #b5b5b5 100%
+  );
+  color: #ffffff;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.5);
+  border-top: 1px solid #888888;
+}
+
 .apple-tab-links {
   display: flex;
   flex: 1;

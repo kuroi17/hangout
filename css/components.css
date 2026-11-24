@@ -531,3 +531,215 @@
 .content-window-body li {
   margin-bottom: 6px;
 }
+
+/* ==========================================================================
+   Apple March 2001 Layout ("Rip. Mix. Burn." Hero & 4 Feature Cards)
+   ========================================================================== */
+
+.apple-hero-container {
+  background: #ffffff;
+  border: 1px solid #c8c8c8;
+  border-radius: 4px;
+  padding: 32px 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 36px;
+  margin: 12px 0 16px 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.apple-hero-left {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.apple-hero-image {
+  max-width: 380px;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.08));
+}
+
+.apple-hero-right {
+  flex: 1.25;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.apple-hero-headline {
+  font-family: var(--font-serif);
+  font-size: 52px;
+  font-weight: 700;
+  color: #111111;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  margin: 0 0 14px 0;
+}
+
+.apple-hero-subhead {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 400;
+  color: #555555;
+  line-height: 1.35;
+  margin: 0 0 22px 0;
+}
+
+.apple-hero-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+/* News Headline Bar (March 2001 Apple style) */
+.apple-headline-bar {
+  background: linear-gradient(180deg, #fbfbfb 0%, #ececec 100%);
+  border: 1px solid #bebebe;
+  border-radius: 4px;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.apple-headline-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.apple-news-pill {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  background: linear-gradient(180deg, #ffffff 0%, #e0e0e0 100%);
+  border: 1px solid #b8b8b8;
+  border-radius: 3px;
+  color: #222222;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset;
+}
+
+.apple-news-title {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: #222222;
+}
+
+.apple-news-date {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #666666;
+  white-space: nowrap;
+}
+
+/* 4 Feature Cards Grid */
+.apple-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.apple-feature-card {
+  background: #ffffff;
+  border: 1px solid #c8c8c8;
+  border-radius: 4px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.feature-card-header {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: #111111;
+  line-height: 1.15;
+  margin: 0 0 6px 0;
+  text-align: center;
+}
+
+.feature-card-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+}
+
+.feature-card-image {
+  height: 90px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  margin: 6px 0;
+}
+
+.feature-card-desc {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.45;
+  color: #4a4a4a;
+  text-align: center;
+  margin: 0;
+}
+
+.feature-card-badge {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px dotted #d0d0d0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #777777;
+  text-align: center;
+  width: 100%;
+}
+
+@media (max-width: 860px) {
+  .apple-hero-container {
+    flex-direction: column;
+    text-align: center;
+    padding: 24px 20px;
+    gap: 20px;
+  }
+
+  .apple-hero-actions {
+    justify-content: center;
+  }
+
+  .apple-hero-headline {
+    font-size: 40px;
+  }
+
+  .apple-feature-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .apple-feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .apple-headline-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .apple-news-date {
+    margin-left: 0;
+  }
+}

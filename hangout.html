@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>hangout — The Public Google Meet Directory</title>
+    <meta
+      name="description"
+      content="hangout is a zero-account public Google Meet directory inspired by the early Apple 2001 web aesthetic."
+    />
+
+    <!-- Apple Aqua Stylesheets -->
+    <link rel="stylesheet" href="css/aqua-system.css" />
+    <link rel="stylesheet" href="css/layout.css" />
+    <link rel="stylesheet" href="css/components.css" />
+  </head>
+  <body>
+    <!-- Top Apple Pinstripe Header Area -->
+    <header class="pinstripe-header">
+      <div class="page-wrapper">
+        <div class="site-header">
+          <!-- Apple 2001 Style Segmented Tabs -->
+          <nav class="apple-tab-bar" aria-label="Main Navigation">
+            <a
+              href="hangout.html"
+              class="apple-tab-logo active"
+              title="hangout Overview"
+              >hangout
+            </a>
+            <ul class="apple-tab-links">
+              <li class="apple-tab-item">
+                <a href="index.html" class="apple-tab-link">Directory</a>
+              </li>
+              <li class="apple-tab-item">
+                <a href="about.html" class="apple-tab-link">About</a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-wrapper">
+      <!-- Apple 2001 Hero ("Rip. Mix. Burn." layout) -->
+      <section class="apple-hero-container" aria-label="Feature Overview">
+        <div class="apple-hero-left">
+          <img
+            src="assets/monitor.png"
+            alt="Vintage Macintosh PowerPC"
+            class="apple-hero-image"
+          />
+        </div>
+        <div class="apple-hero-right">
+          <h1 class="apple-hero-headline">Join. Talk. Leave.</h1>
+          <p class="apple-hero-subhead">
+            The zero-account public Google Meet directory.<br />
+            Instant rooms + No signups.
+          </p>
+          <div class="apple-hero-actions">
+            <a
+              href="index.html"
+              class="aqua-button aqua-button-large aqua-button-blue"
+            >
+              Browse Directory
+            </a>
+            <a
+              href="index.html#createmeetModal"
+              id="heroStartMeetBtn"
+              class="aqua-button aqua-button-large aqua-button-platinum"
+            >
+              Start a Meet
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- News Headline Bar (Apple March 2001 style) -->
+      <section class="apple-headline-bar" aria-label="hangout Bulletin">
+        <div class="apple-headline-left">
+          <span class="apple-news-pill">hangout</span>
+          <span class="apple-news-title"
+            >disposable, spontaneous google meet spaces for indie builders, students, and night owls.</span
+          >
+        </div>
+       
+      </section>
+
+      <!-- 4 Product Feature Cards (Apple March 2001 4-Column Grid) -->
+      <section class="apple-feature-grid" aria-label="Platform Features">
+        <!-- Card 1: Zero Accounts -->
+        <article class="apple-feature-card">
+          <h2 class="feature-card-header">No Passwords.</h2>
+          <div class="feature-card-body">
+            <img
+              src="assets/floppy-disk.jpg"
+              alt="Floppy Disk"
+              class="feature-card-image"
+            />
+            <p class="feature-card-desc">
+              No accounts, profiles, or passwords. Start or join any public Google Meet room instantly.
+            </p>
+          </div>
+        </article>
+
+        <!-- Card 2: Direct Meet -->
+        <article class="apple-feature-card">
+          <h2 class="feature-card-header">Direct Meet.</h2>
+          <div class="feature-card-body">
+            <img
+              src="assets/phone.png"
+              alt="Retro Phone"
+              class="feature-card-image"
+            />
+            <p class="feature-card-desc">
+              1-click automated conference creation powered by Google Calendar API. No copy-pasting links.
+            </p>
+          </div>
+        </article>
+
+        <!-- Card 3: Anti-Ghost Town -->
+        <article class="apple-feature-card">
+          <h2 class="feature-card-header">Anti-Ghost Town.</h2>
+          <div class="feature-card-body">
+            <img
+              src="assets/clock.png"
+              alt="Retro Clock"
+              class="feature-card-image"
+            />
+            <p class="feature-card-desc">
+              30m, 60m, or 120m room life with live stamps. Dead listings vanish automatically.
+            </p>
+          </div>
+        </article>
+
+        <!-- Card 4: Hashed Deletion -->
+        <article class="apple-feature-card">
+          <h2 class="feature-card-header">Hashed Deletion.</h2>
+          <div class="feature-card-body">
+            <img
+              src="assets/padlock.png"
+              alt="Padlock"
+              class="feature-card-image"
+            />
+            <p class="feature-card-desc">
+              Cryptographic SHA-256 management key gives the host full power to delete the room early.
+            </p>
+          </div>
+          
+        </article>
+      </section>
+    </main>
+
+    <!-- Clean Apple 2001 Footer -->
+    <footer class="site-footer">
+      <div class="page-wrapper" style="text-align: center;">
+        <p class="footer-copyright">
+          Copyright &copy; 2001–2003 hangout Directory. All rights reserved.
+        </p>
+     
+      </div>
+    </footer>
+  </body>
+</html>
