@@ -213,20 +213,25 @@
         const safeCat = escapeHTML(room.category);
         const safeUrl = escapeHTML(room.meetUrl);
         const freshnessTag = getFreshnessLabel(room.freshness);
-        const joinMeta =
-          room.joinCount > 0 ? ` &bull; ${room.joinCount} joined` : "";
+        const joinedBadge =
+          room.joinCount > 0
+            ? `<span class="joined-count-stamp">${room.joinCount} JOINED</span>`
+            : "";
 
         return `
         <article class="meet-card" data-meet-id="${room.id}">
           <div class="meet-card-header">
             <span class="micro-tab-badge">${safeCat}</span>
-            ${freshnessTag}
+            <div class="meet-card-badges">
+              ${joinedBadge}
+              ${freshnessTag}
+            </div>
           </div>
           <h3 class="meet-card-title">${safeTitle}</h3>
           <p class="meet-card-desc">${safeDesc}</p>
           <div class="meet-card-footer">
             <div class="meet-meta-group">
-              <span class="meet-time-stamp">Posted ${room.postedMinutesAgo}m ago${joinMeta}</span>
+              <span class="meet-time-stamp">Posted ${room.postedMinutesAgo}m ago</span>
               <span class="meet-expiry-stamp">Ends in ${room.expiresInMinutes}m</span>
             </div>
             <div class="meet-action-group">
