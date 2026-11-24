@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — hangout</title>
+    <meta
+      name="description"
+      content="Privacy Policy for hangout — zero accounts, zero tracking, ephemeral room listings, and Google API limited use disclosure."
+    />
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+
+    <!-- Apple Aqua Stylesheets -->
+    <link rel="stylesheet" href="css/aqua-system.css" />
+    <link rel="stylesheet" href="css/layout.css" />
+    <link rel="stylesheet" href="css/components.css" />
+
+    <!-- Open Graph / Social Meta Tags -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://hangout-indol-xi.vercel.app/privacy" />
+    <meta property="og:title" content="Privacy Policy — hangout" />
+    <meta
+      property="og:description"
+      content="Zero accounts, zero tracking, and ephemeral public meeting listings."
+    />
+    <meta
+      property="og:image"
+      content="https://hangout-indol-xi.vercel.app/assets/og-image.png"
+    />
+  </head>
+  <body>
+    <!-- Top Apple Pinstripe Header Area -->
+    <header class="pinstripe-header">
+      <div class="page-wrapper">
+        <div class="site-header">
+          <nav class="apple-tab-bar" aria-label="Main Navigation">
+            <a href="hangout.html" class="apple-tab-logo" title="hangout"
+              >hangout</a
+            >
+            <ul class="apple-tab-links">
+              <li class="apple-tab-item">
+                <a href="index.html" class="apple-tab-link">Directory</a>
+              </li>
+              <li class="apple-tab-item">
+                <a href="about.html" class="apple-tab-link">About</a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-wrapper">
+      <!-- Brushed Metal Announcement Bar -->
+      <section class="announcement-section" aria-label="Bulletin">
+        <div class="brushed-metal-bar announcement-headline">
+          <span class="metal-badge">PRIVACY</span>
+          <span class="metal-content">
+            How hangout protects your privacy, handles ephemeral rooms, and uses
+            Google APIs.
+          </span>
+        </div>
+      </section>
+
+      <!-- Content Window: Privacy Policy -->
+      <section class="content-window" aria-label="Privacy Policy">
+        <div class="content-window-titlebar">
+          <div class="window-dots">
+            <span class="window-dot window-dot-red"></span>
+            <span class="window-dot window-dot-yellow"></span>
+            <span class="window-dot window-dot-green"></span>
+          </div>
+          <span class="content-window-title">Privacy Policy</span>
+        </div>
+        <div class="content-window-body">
+          <h2>Privacy Policy</h2>
+          <p>
+            Last updated: November 2026. hangout is built on a strict
+            privacy-first foundation designed for spontaneous, account-free
+            public video rooms.
+          </p>
+
+          <h3>1. Zero Accounts &amp; Zero Tracking</h3>
+          <p>
+            We do not require user accounts, passwords, phone numbers, or
+            personal profiles. hangout does not sell user data, run third-party
+            ad trackers, or build behavioral profiles.
+          </p>
+
+          <h3>2. External Video Conferencing</h3>
+          <p>
+            All audio, video, and screen-sharing sessions take place directly on
+            external conferencing platforms (Talky.io or Google Meet). hangout
+            never intercepts, records, or stores any call media or chat
+            messages.
+          </p>
+
+          <h3>3. Google API Services &amp; Limited Use</h3>
+          <p>
+            If you optionally choose the
+            <strong>Google Meet (Auto-Create)</strong> option when publishing a
+            room, hangout requests temporary permission to access
+            <code>https://www.googleapis.com/auth/calendar.events</code> solely
+            to create a single Google Calendar event with an attached Google
+            Meet conference link on your behalf.
+          </p>
+          <ul>
+            <li>
+              <strong>No Storage of Google Data:</strong> hangout does not read,
+              store, or share your existing Google Calendar events, contacts, or
+              email address on any server.
+            </li>
+            <li>
+              <strong>Session-Only Access Token:</strong> Your OAuth access
+              token stays strictly in your browser's temporary
+              <code>sessionStorage</code> and is cleared automatically when you
+              close your browser tab.
+            </li>
+            <li>
+              <strong>Limited Use Compliance:</strong> hangout's use and
+              transfer of information received from Google APIs adheres to the
+              Google API Services User Data Policy, including the Limited Use
+              requirements.
+            </li>
+          </ul>
+
+          <h3>4. Ephemeral Listings &amp; Feedback</h3>
+          <p>
+            Published room listings (title, category, optional short
+            description, and meeting link) are automatically expired and
+            permanently deleted from our database after their selected duration
+            (30 minutes, 1 hour, or 2 hours). If you voluntarily submit a
+            message through our Contact / Feedback form, only the name (if
+            provided) and message text you enter are stored so we can review and
+            improve the platform.
+          </p>
+
+          <h3>5. Contact</h3>
+          <p>
+            If you have questions about this Privacy Policy or wish to request
+            removal of a listing, please reach out using the
+            <strong>Contact Us</strong> form in the footer below.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Buy Us a Coffee Modal Dialog -->
+    <div
+      class="modal-backdrop"
+      id="coffeeModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="coffeeModalTitle"
+    >
+      <div class="modal-window" style="max-width: 400px">
+        <div class="modal-titlebar">
+          <div class="window-dots">
+            <button
+              type="button"
+              class="modal-close-trigger window-dot window-dot-red"
+              id="coffeeCloseDot"
+              aria-label="Close dialog"
+            ></button>
+            <span class="window-dot window-dot-yellow"></span>
+            <span class="window-dot window-dot-green"></span>
+          </div>
+          <span class="modal-title" id="coffeeModalTitle">Buy Us a Coffee</span>
+        </div>
+
+        <div
+          class="modal-body"
+          style="font-size: 12px; line-height: 1.5; color: #222; text-align: center"
+        >
+          <p style="margin: 0">
+            hangout is free and account-free. If you enjoy using the directory,
+            you can support its upkeep on Buy Me a Coffee.
+          </p>
+          <div style="margin-top: 6px">
+            <a
+              href="https://buymeacoffee.com/painkira517"
+              target="_blank"
+              rel="noopener noreferrer"
+              id="coffeeSupportLink"
+              class="aqua-button aqua-button-blue"
+            >
+              Support on Buy Me a Coffee
+            </a>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="aqua-button aqua-button-platinum"
+            id="coffeeDoneBtn"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contact / Feedback Modal Dialog -->
+    <div
+      class="modal-backdrop"
+      id="contactModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="contactModalTitle"
+    >
+      <div class="modal-window" style="max-width: 420px">
+        <div class="modal-titlebar">
+          <div class="window-dots">
+            <button
+              type="button"
+              class="modal-close-trigger window-dot window-dot-red"
+              id="contactCloseDot"
+              aria-label="Close dialog"
+            ></button>
+            <span class="window-dot window-dot-yellow"></span>
+            <span class="window-dot window-dot-green"></span>
+          </div>
+          <span class="modal-title" id="contactModalTitle">Contact Us</span>
+        </div>
+
+        <form id="contactFeedbackForm" novalidate>
+          <div class="modal-body">
+            <div
+              id="contactFormError"
+              class="form-error-alert"
+              style="display: none"
+            ></div>
+            <div
+              id="contactFormSuccess"
+              class="guidance-box"
+              style="display: none; background: #f6ffed; border-color: #b7eb8f"
+            >
+              <div class="guidance-title" style="color: #237804">
+                Message Sent
+              </div>
+              <div class="guidance-desc" style="color: #237804">
+                Thanks for sharing your feedback.
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="contactNameInput" class="form-label">
+                Name <span class="form-label-optional">(Optional)</span>
+              </label>
+              <input
+                type="text"
+                id="contactNameInput"
+                class="form-input"
+                maxlength="60"
+                placeholder="Your name or nickname"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="contactMessageInput" class="form-label"
+                >Message</label
+              >
+              <textarea
+                id="contactMessageInput"
+                class="form-textarea"
+                maxlength="500"
+                rows="3"
+                required
+                placeholder="Share a suggestion, bug, or thought..."
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="aqua-button aqua-button-platinum"
+              id="contactCancelBtn"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="aqua-button aqua-button-blue"
+              id="contactSubmitBtn"
+            >
+              Send Message
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Clean Footer -->
+    <footer class="site-footer">
+      <div class="page-wrapper" style="text-align: center">
+        <p class="footer-copyright">
+          Copyright &copy; 2001–2003 hangout. All rights reserved.
+        </p>
+        <div class="footer-utility-links">
+          <a href="privacy.html" class="header-blue-link">Privacy Policy</a>
+          <span class="utility-separator">&bull;</span>
+          <a href="#contactModal" class="header-blue-link header-contact-trigger"
+            >Contact Us</a
+          >
+          <span class="utility-separator">&bull;</span>
+          <a href="#coffeeModal" class="header-blue-link header-coffee-trigger"
+            >Buy Us a Coffee</a
+          >
+        </div>
+      </div>
+    </footer>
+
+    <script src="js/config.js"></script>
+    <script src="js/footer-modals.js"></script>
+  </body>
+</html>

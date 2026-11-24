@@ -640,67 +640,6 @@
       });
     }
 
-    // Privacy Policy Modal Elements
-    const privacyPolicyModal = document.getElementById("privacyPolicyModal");
-    const privacyCloseDot = document.getElementById("privacyCloseDot");
-    const privacyDoneBtn = document.getElementById("privacyDoneBtn");
-
-    function openPrivacyModal() {
-      if (privacyPolicyModal) privacyPolicyModal.classList.add("is-open");
-    }
-
-    function closePrivacyModal() {
-      if (privacyPolicyModal) privacyPolicyModal.classList.remove("is-open");
-      clearModalHash();
-    }
-
-    if (privacyCloseDot)
-      privacyCloseDot.addEventListener("click", closePrivacyModal);
-    if (privacyDoneBtn)
-      privacyDoneBtn.addEventListener("click", closePrivacyModal);
-
-    document.querySelectorAll(".header-privacy-trigger").forEach((el) => {
-      el.addEventListener("click", (e) => {
-        e.preventDefault();
-        openPrivacyModal();
-      });
-    });
-
-    // Buy Us a Coffee Modal Elements
-    const coffeeModal = document.getElementById("coffeeModal");
-    const coffeeCloseDot = document.getElementById("coffeeCloseDot");
-    const coffeeDoneBtn = document.getElementById("coffeeDoneBtn");
-    const coffeeSupportLink = document.getElementById("coffeeSupportLink");
-
-    if (
-      coffeeSupportLink &&
-      window.HANGOUT_CONFIG &&
-      window.HANGOUT_CONFIG.SUPPORT_URL
-    ) {
-      coffeeSupportLink.href = window.HANGOUT_CONFIG.SUPPORT_URL;
-    }
-
-    function openCoffeeModal() {
-      if (coffeeModal) coffeeModal.classList.add("is-open");
-    }
-
-    function closeCoffeeModal() {
-      if (coffeeModal) coffeeModal.classList.remove("is-open");
-      clearModalHash();
-    }
-
-    if (coffeeCloseDot)
-      coffeeCloseDot.addEventListener("click", closeCoffeeModal);
-    if (coffeeDoneBtn)
-      coffeeDoneBtn.addEventListener("click", closeCoffeeModal);
-
-    document.querySelectorAll(".header-coffee-trigger").forEach((el) => {
-      el.addEventListener("click", (e) => {
-        e.preventDefault();
-        openCoffeeModal();
-      });
-    });
-
     // Join Private Meet Modal Elements
     const heroJoinPrivateBtn = document.getElementById("heroJoinPrivateBtn");
     const joinPrivateModal = document.getElementById("joinPrivateModal");
@@ -776,8 +715,6 @@
       createmeetModal,
       publishSuccessModal,
       reportModal,
-      privacyPolicyModal,
-      coffeeModal,
       joinPrivateModal,
     ].forEach((modal) => {
       if (modal) {
@@ -799,8 +736,6 @@
         closeModal();
         closeSuccessModal();
         closeReportModal();
-        closePrivacyModal();
-        closeCoffeeModal();
         closePrivateJoinModal();
       }
     });

@@ -182,17 +182,11 @@
           Copyright &copy; 2001–2003 hangout. All rights reserved.
         </p>
         <div class="footer-utility-links">
-          <a
-            href="#privacyPolicyModal"
-            class="header-blue-link header-privacy-trigger"
-            >Privacy Policy</a
-          >
+          <a href="privacy.html" class="header-blue-link">Privacy Policy</a>
           <span class="utility-separator">&bull;</span>
           <a
-            href="https://github.com/kuroi17"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="header-blue-link"
+            href="#contactModal"
+            class="header-blue-link header-contact-trigger"
             >Contact Us</a
           >
           <span class="utility-separator">&bull;</span>
@@ -616,70 +610,94 @@
       </div>
     </div>
 
-    <!-- Privacy Policy Modal Dialog (Mac OS X Window Chrome) -->
+    <!-- Contact / Feedback Modal Dialog -->
     <div
       class="modal-backdrop"
-      id="privacyPolicyModal"
+      id="contactModal"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="privacyModalTitle"
+      aria-labelledby="contactModalTitle"
     >
-      <div class="modal-window" style="max-width: 520px">
+      <div class="modal-window" style="max-width: 420px">
         <div class="modal-titlebar">
           <div class="window-dots">
             <button
               type="button"
               class="modal-close-trigger window-dot window-dot-red"
-              id="privacyCloseDot"
+              id="contactCloseDot"
               aria-label="Close dialog"
             ></button>
             <span class="window-dot window-dot-yellow"></span>
             <span class="window-dot window-dot-green"></span>
           </div>
-          <span class="modal-title" id="privacyModalTitle">Privacy Policy</span>
+          <span class="modal-title" id="contactModalTitle">Contact Us</span>
         </div>
 
-        <div
-          class="modal-body"
-          style="font-size: 12px; line-height: 1.5; color: #222"
-        >
-          <h3 style="font-size: 13px; font-weight: 700; margin-bottom: 6px">
-            Zero Accounts &amp; Zero Tracking
-          </h3>
-          <p style="margin-bottom: 12px">
-            hangout is built on a strict privacy-first foundation: we do not
-            collect names, passwords, email addresses, phone numbers, or profile
-            trackers.
-          </p>
+        <form id="contactFeedbackForm" novalidate>
+          <div class="modal-body">
+            <div
+              id="contactFormError"
+              class="form-error-alert"
+              style="display: none"
+            ></div>
+            <div
+              id="contactFormSuccess"
+              class="guidance-box"
+              style="display: none; background: #f6ffed; border-color: #b7eb8f"
+            >
+              <div class="guidance-title" style="color: #237804">
+                Message Sent
+              </div>
+              <div class="guidance-desc" style="color: #237804">
+                Thanks for sharing your feedback.
+              </div>
+            </div>
 
-          <h3 style="font-size: 13px; font-weight: 700; margin-bottom: 6px">
-            Google Meet External Conferencing
-          </h3>
-          <p style="margin-bottom: 12px">
-            Video and audio calls take place entirely within Google Meet's
-            encrypted infrastructure. hangout never intercepts, records, or
-            stores meeting media.
-          </p>
+            <div class="form-group">
+              <label for="contactNameInput" class="form-label">
+                Name <span class="form-label-optional">(Optional)</span>
+              </label>
+              <input
+                type="text"
+                id="contactNameInput"
+                class="form-input"
+                maxlength="60"
+                placeholder="Your name or nickname"
+              />
+            </div>
 
-          <h3 style="font-size: 13px; font-weight: 700; margin-bottom: 6px">
-            Ephemeral Listings
-          </h3>
-          <p style="margin-bottom: 6px">
-            Room listings automatically expire and purge after their designated
-            duration (30m, 60m, or 120m). Host management tokens are hashed
-            locally with SHA-256 via browser Web Crypto API.
-          </p>
-        </div>
+            <div class="form-group">
+              <label for="contactMessageInput" class="form-label"
+                >Message</label
+              >
+              <textarea
+                id="contactMessageInput"
+                class="form-textarea"
+                maxlength="500"
+                rows="3"
+                required
+                placeholder="Share a suggestion, bug, or thought..."
+              ></textarea>
+            </div>
+          </div>
 
-        <div class="modal-footer">
-          <button
-            type="button"
-            class="aqua-button aqua-button-platinum"
-            id="privacyDoneBtn"
-          >
-            Close
-          </button>
-        </div>
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="aqua-button aqua-button-platinum"
+              id="contactCancelBtn"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="aqua-button aqua-button-blue"
+              id="contactSubmitBtn"
+            >
+              Send Message
+            </button>
+          </div>
+        </form>
       </div>
     </div>
 
@@ -822,6 +840,7 @@
     <script src="js/room-manager.js"></script>
 
     <!-- Client-side Application Scripts -->
+    <script src="js/footer-modals.js"></script>
     <script src="js/app.js"></script>
   </body>
 </html>

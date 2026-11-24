@@ -6,7 +6,7 @@
     <title>hangout</title>
     <meta
       name="description"
-      content="Learn how hangout  works, how to configure Google Meet for frictionless drop-ins, and community guidelines."
+      content="Learn how hangout works — 3 ways to publish a public room (Talky.io, Google Meet, or manual link), joining meetings, and community guidelines."
     />
     <link rel="icon" type="image/png" href="assets/favicon.png" />
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
@@ -76,7 +76,7 @@
           <span class="metal-badge">DOCUMENTATION</span>
           <span class="metal-content">
             Everything you need to know about publishing, joining, and
-            participating safely on hangout .
+            participating safely on hangout.
           </span>
         </div>
       </section>
@@ -90,37 +90,41 @@
             <span class="window-dot window-dot-green"></span>
           </div>
           <span class="content-window-title">How hangout Works</span>
-         
         </div>
         <div class="content-window-body">
-          <h2>Simple, 3-Step meet Publishing</h2>
+          <h2>3 Ways to Publish a Meet</h2>
+          <p>
+            Click <strong>Create a meet</strong>, enter a title, pick a
+            category, choose an expiration timer (30m, 1h, or 2h), and select
+            how you want to host your room:
+          </p>
           <ol>
             <li>
-              <strong>Create your Google Meet:</strong> Go to Google Meet, start
-              an instant meeting, and copy your meeting URL (e.g.
-              <code>meet.google.com/abc-defg-hij</code>).
+              <strong>Talky.io — Instant Room (Default, No Login):</strong>
+              Generates and launches a free live video room immediately (up to 6
+              people) with zero accounts or sign-in required.
             </li>
             <li>
-              <strong>Set Host Controls (Crucial):</strong> In Google Meet, open
-              Host Controls and enable <em>Quick Access</em> (or
-              <em>"Let everyone join without asking"</em>). This prevents
-              visitors from getting stuck on the knock screen.
+              <strong>Google Meet — Auto-Create (Google Login):</strong>
+              Signs in with Google to automatically create and open a Google
+              Meet link for your listing. Open <em>Host Controls</em> inside
+              Google Meet and turn <em>Quick Access</em> ON so visitors can join
+              directly without waiting on the knock screen.
             </li>
             <li>
-              <strong>Publish on hangout :</strong> Click "Create a meet", enter
-              a descriptive title, pick one of the 5 categories, choose an
-              expiration duration (30m, 1h, or 2h), and publish. You'll receive
-              a private deletion key so you can end your listing early at any
-              time.
+              <strong>Paste Existing Link (Manual):</strong>
+              Already have an active <code>meet.google.com</code> or
+              <code>talky.io</code> room? Paste your URL directly to list it in
+              the directory.
             </li>
           </ol>
 
           <h3>Joining a Meeting</h3>
           <p>
-            Visitors browse the directory, filter by interest, and click
-            <strong>Join Meeting</strong>. hangout redirects directly to the
-            original Google Meet meet in a new browser tab. No login, tracking,
-            or software installation is required.
+            Visitors browse the live directory, filter by interest, and click
+            <strong>Join Meeting</strong>. hangout opens the Talky.io or Google
+            Meet room directly in a new browser tab — no signup, tracking, or
+            software installation required.
           </p>
         </div>
       </section>
@@ -155,7 +159,7 @@
             <li>
               <strong>Respect Everyone:</strong> Harassment, hate speech,
               explicit content, and trolling are strictly prohibited and will
-              result in permanent listing removal and IP blocking.
+              result in permanent listing removal.
             </li>
             <li>
               <strong>Accurate Labels:</strong> Ensure your meet title and
@@ -163,69 +167,108 @@
               meeting.
             </li>
             <li>
-              <strong>Close When Done:</strong> When you leave your Google Meet,
-              use your private deletion key to remove the meet so visitors don't
-              land in empty calls.
+              <strong>Auto-Expiring Listings:</strong> Pick a duration (30m, 1h,
+              or 2h) that matches how long you plan to stay so listings expire
+              cleanly and visitors don't land in empty calls.
             </li>
             <li>
               <strong>Host Authority:</strong> Meeting hosts retain full
-              authority inside Google Meet to mute, remove, or ban disruptive
-              participants using Google's native moderation tools.
+              authority inside their video platform to mute, remove, or manage
+              disruptive participants using native moderation tools.
             </li>
           </ul>
         </div>
       </section>
     </main>
 
-    <!-- Privacy Policy Modal Dialog (Mac OS X Window Chrome) -->
+    <!-- Contact / Feedback Modal Dialog -->
     <div
       class="modal-backdrop"
-      id="privacyPolicyModal"
+      id="contactModal"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="privacyModalTitle"
+      aria-labelledby="contactModalTitle"
     >
-      <div class="modal-window" style="max-width: 520px;">
+      <div class="modal-window" style="max-width: 420px;">
         <div class="modal-titlebar">
           <div class="window-dots">
             <button
               type="button"
               class="modal-close-trigger window-dot window-dot-red"
-              id="privacyCloseDot"
+              id="contactCloseDot"
               aria-label="Close dialog"
             ></button>
             <span class="window-dot window-dot-yellow"></span>
             <span class="window-dot window-dot-green"></span>
           </div>
-          <span class="modal-title" id="privacyModalTitle">Privacy Policy</span>
+          <span class="modal-title" id="contactModalTitle">Contact Us</span>
         </div>
 
-        <div class="modal-body" style="font-size: 12px; line-height: 1.5; color: #222;">
-          <h3 style="font-size: 13px; font-weight: 700; margin-bottom: 6px;">Zero Accounts &amp; Zero Tracking</h3>
-          <p style="margin-bottom: 12px;">
-            hangout is built on a strict privacy-first foundation: we do not collect names, passwords, email addresses, phone numbers, or profile trackers.
-          </p>
+        <form id="contactFeedbackForm" novalidate>
+          <div class="modal-body">
+            <div
+              id="contactFormError"
+              class="form-error-alert"
+              style="display: none;"
+            ></div>
+            <div
+              id="contactFormSuccess"
+              class="guidance-box"
+              style="display: none; background: #f6ffed; border-color: #b7eb8f;"
+            >
+              <div class="guidance-title" style="color: #237804;">
+                Message Sent
+              </div>
+              <div class="guidance-desc" style="color: #237804;">
+                Thanks for sharing your feedback.
+              </div>
+            </div>
 
-          <h3 style="font-size: 13px; font-weight: 700; margin-bottom: 6px;">Google Meet External Conferencing</h3>
-          <p style="margin-bottom: 12px;">
-            Video and audio calls take place entirely within Google Meet's encrypted infrastructure. hangout never intercepts, records, or stores meeting media.
-          </p>
+            <div class="form-group">
+              <label for="contactNameInput" class="form-label">
+                Name <span class="form-label-optional">(Optional)</span>
+              </label>
+              <input
+                type="text"
+                id="contactNameInput"
+                class="form-input"
+                maxlength="60"
+                placeholder="Your name or nickname"
+              />
+            </div>
 
-          <h3 style="font-size: 13px; font-weight: 700; margin-bottom: 6px;">Ephemeral Listings</h3>
-          <p style="margin-bottom: 6px;">
-            Room listings automatically expire and purge after their designated duration (30m, 60m, or 120m). Host management tokens are hashed locally with SHA-256 via browser Web Crypto API.
-          </p>
-        </div>
+            <div class="form-group">
+              <label for="contactMessageInput" class="form-label"
+                >Message</label
+              >
+              <textarea
+                id="contactMessageInput"
+                class="form-textarea"
+                maxlength="500"
+                rows="3"
+                required
+                placeholder="Share a suggestion, bug, or thought..."
+              ></textarea>
+            </div>
+          </div>
 
-        <div class="modal-footer">
-          <button
-            type="button"
-            class="aqua-button aqua-button-platinum"
-            id="privacyDoneBtn"
-          >
-            Close
-          </button>
-        </div>
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="aqua-button aqua-button-platinum"
+              id="contactCancelBtn"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="aqua-button aqua-button-blue"
+              id="contactSubmitBtn"
+            >
+              Send Message
+            </button>
+          </div>
+        </form>
       </div>
     </div>
 
@@ -289,55 +332,16 @@
           Copyright &copy; 2001–2003 hangout. All rights reserved.
         </p>
         <div class="footer-utility-links">
-          <a href="#privacyPolicyModal" class="header-blue-link header-privacy-trigger">Privacy Policy</a>
+          <a href="privacy.html" class="header-blue-link">Privacy Policy</a>
           <span class="utility-separator">&bull;</span>
-          <a href="https://github.com/kuroi17" target="_blank" rel="noopener noreferrer" class="header-blue-link">Contact Us</a>
+          <a href="#contactModal" class="header-blue-link header-contact-trigger">Contact Us</a>
           <span class="utility-separator">&bull;</span>
           <a href="#coffeeModal" class="header-blue-link header-coffee-trigger">Buy Us a Coffee</a>
         </div>
       </div>
     </footer>
 
-    <script>
-      (function () {
-        function bindModal(modalId, triggerSelector, closeDotId, doneBtnId) {
-          const modal = document.getElementById(modalId);
-          const triggers = document.querySelectorAll(triggerSelector);
-          const closeDot = document.getElementById(closeDotId);
-          const doneBtn = document.getElementById(doneBtnId);
-          function openModal() {
-            if (modal) modal.classList.add("is-open");
-          }
-          function closeModal() {
-            if (modal) modal.classList.remove("is-open");
-            if (window.location.hash) {
-              window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
-            }
-          }
-          triggers.forEach(function (trigger) {
-            trigger.addEventListener("click", function (e) {
-              e.preventDefault();
-              openModal();
-            });
-          });
-          if (closeDot) closeDot.addEventListener("click", function (e) { e.preventDefault(); closeModal(); });
-          if (doneBtn) doneBtn.addEventListener("click", function (e) { e.preventDefault(); closeModal(); });
-          if (modal) {
-            modal.addEventListener("click", function (e) {
-              if (e.target === modal) closeModal();
-            });
-          }
-          return closeModal;
-        }
-        const closePrivacy = bindModal("privacyPolicyModal", ".header-privacy-trigger", "privacyCloseDot", "privacyDoneBtn");
-        const closeCoffee = bindModal("coffeeModal", ".header-coffee-trigger", "coffeeCloseDot", "coffeeDoneBtn");
-        window.addEventListener("keydown", function (e) {
-          if (e.key === "Escape") {
-            closePrivacy();
-            closeCoffee();
-          }
-        });
-      })();
-    </script>
+    <script src="js/config.js"></script>
+    <script src="js/footer-modals.js"></script>
   </body>
 </html>
