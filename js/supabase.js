@@ -103,6 +103,34 @@
     },
 
     /**
+     * Subscribe to real-time changes on the rooms table (INSERT, UPDATE, DELETE).
+     */
+    subscribeToRooms(callback) {
+      const db = getClient();
+      if (!db) return null;
+
+      try {
+        const channel = db
+          .channel("public:rooms:feed")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "rooms" },
+            (payload) => {
+              if (typeof callback === "function") {
+                callback(payload);
+              }
+            }
+          )
+          .subscribe();
+
+        return channel;
+      } catch (err) {
+        console.warn("OpenRoomDB: Realtime subscription failed:", err);
+        return null;
+      }
+    },
+
+    /**
      * Submit an abuse or issue report for a room.
      */
     async reportRoom({ roomId, reason, details }) {

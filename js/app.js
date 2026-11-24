@@ -712,17 +712,138 @@
   // Initialize Application
   // =========================================================================
 
+  function setupRealtimeSubscription() {
+    if (
+      !window.OpenRoomDB ||
+      typeof window.OpenRoomDB.subscribeToRooms !== "function"
+    ) {
+      return;
+    }
+
+    window.OpenRoomDB.subscribeToRooms((payload) => {
+      const { eventType, new: newRecord, old: oldRecord } = payload;
+
+      if (eventType === "INSERT" && newRecord) {
+        const now = Date.now();
+        if (new Date(newRecord.expires_at).getTime() > now) {
+          const existingIdx = state.rooms.findIndex(
+            (r) => r.id === newRecord.id,
+          );
+          const meta = calculateFreshness(
+            newRecord.created_at,
+            newRecord.expires_at,
+          );
+          const roomObj = {
+            id: newRecord.id,
+            title: newRecord.title,
+            category: newRecord.category,
+            description: newRecord.description || "No description provided.",
+            meetUrl: newRecord.meet_url,
+            createdAt: newRecord.created_at,
+            expiresAt: newRecord.expires_at,
+            postedMinutesAgo: meta.postedMinutesAgo,
+            expiresInMinutes: meta.expiresInMinutes,
+            freshness: meta.freshness,
+          };
+
+          if (existingIdx === -1) {
+            state.rooms.unshift(roomObj);
+            renderRooms();
+          } else {
+            state.rooms[existingIdx] = roomObj;
+            renderRooms();
+          }
+        }
+      } else if (eventType === "DELETE" && oldRecord) {
+        state.rooms = state.rooms.filter((r) => r.id !== oldRecord.id);
+        renderRooms();
+      } else if (eventType === "UPDATE" && newRecord) {
+        const now = Date.now();
+        if (
+          new Date(newRecord.expires_at).getTime() <= now ||
+          newRecord.is_reported
+        ) {
+          state.rooms = state.rooms.filter((r) => r.id !== newRecord.id);
+        } else {
+          const meta = calculateFreshness(
+            newRecord.created_at,
+            newRecord.expires_at,
+          );
+          const idx = state.rooms.findIndex((r) => r.id === newRecord.id);
+          if (idx !== -1) {
+            state.rooms[idx] = {
+              ...state.rooms[idx],
+              title: newRecord.title,
+              category: newRecord.category,
+              description: newRecord.description || "No description provided.",
+              meetUrl: newRecord.meet_url,
+              postedMinutesAgo: meta.postedMinutesAgo,
+              expiresInMinutes: meta.expiresInMinutes,
+              freshness: meta.freshness,
+            };
+          }
+        }
+        renderRooms();
+      }
+    });
+  }
+
+  function updateFreshnessAndPrune() {
+    const now = Date.now();
+    let changed = false;
+
+    // Filter out expired rooms (auto-prune dead listings)
+    const beforeCount = state.rooms.length;
+    state.rooms = state.rooms.filter((room) => {
+      if (room.expiresAt) {
+        return new Date(room.expiresAt).getTime() > now;
+      }
+      return true;
+    });
+
+    if (state.rooms.length !== beforeCount) {
+      changed = true;
+    }
+
+    // Recalculate dynamic timestamps
+    state.rooms.forEach((room) => {
+      if (room.createdAt && room.expiresAt) {
+        const meta = calculateFreshness(room.createdAt, room.expiresAt);
+        if (
+          room.postedMinutesAgo !== meta.postedMinutesAgo ||
+          room.expiresInMinutes !== meta.expiresInMinutes ||
+          room.freshness !== meta.freshness
+        ) {
+          room.postedMinutesAgo = meta.postedMinutesAgo;
+          room.expiresInMinutes = meta.expiresInMinutes;
+          room.freshness = meta.freshness;
+          changed = true;
+        }
+      }
+    });
+
+    if (changed) {
+      renderRooms();
+    }
+  }
+
   function init() {
     setupCategoryFiltering();
     setupSearch();
     setupModal();
     loadActiveRooms();
     checkManagementParam();
+    setupRealtimeSubscription();
 
-    // Auto-refresh dynamic timestamps every 60 seconds
+    // Auto-prune and refresh dynamic freshness every 15 seconds
+    setInterval(() => {
+      updateFreshnessAndPrune();
+    }, 15000);
+
+    // Baseline database re-sync every 45 seconds
     setInterval(() => {
       loadActiveRooms();
-    }, 60000);
+    }, 45000);
   }
 
   // Run on DOM Ready

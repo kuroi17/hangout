@@ -135,16 +135,20 @@ flowchart LR
 
 ---
 
-### Phase 4: Live Discovery, Real-time Querying & Freshness
+### Phase 4: Live Discovery, Real-time Querying & Freshness (COMPLETED)
 
-**Goal:** Replace mock dataset with live queries from Supabase, category filters, and active pruning.
+**Status:** Completed & Verified  
+**Deliverables:**
 
-#### Tasks:
-
-1. Fetch active meets ordered by `created_at DESC`.
-2. Category tab and search queries mapped to Supabase or client state cache.
-3. Compute dynamic freshness badges (`JUST STARTED`, `ACTIVE`, `EXPIRING SOON`) based on `created_at` and `expires_at`.
-4. Client-side 30s interval pruning expired listings automatically.
+- Live discovery engine fetching active rooms from Supabase PostgreSQL database ordered by `created_at DESC`.
+- Supabase Realtime channel subscription listening to `postgres_changes` on `public.rooms` (INSERT, UPDATE, DELETE).
+- Dynamic freshness computation engine:
+  - `JUST STARTED` (< 10 minutes old)
+  - `ACTIVE` (standard active window)
+  - `EXPIRING SOON` (< 15 minutes before expiration)
+- Automatic 15-second interval dynamic pruning of expired rooms without page reload.
+- Instant client-side search and category filtering across active rooms with zero UI lag.
+- Fallback resilience guaranteeing zero empty-screen states during connection hiccups.
 
 ---
 
