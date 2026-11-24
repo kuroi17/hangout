@@ -41,6 +41,11 @@
           client_id: config.GOOGLE_CLIENT_ID,
           scope: "https://www.googleapis.com/auth/calendar.events",
           callback: () => {}, // Dynamically assigned in requestAccessToken
+          error_callback: (err) => {
+            if (tokenClient._errorHandler) {
+              tokenClient._errorHandler(err);
+            }
+          },
         });
       }
 
@@ -63,6 +68,21 @@
           const client = this.initClient();
 
           let popupCompleted = false;
+
+          client._errorHandler = (err) => {
+            popupCompleted = true;
+            if (err && (err.type === "popup_closed" || err.type === "popup_failed_to_open")) {
+              return reject(
+                new Error("Google sign-in popup was closed before authorization completed.")
+              );
+            }
+            if (err && err.type === "popup_blocked_by_browser") {
+              return reject(
+                new Error("Google popup was blocked by browser. Please allow popups for this site.")
+              );
+            }
+            return reject(new Error(err?.message || "Google authorization failed."));
+          };
 
           client.callback = (response) => {
             popupCompleted = true;
@@ -106,8 +126,8 @@
       const endTime = new Date(now.getTime() + durationMs);
 
       const requestBody = {
-        summary: title || "OpenRoom Public Hangout",
-        description: (description || "OpenRoom Public Meeting") + "\n\nCreated via OpenRoom (https://openroom.directory)",
+        summary: title || "hangout Public Meet",
+        description: (description || "hangout Public Meeting") + "\n\nCreated via hangout (https://hangout-indol-xi.vercel.app)",
         start: {
           dateTime: now.toISOString(),
         },

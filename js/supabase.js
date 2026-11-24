@@ -60,6 +60,22 @@
       if (!db) return { data: null, error: "Supabase client not initialized" };
 
       const now = new Date();
+
+      // Duplicate prevention: check if this meet URL is already listed and active
+      const { data: existingActive } = await db
+        .from("rooms")
+        .select("id")
+        .eq("meet_url", meetUrl)
+        .gt("expires_at", now.toISOString())
+        .limit(1);
+
+      if (existingActive && existingActive.length > 0) {
+        return {
+          data: null,
+          error: { message: "This Google Meet space is already currently active in the directory." },
+        };
+      }
+
       const expiresAt = new Date(
         now.getTime() + durationMinutes * 60 * 1000
       ).toISOString();

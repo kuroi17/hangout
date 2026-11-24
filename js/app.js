@@ -547,6 +547,21 @@
         e.preventDefault();
         if (!currentReportRoomId) return;
 
+        // Graceful handling for mock/demo cards without invalid UUID errors
+        if (typeof currentReportRoomId === "string" && currentReportRoomId.startsWith("mock-")) {
+          if (reportSuccessAlert) {
+            reportSuccessAlert.style.display = "flex";
+          }
+          setTimeout(() => {
+            closeReportModal();
+            if (reportSubmitBtn) {
+              reportSubmitBtn.disabled = false;
+              reportSubmitBtn.textContent = "Submit Report";
+            }
+          }, 1200);
+          return;
+        }
+
         const reason = reportReasonSelect ? reportReasonSelect.value : "";
         const details = reportDetailsInput ? reportDetailsInput.value.trim() : "";
 
@@ -823,6 +838,11 @@
       if (eventType === "INSERT" && newRecord) {
         const now = Date.now();
         if (new Date(newRecord.expires_at).getTime() > now) {
+          // If current state contains sample fallback listings, clear them upon receiving real room
+          if (state.rooms.some((r) => typeof r.id === "string" && r.id.startsWith("mock-"))) {
+            state.rooms = [];
+          }
+
           const existingIdx = state.rooms.findIndex(
             (r) => r.id === newRecord.id,
           );
