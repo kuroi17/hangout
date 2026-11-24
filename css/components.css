@@ -337,6 +337,48 @@
   line-height: 1.35;
 }
 
+/* Minimal Star Rating Control (Contact / Feedback Modal) */
+.star-rating-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.star-rating-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.star-rating-btn {
+  background: none;
+  border: none;
+  padding: 2px;
+  margin: 0;
+  font-size: 20px;
+  line-height: 1;
+  color: #cccccc;
+  cursor: pointer;
+  transition: color 0.1s ease, transform 0.1s ease;
+}
+
+.star-rating-btn:hover,
+.star-rating-btn.is-active,
+.star-rating-btn.is-hover {
+  color: #e6a100;
+}
+
+.star-rating-btn:active {
+  transform: scale(0.92);
+}
+
+.star-rating-text {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: #666666;
+}
+
 /* Google Meet Knock Guidance Card (Clean Notice, No Emojis, No Left Color Line) */
 .guidance-box {
   background: linear-gradient(180deg, #ffffff 0%, #f6f8fa 100%);

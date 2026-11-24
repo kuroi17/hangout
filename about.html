@@ -67,6 +67,10 @@
           </nav>
         </div>
       </div>
+      <div class="visitor-counter-badge" aria-label="Total visitors">
+        <span class="visitor-counter-label">Visitors:</span>
+        <span class="visitor-counter-value" id="visitorCountValue">--</span>
+      </div>
     </header>
 
     <main class="page-wrapper">
@@ -249,6 +253,27 @@
                 required
                 placeholder="Share a suggestion, bug, or thought..."
               ></textarea>
+            </div>
+
+            <div class="form-group">
+              <div class="star-rating-row">
+                <label class="form-label">
+                  Rating <span class="form-label-optional">(Optional)</span>
+                </label>
+                <span class="star-rating-text" id="contactRatingText"></span>
+              </div>
+              <div
+                class="star-rating-group"
+                id="contactStarRating"
+                role="radiogroup"
+                aria-label="Rate hangout from 1 to 5 stars"
+              >
+                <button type="button" class="star-rating-btn" data-rating="1" aria-label="1 star">&#9733;</button>
+                <button type="button" class="star-rating-btn" data-rating="2" aria-label="2 stars">&#9733;</button>
+                <button type="button" class="star-rating-btn" data-rating="3" aria-label="3 stars">&#9733;</button>
+                <button type="button" class="star-rating-btn" data-rating="4" aria-label="4 stars">&#9733;</button>
+                <button type="button" class="star-rating-btn" data-rating="5" aria-label="5 stars">&#9733;</button>
+              </div>
             </div>
           </div>
 

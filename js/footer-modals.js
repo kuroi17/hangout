@@ -16,7 +16,7 @@
     }
   }
 
-  async function submitFeedbackToSupabase(name, message) {
+  async function submitFeedbackToSupabase(name, message, rating) {
     const config = window.HANGOUT_CONFIG || window.OPENROOM_CONFIG || {};
     if (!config.SUPABASE_URL || !config.SUPABASE_ANON_KEY) {
       throw new Error("Feedback service is temporarily unavailable.");
@@ -33,6 +33,7 @@
       body: JSON.stringify({
         name: name || null,
         message,
+        rating: rating || null,
       }),
     });
 
@@ -45,6 +46,54 @@
         // Use fallback message
       }
       throw new Error(errMsg);
+    }
+  }
+
+  async function initVisitorCounter() {
+    const countEl = document.getElementById("visitorCountValue");
+    if (!countEl) return;
+
+    const config = window.HANGOUT_CONFIG || window.OPENROOM_CONFIG || {};
+    if (!config.SUPABASE_URL || !config.SUPABASE_ANON_KEY) return;
+
+    const headers = {
+      apikey: config.SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${config.SUPABASE_ANON_KEY}`,
+      "Content-Type": "application/json",
+    };
+
+    try {
+      const countedKey = "hangout_visitor_counted";
+      const alreadyCounted = sessionStorage.getItem(countedKey) === "1";
+      let count = null;
+
+      if (!alreadyCounted) {
+        const res = await fetch(
+          `${config.SUPABASE_URL}/rest/v1/rpc/increment_visitor_count`,
+          { method: "POST", headers, body: "{}" }
+        );
+        if (res.ok) {
+          count = await res.json();
+          sessionStorage.setItem(countedKey, "1");
+        }
+      } else {
+        const res = await fetch(
+          `${config.SUPABASE_URL}/rest/v1/site_stats?id=eq.main&select=visitor_count`,
+          { method: "GET", headers }
+        );
+        if (res.ok) {
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows[0]) {
+            count = rows[0].visitor_count;
+          }
+        }
+      }
+
+      if (typeof count === "number") {
+        countEl.textContent = count.toLocaleString();
+      }
+    } catch (e) {
+      // Keep fallback "--" silently if offline
     }
   }
 
@@ -97,12 +146,48 @@
     const contactFormError = document.getElementById("contactFormError");
     const contactFormSuccess = document.getElementById("contactFormSuccess");
     const contactSubmitBtn = document.getElementById("contactSubmitBtn");
+    const starGroup = document.getElementById("contactStarRating");
+    const ratingText = document.getElementById("contactRatingText");
+    const starButtons = starGroup
+      ? Array.from(starGroup.querySelectorAll(".star-rating-btn"))
+      : [];
+    let selectedRating = 0;
+
+    function renderStars(hoverVal) {
+      const activeVal = hoverVal || selectedRating;
+      starButtons.forEach((btn) => {
+        const val = parseInt(btn.dataset.rating, 10);
+        btn.classList.toggle("is-active", val <= selectedRating);
+        btn.classList.toggle("is-hover", Boolean(hoverVal && val <= hoverVal));
+        btn.setAttribute("aria-checked", String(val === selectedRating));
+      });
+      if (ratingText) {
+        ratingText.textContent = activeVal ? `${activeVal} / 5` : "";
+      }
+    }
+
+    starButtons.forEach((btn) => {
+      btn.addEventListener("mouseenter", () => {
+        renderStars(parseInt(btn.dataset.rating, 10));
+      });
+      btn.addEventListener("click", () => {
+        const val = parseInt(btn.dataset.rating, 10);
+        selectedRating = selectedRating === val ? 0 : val;
+        renderStars(0);
+      });
+    });
+
+    if (starGroup) {
+      starGroup.addEventListener("mouseleave", () => renderStars(0));
+    }
 
     function openContact() {
       if (!contactModal) return;
       if (contactFormError) contactFormError.style.display = "none";
       if (contactFormSuccess) contactFormSuccess.style.display = "none";
       if (contactForm) contactForm.reset();
+      selectedRating = 0;
+      renderStars(0);
       contactModal.classList.add("is-open");
       if (contactMessageInput) {
         setTimeout(() => contactMessageInput.focus(), 100);
@@ -155,9 +240,11 @@
         }
 
         try {
-          await submitFeedbackToSupabase(name, message);
+          await submitFeedbackToSupabase(name, message, selectedRating);
           if (contactFormSuccess) contactFormSuccess.style.display = "flex";
           contactForm.reset();
+          selectedRating = 0;
+          renderStars(0);
           setTimeout(() => {
             closeContact();
             if (contactSubmitBtn) {
@@ -185,6 +272,8 @@
         closeContact();
       }
     });
+
+    initVisitorCounter();
   }
 
   if (document.readyState === "loading") {
