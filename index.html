@@ -9,6 +9,8 @@
       name="description"
       content="A lightweight, authentication-free public directory for discovering, sharing, and joining Google Meet meets."
     />
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
 
     <!-- Apple Aqua Stylesheets -->
     <link rel="stylesheet" href="css/aqua-system.css" />
@@ -465,43 +467,12 @@
             </div>
           </div>
 
-          <div class="form-group" style="margin-top: 14px">
-            <label for="successManagementUrlInput" class="form-label">
-              Private Deletion Link
-              <span class="form-label-optional"
-                >(Copy this to end listing early)</span
-              >
-            </label>
-            <div class="key-display-group">
-              <input
-                type="text"
-                id="successManagementUrlInput"
-                class="key-readonly-input"
-                readonly
-                value=""
-              />
-              <button
-                type="button"
-                class="aqua-button aqua-button-blue"
-                id="copyManagementKeyBtn"
-              >
-                Copy Link
-              </button>
-            </div>
-            <span
-              class="copy-feedback"
-              id="copyFeedbackText"
-              style="display: none"
-            >
-              Link copied to clipboard.
-            </span>
-          </div>
-
-          <div class="warning-callout" style="margin-top: 12px">
-            <div class="warning-callout-title">Account-Free Safety Notice</div>
+          <div class="warning-callout" style="margin-top: 10px">
+            <div class="warning-callout-title">Auto-Expiring Listing</div>
             <div>
-              hangout requires zero accounts or passwords. This deletion link is
-              your only private key to manage or end your listing early.
+              hangout requires zero accounts or passwords. Your room is now live
+              in the directory and will automatically expire when its timer
+              ends.
             </div>
           </div>
         </div>

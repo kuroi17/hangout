@@ -28,16 +28,29 @@
 
 .meet-card-header {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   margin-bottom: 10px;
+  min-width: 0;
+}
+
+.meet-card-header .micro-tab-badge {
+  display: block;
+  font-size: 9.5px;
+  letter-spacing: 0.025em;
+  padding: 2px 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .meet-card-badges {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
@@ -47,14 +60,15 @@
   font-family: var(--font-sans);
   font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
-  padding: 2px 6px;
+  padding: 2px 5px;
   border-radius: var(--radius-micro);
   color: #1c52a4;
   background: linear-gradient(180deg, #f8fbff 0%, #e6f0fd 100%);
   border: 1px solid #9cc0ef;
   box-shadow: inset 0 1px 0 #ffffff;
+  white-space: nowrap;
   user-select: none;
 }
 
@@ -66,7 +80,9 @@
   line-height: 1.25;
   margin-bottom: 6px;
   letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .meet-card-desc {
@@ -75,8 +91,11 @@
   line-height: 1.45;
   color: #4a4a4a;
   margin-bottom: 12px;
+  min-height: 18px;
   flex: 1;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .meet-card-footer {

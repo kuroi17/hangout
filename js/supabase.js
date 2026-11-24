@@ -73,7 +73,7 @@
       if (existingActive && existingActive.length > 0) {
         return {
           data: null,
-          error: { message: "This Google Meet space is already currently active in the directory." },
+          error: { message: "This meeting room link is already currently active in the directory." },
         };
       }
 

@@ -18,7 +18,14 @@
   // Regex matching official Google Meet and Talky.io room URLs
   const MEET_URL_REGEX =
     /^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}(\?.*)?$/i;
-  const TALKY_URL_REGEX = /^https:\/\/talky\.io\/[a-z0-9][a-z0-9-]{2,60}$/i;
+  const TALKY_URL_REGEX = /^https:\/\/talky\.io\/[a-z0-9][a-z0-9_-]{1,60}\/?(\?.*)?$/i;
+
+  function normalizeRoomUrl(url) {
+    const trimmed = (url || "").trim();
+    if (!trimmed) return "";
+    // Normalize trailing slash before query string to avoid duplicate room entries
+    return trimmed.replace(/\/(\?.*)?$/, "$1");
+  }
 
   function isValidRoomUrl(url) {
     return MEET_URL_REGEX.test(url) || TALKY_URL_REGEX.test(url);
@@ -28,6 +35,7 @@
     ALLOWED_CATEGORIES,
     MEET_URL_REGEX,
     TALKY_URL_REGEX,
+    normalizeRoomUrl,
     isValidRoomUrl,
 
     /**
@@ -81,7 +89,7 @@
       }
 
       // Room URL validation (Google Meet or Talky.io)
-      const trimmedUrl = (meetUrl || "").trim();
+      const trimmedUrl = normalizeRoomUrl(meetUrl);
       if (!isAutoMeet) {
         if (!trimmedUrl) {
           errors.push("Meeting URL is required when pasting a link manually.");

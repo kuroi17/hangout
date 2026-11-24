@@ -34,7 +34,9 @@
   const successCloseDot = document.getElementById("successCloseDot");
   const successDoneBtn = document.getElementById("successDoneBtn");
   const copyManagementKeyBtn = document.getElementById("copyManagementKeyBtn");
-  const successManagementUrlInput = document.getElementById("successManagementUrlInput");
+  const successManagementUrlInput = document.getElementById(
+    "successManagementUrlInput",
+  );
   const copyFeedbackText = document.getElementById("copyFeedbackText");
   const publishFormErrors = document.getElementById("publishFormErrors");
   const modalPublishBtn = document.getElementById("modalPublishBtn");
@@ -53,8 +55,14 @@
     const createdTime = new Date(createdAtIso).getTime();
     const expiresTime = new Date(expiresAtIso).getTime();
 
-    const postedMinutesAgo = Math.max(1, Math.round((now - createdTime) / 60000));
-    const expiresInMinutes = Math.max(0, Math.round((expiresTime - now) / 60000));
+    const postedMinutesAgo = Math.max(
+      1,
+      Math.round((now - createdTime) / 60000),
+    );
+    const expiresInMinutes = Math.max(
+      0,
+      Math.round((expiresTime - now) / 60000),
+    );
 
     let freshness = "active";
     if (postedMinutesAgo <= 10) {
@@ -69,7 +77,10 @@
   async function loadActiveRooms() {
     state.isLoading = true;
     try {
-      if (window.OpenRoomDB && typeof window.OpenRoomDB.fetchActiveRooms === "function") {
+      if (
+        window.OpenRoomDB &&
+        typeof window.OpenRoomDB.fetchActiveRooms === "function"
+      ) {
         const { data, error } = await window.OpenRoomDB.fetchActiveRooms();
         if (!error && Array.isArray(data)) {
           const now = Date.now();
@@ -331,14 +342,37 @@
       window.history.replaceState(
         null,
         document.title,
-        window.location.pathname + window.location.search
+        window.location.pathname + window.location.search,
       );
+    }
+  }
+
+  function syncPlatformPanels() {
+    const mode = meetPlatformSelect ? meetPlatformSelect.value : "talky";
+    if (platformPanelTalky) {
+      platformPanelTalky.style.display = mode === "talky" ? "flex" : "none";
+    }
+    if (platformPanelGoogle) {
+      platformPanelGoogle.style.display = mode === "google_auto" ? "flex" : "none";
+    }
+    if (platformPanelManual) {
+      platformPanelManual.style.display = mode === "manual" ? "flex" : "none";
+    }
+    if (modalPublishBtn && !modalPublishBtn.disabled) {
+      if (mode === "manual") {
+        modalPublishBtn.textContent = "Publish Room";
+      } else if (mode === "google_auto") {
+        modalPublishBtn.textContent = "Publish & Launch Meet";
+      } else {
+        modalPublishBtn.textContent = "Publish & Launch Room";
+      }
     }
   }
 
   function openModal() {
     if (!createmeetModal) return;
     if (publishFormErrors) publishFormErrors.style.display = "none";
+    syncPlatformPanels();
     createmeetModal.classList.add("is-open");
     const firstInput = document.getElementById("meetTitleInput");
     if (firstInput) {
@@ -358,15 +392,21 @@
     managementUrl,
     durationMinutes,
     meetUrl,
-    popupBlocked = false
+    popupBlocked = false,
   ) {
     if (!publishSuccessModal) return;
 
     const summaryTitle = document.getElementById("successSummaryTitle");
     const summaryMeta = document.getElementById("successSummaryMeta");
-    const successLaunchMeetBtn = document.getElementById("successLaunchMeetBtn");
-    const successMeetDirectLink = document.getElementById("successMeetDirectLink");
-    const successMeetLinkLabel = document.getElementById("successMeetLinkLabel");
+    const successLaunchMeetBtn = document.getElementById(
+      "successLaunchMeetBtn",
+    );
+    const successMeetDirectLink = document.getElementById(
+      "successMeetDirectLink",
+    );
+    const successMeetLinkLabel = document.getElementById(
+      "successMeetLinkLabel",
+    );
     const popupBlockedNotice = document.getElementById("popupBlockedNotice");
 
     const isTalky = typeof meetUrl === "string" && meetUrl.includes("talky.io");
@@ -386,11 +426,15 @@
     }
 
     if (successMeetLinkLabel) {
-      successMeetLinkLabel.textContent = isTalky ? "Talky.io Room:" : "Google Meet Link:";
+      successMeetLinkLabel.textContent = isTalky
+        ? "Talky.io Room:"
+        : "Google Meet Link:";
     }
     if (successLaunchMeetBtn && meetUrl) {
       successLaunchMeetBtn.href = meetUrl;
-      successLaunchMeetBtn.textContent = isTalky ? "Launch Talky Room" : "Launch Google Meet";
+      successLaunchMeetBtn.textContent = isTalky
+        ? "Launch Talky Room"
+        : "Launch Google Meet";
     }
     if (successMeetDirectLink && meetUrl) {
       successMeetDirectLink.href = meetUrl;
@@ -425,28 +469,6 @@
       successDoneBtn.addEventListener("click", closeSuccessModal);
 
     // Platform Dropdown Switcher (Talky.io default, Google Meet Auto, Manual Paste)
-    function syncPlatformPanels() {
-      const mode = meetPlatformSelect ? meetPlatformSelect.value : "talky";
-      if (platformPanelTalky) {
-        platformPanelTalky.style.display = mode === "talky" ? "flex" : "none";
-      }
-      if (platformPanelGoogle) {
-        platformPanelGoogle.style.display = mode === "google_auto" ? "flex" : "none";
-      }
-      if (platformPanelManual) {
-        platformPanelManual.style.display = mode === "manual" ? "flex" : "none";
-      }
-      if (modalPublishBtn && !modalPublishBtn.disabled) {
-        if (mode === "manual") {
-          modalPublishBtn.textContent = "Publish Room";
-        } else if (mode === "google_auto") {
-          modalPublishBtn.textContent = "Publish & Launch Meet";
-        } else {
-          modalPublishBtn.textContent = "Publish & Launch Room";
-        }
-      }
-    }
-
     if (meetPlatformSelect) {
       meetPlatformSelect.addEventListener("change", syncPlatformPanels);
       syncPlatformPanels();
@@ -484,8 +506,10 @@
       currentReportRoomId = null;
     }
 
-    if (reportCloseDot) reportCloseDot.addEventListener("click", closeReportModal);
-    if (reportCancelBtn) reportCancelBtn.addEventListener("click", closeReportModal);
+    if (reportCloseDot)
+      reportCloseDot.addEventListener("click", closeReportModal);
+    if (reportCancelBtn)
+      reportCancelBtn.addEventListener("click", closeReportModal);
 
     // Event delegation for Join Meeting click counter (deduped per session)
     document.addEventListener("click", (e) => {
@@ -497,7 +521,9 @@
       const JOINED_KEY = "hangout_joined_rooms";
       let joinedIds = [];
       try {
-        joinedIds = JSON.parse(window.sessionStorage.getItem(JOINED_KEY) || "[]");
+        joinedIds = JSON.parse(
+          window.sessionStorage.getItem(JOINED_KEY) || "[]",
+        );
       } catch (err) {
         joinedIds = [];
       }
@@ -518,7 +544,10 @@
         renderRooms();
       }
 
-      if (window.OpenRoomDB && typeof window.OpenRoomDB.incrementRoomJoin === "function") {
+      if (
+        window.OpenRoomDB &&
+        typeof window.OpenRoomDB.incrementRoomJoin === "function"
+      ) {
         window.OpenRoomDB.incrementRoomJoin(roomId).catch(() => {});
       }
     });
@@ -529,7 +558,8 @@
       if (trigger) {
         e.preventDefault();
         currentReportRoomId = trigger.getAttribute("data-room-id");
-        const title = trigger.getAttribute("data-room-title") || "Meeting Listing";
+        const title =
+          trigger.getAttribute("data-room-title") || "Meeting Listing";
         if (reportRoomTitleText) reportRoomTitleText.textContent = title;
         if (reportSuccessAlert) reportSuccessAlert.style.display = "none";
         if (reportRoomForm) reportRoomForm.reset();
@@ -544,7 +574,10 @@
         if (!currentReportRoomId) return;
 
         // Graceful handling for mock/demo cards without invalid UUID errors
-        if (typeof currentReportRoomId === "string" && currentReportRoomId.startsWith("mock-")) {
+        if (
+          typeof currentReportRoomId === "string" &&
+          currentReportRoomId.startsWith("mock-")
+        ) {
           if (reportSuccessAlert) {
             reportSuccessAlert.style.display = "flex";
           }
@@ -559,7 +592,9 @@
         }
 
         const reason = reportReasonSelect ? reportReasonSelect.value : "";
-        const details = reportDetailsInput ? reportDetailsInput.value.trim() : "";
+        const details = reportDetailsInput
+          ? reportDetailsInput.value.trim()
+          : "";
 
         if (!reason) {
           alert("Please select a reason for reporting.");
@@ -579,7 +614,9 @@
           });
 
           if (reportRes && reportRes.error) {
-            throw new Error(reportRes.error.message || "Failed to submit report.");
+            throw new Error(
+              reportRes.error.message || "Failed to submit report.",
+            );
           }
 
           if (reportSuccessAlert) {
@@ -617,8 +654,10 @@
       clearModalHash();
     }
 
-    if (privacyCloseDot) privacyCloseDot.addEventListener("click", closePrivacyModal);
-    if (privacyDoneBtn) privacyDoneBtn.addEventListener("click", closePrivacyModal);
+    if (privacyCloseDot)
+      privacyCloseDot.addEventListener("click", closePrivacyModal);
+    if (privacyDoneBtn)
+      privacyDoneBtn.addEventListener("click", closePrivacyModal);
 
     document.querySelectorAll(".header-privacy-trigger").forEach((el) => {
       el.addEventListener("click", (e) => {
@@ -633,7 +672,11 @@
     const coffeeDoneBtn = document.getElementById("coffeeDoneBtn");
     const coffeeSupportLink = document.getElementById("coffeeSupportLink");
 
-    if (coffeeSupportLink && window.HANGOUT_CONFIG && window.HANGOUT_CONFIG.SUPPORT_URL) {
+    if (
+      coffeeSupportLink &&
+      window.HANGOUT_CONFIG &&
+      window.HANGOUT_CONFIG.SUPPORT_URL
+    ) {
       coffeeSupportLink.href = window.HANGOUT_CONFIG.SUPPORT_URL;
     }
 
@@ -646,8 +689,10 @@
       clearModalHash();
     }
 
-    if (coffeeCloseDot) coffeeCloseDot.addEventListener("click", closeCoffeeModal);
-    if (coffeeDoneBtn) coffeeDoneBtn.addEventListener("click", closeCoffeeModal);
+    if (coffeeCloseDot)
+      coffeeCloseDot.addEventListener("click", closeCoffeeModal);
+    if (coffeeDoneBtn)
+      coffeeDoneBtn.addEventListener("click", closeCoffeeModal);
 
     document.querySelectorAll(".header-coffee-trigger").forEach((el) => {
       el.addEventListener("click", (e) => {
@@ -660,9 +705,13 @@
     const heroJoinPrivateBtn = document.getElementById("heroJoinPrivateBtn");
     const joinPrivateModal = document.getElementById("joinPrivateModal");
     const joinPrivateCloseDot = document.getElementById("joinPrivateCloseDot");
-    const joinPrivateCancelBtn = document.getElementById("joinPrivateCancelBtn");
+    const joinPrivateCancelBtn = document.getElementById(
+      "joinPrivateCancelBtn",
+    );
     const joinPrivateForm = document.getElementById("joinPrivateForm");
-    const privateMeetCodeInput = document.getElementById("privateMeetCodeInput");
+    const privateMeetCodeInput = document.getElementById(
+      "privateMeetCodeInput",
+    );
     const privateJoinError = document.getElementById("privateJoinError");
 
     function openPrivateJoinModal() {
@@ -681,23 +730,31 @@
       clearModalHash();
     }
 
-    if (heroJoinPrivateBtn) heroJoinPrivateBtn.addEventListener("click", openPrivateJoinModal);
-    if (joinPrivateCloseDot) joinPrivateCloseDot.addEventListener("click", closePrivateJoinModal);
-    if (joinPrivateCancelBtn) joinPrivateCancelBtn.addEventListener("click", closePrivateJoinModal);
+    if (heroJoinPrivateBtn)
+      heroJoinPrivateBtn.addEventListener("click", openPrivateJoinModal);
+    if (joinPrivateCloseDot)
+      joinPrivateCloseDot.addEventListener("click", closePrivateJoinModal);
+    if (joinPrivateCancelBtn)
+      joinPrivateCancelBtn.addEventListener("click", closePrivateJoinModal);
 
     if (joinPrivateForm) {
       joinPrivateForm.addEventListener("submit", (e) => {
         e.preventDefault();
-        const raw = (privateMeetCodeInput ? privateMeetCodeInput.value : "").trim();
+        const raw = (
+          privateMeetCodeInput ? privateMeetCodeInput.value : ""
+        ).trim();
+        const candidateUrl = /^(meet\.google\.com|talky\.io)\//i.test(raw)
+          ? `https://${raw}`
+          : raw;
         let targetUrl = "";
 
         if (/^[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(raw)) {
           targetUrl = `https://meet.google.com/${raw.toLowerCase()}`;
         } else if (
           window.OpenRoomValidation &&
-          window.OpenRoomValidation.isValidRoomUrl(raw)
+          window.OpenRoomValidation.isValidRoomUrl(candidateUrl)
         ) {
-          targetUrl = raw;
+          targetUrl = window.OpenRoomValidation.normalizeRoomUrl(candidateUrl);
         }
 
         if (!targetUrl) {
@@ -767,7 +824,9 @@
         const honeypot = honeypotInput ? honeypotInput.value : "";
 
         // Read selected platform mode: "talky" (default), "google_auto", or "manual"
-        const platformMode = meetPlatformSelect ? meetPlatformSelect.value : "talky";
+        const platformMode = meetPlatformSelect
+          ? meetPlatformSelect.value
+          : "talky";
         const manualMeetUrl =
           platformMode === "manual" ? (meetUrlInput?.value || "").trim() : "";
 
@@ -781,7 +840,10 @@
         const PUBLISH_COOLDOWN_MS = 30000;
         const COOLDOWN_KEY = "hangout_last_publish_ts";
         try {
-          const lastPublish = parseInt(window.localStorage.getItem(COOLDOWN_KEY) || "0", 10);
+          const lastPublish = parseInt(
+            window.localStorage.getItem(COOLDOWN_KEY) || "0",
+            10,
+          );
           const remainingMs = PUBLISH_COOLDOWN_MS - (Date.now() - lastPublish);
           if (remainingMs > 0) {
             const waitSec = Math.ceil(remainingMs / 1000);
@@ -798,6 +860,7 @@
         // For Talky.io: validate synchronously first, then open room tab immediately inside user gesture
         let pregeneratedTalkyUrl = null;
         let launchedSynchronously = false;
+        let syncWinRef = null;
         let popupBlocked = false;
 
         if (platformMode === "talky") {
@@ -822,9 +885,9 @@
 
           pregeneratedTalkyUrl = window.OpenRoomManager.generateTalkyUrl(title);
           try {
-            const syncWin = window.open(pregeneratedTalkyUrl, "_blank");
+            syncWinRef = window.open(pregeneratedTalkyUrl, "_blank");
             launchedSynchronously = true;
-            if (!syncWin) popupBlocked = true;
+            if (!syncWinRef) popupBlocked = true;
           } catch (popupErr) {
             launchedSynchronously = true;
             popupBlocked = true;
@@ -872,6 +935,14 @@
           }
 
           if (!result.success) {
+            // Close orphaned Talky tab if saving to Supabase failed
+            if (syncWinRef && !syncWinRef.closed) {
+              try {
+                syncWinRef.close();
+              } catch (closeErr) {
+                // Ignore cross-origin close errors
+              }
+            }
             if (publishFormErrors) {
               const listHTML = (result.errors || ["Publication failed."])
                 .map((err) => `<li>${escapeHTML(err)}</li>`)
@@ -915,7 +986,7 @@
             result.managementUrl,
             durationMinutes,
             result.meetUrl,
-            popupBlocked
+            popupBlocked,
           );
 
           // 4. Synchronize active room list from Supabase
@@ -976,7 +1047,11 @@
     const deleteBtn = banner.querySelector("#btnDeleteRoomImmediate");
     if (deleteBtn) {
       deleteBtn.addEventListener("click", async () => {
-        if (!confirm("Are you sure you want to delete and end this room listing from the directory?")) {
+        if (
+          !confirm(
+            "Are you sure you want to delete and end this room listing from the directory?",
+          )
+        ) {
           return;
         }
 
@@ -985,17 +1060,25 @@
 
         try {
           const tokenHash = await window.OpenRoomManager.hashToken(manageToken);
-          const result = await window.OpenRoomDB.deleteRoomWithToken(roomId, tokenHash);
+          const result = await window.OpenRoomDB.deleteRoomWithToken(
+            roomId,
+            tokenHash,
+          );
 
           if (result && result.success) {
-            alert("Room listing has been ended and removed from the directory.");
+            alert(
+              "Room listing has been ended and removed from the directory.",
+            );
             banner.remove();
             // Clear URL params without full page reload
             const cleanUrl = window.location.pathname;
             window.history.replaceState({}, document.title, cleanUrl);
             await loadActiveRooms();
           } else {
-            alert("Failed to delete room: " + (result?.error || "Invalid management token."));
+            alert(
+              "Failed to delete room: " +
+                (result?.error || "Invalid management token."),
+            );
             deleteBtn.disabled = false;
             deleteBtn.textContent = "End & Delete Room";
           }
@@ -1030,7 +1113,11 @@
         const now = Date.now();
         if (new Date(newRecord.expires_at).getTime() > now) {
           // If current state contains sample fallback listings, clear them upon receiving real room
-          if (state.rooms.some((r) => typeof r.id === "string" && r.id.startsWith("mock-"))) {
+          if (
+            state.rooms.some(
+              (r) => typeof r.id === "string" && r.id.startsWith("mock-"),
+            )
+          ) {
             state.rooms = [];
           }
 
@@ -1157,6 +1244,10 @@
     setupModal();
     loadActiveRooms();
     checkManagementParam();
+
+    if (window.location.hash === "#createmeetModal") {
+      openModal();
+    }
     if (!document.hidden) {
       setupRealtimeSubscription();
     }

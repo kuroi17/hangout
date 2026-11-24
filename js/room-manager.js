@@ -52,7 +52,7 @@
       const config = window.HANGOUT_CONFIG || window.OPENROOM_CONFIG || {};
       const isLocal = window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
       const origin = config.APP_URL || (isLocal ? "https://hangout-indol-xi.vercel.app" : window.location.origin);
-      return `${origin}/index.html?manage=${encodeURIComponent(rawToken)}&id=${encodeURIComponent(roomId)}`;
+      return `${origin}/?manage=${encodeURIComponent(rawToken)}&id=${encodeURIComponent(roomId)}`;
     },
 
     /**
@@ -295,7 +295,7 @@
       if (formData.meetUrl && formData.meetUrl.trim().length > 0) {
         return this.publishRoomManual(formData);
       }
-      return this.publishRoomWithGoogleMeet(formData);
+      return this.publishRoomWithTalky(formData);
     },
 
     async publishRoom(formData) {
