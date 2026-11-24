@@ -138,7 +138,11 @@
             popupCompleted = true;
             if (response.error) {
               if (response.error === "access_denied") {
-                return reject(new Error("Google Calendar authorization was declined. Access is required to create a Google Meet."));
+                return reject(
+                  new Error(
+                    "Google authorization was declined or unavailable. You can still publish by clicking 'Or paste an existing Google Meet link manually' below."
+                  )
+                );
               }
               return reject(new Error(`Google authorization error: ${response.error}`));
             }

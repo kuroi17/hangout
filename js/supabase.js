@@ -34,7 +34,7 @@
 
       let query = db
         .from("active_rooms")
-        .select("id, title, category, description, meet_url, created_at, expires_at")
+        .select("id, title, category, description, meet_url, created_at, expires_at, join_count")
         .order("created_at", { ascending: false })
         .limit(50);
 
@@ -93,7 +93,7 @@
             expires_at: expiresAt,
           },
         ])
-        .select("id, title, category, description, meet_url, created_at, expires_at")
+        .select("id, title, category, description, meet_url, created_at, expires_at, join_count")
         .single();
 
       return { data, error };
@@ -158,6 +158,20 @@
       } catch (err) {
         console.warn("OpenRoomDB: Failed to unsubscribe channel:", err);
       }
+    },
+
+    /**
+     * Atomically increment join_count for an active room via RPC.
+     */
+    async incrementRoomJoin(roomId) {
+      const db = getClient();
+      if (!db || !roomId) return { data: null, error: "Invalid request" };
+
+      const { data, error } = await db.rpc("increment_room_join", {
+        target_room_id: roomId,
+      });
+
+      return { data, error };
     },
 
     /**

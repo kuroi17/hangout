@@ -8,79 +8,6 @@
 (function () {
   "use strict";
 
-  // =========================================================================
-  // Fallback Mock Dataset (used only if Supabase returns 0 rooms or offline)
-  // =========================================================================
-
-  const FALLBACK_ROOMS = [
-    {
-      id: "mock-1",
-      title: "Silent Pomodoro Study Hall (50/10)",
-      category: "Study Together",
-      description:
-        "Quiet virtual library for focused college revision and deep reading. Microphones stay muted; feel free to say hello in chat.",
-      meetUrl: "https://meet.google.com/qwe-rtyu-iop",
-      postedMinutesAgo: 6,
-      expiresInMinutes: 54,
-      freshness: "new",
-    },
-    {
-      id: "mock-2",
-      title: "Rust & Systems Architecture Pair Discussion",
-      category: "Coding Buddies",
-      description:
-        "Discussing memory safety, async runtimes, and building high-performance CLI utilities. Screen sharing welcome.",
-      meetUrl: "https://meet.google.com/asd-fghj-klz",
-      postedMinutesAgo: 18,
-      expiresInMinutes: 42,
-      freshness: "active",
-    },
-    {
-      id: "mock-3",
-      title: "Late Night Coffee & Open Chat",
-      category: "Meet New People",
-      description:
-        "Spontaneous open meet for strangers to connect, share book recommendations, and talk about music and travels.",
-      meetUrl: "https://meet.google.com/zxc-vbnm-qwe",
-      postedMinutesAgo: 12,
-      expiresInMinutes: 48,
-      freshness: "new",
-    },
-    {
-      id: "mock-4",
-      title: "Speedrunning & Retro Games Lounge",
-      category: "Gaming",
-      description:
-        "Casual talk around 90s/00s platformers, speedrun routing, and favorite handheld consoles. Chill atmosphere.",
-      meetUrl: "https://meet.google.com/rty-uiop-asd",
-      postedMinutesAgo: 38,
-      expiresInMinutes: 22,
-      freshness: "active",
-    },
-    {
-      id: "mock-5",
-      title: "Indie Web & Minimalist Tooling Hangout",
-      category: "Casual Conversations",
-      description:
-        "Casual exchange on old web aesthetics, self-hosting, personal blogs, and lightweight web software.",
-      meetUrl: "https://meet.google.com/fgh-jklz-xcv",
-      postedMinutesAgo: 49,
-      expiresInMinutes: 11,
-      freshness: "expiring",
-    },
-    {
-      id: "mock-6",
-      title: "Frontend Craft & Typography Workshop",
-      category: "Coding Buddies",
-      description:
-        "Building custom CSS layouts, exploring font rendering, and dissecting classic UI design patterns together.",
-      meetUrl: "https://meet.google.com/bnm-qwer-tyu",
-      postedMinutesAgo: 8,
-      expiresInMinutes: 52,
-      freshness: "new",
-    },
-  ];
-
   // Application State
   const state = {
     rooms: [],
@@ -142,7 +69,7 @@
     try {
       if (window.OpenRoomDB && typeof window.OpenRoomDB.fetchActiveRooms === "function") {
         const { data, error } = await window.OpenRoomDB.fetchActiveRooms();
-        if (!error && Array.isArray(data) && data.length > 0) {
+        if (!error && Array.isArray(data)) {
           const now = Date.now();
           state.rooms = data
             .filter((r) => new Date(r.expires_at).getTime() > now)
@@ -156,21 +83,21 @@
                 meetUrl: r.meet_url,
                 createdAt: r.created_at,
                 expiresAt: r.expires_at,
+                joinCount: Number(r.join_count) || 0,
                 postedMinutesAgo: meta.postedMinutesAgo,
                 expiresInMinutes: meta.expiresInMinutes,
                 freshness: meta.freshness,
               };
             });
         } else {
-          // Fallback to sample listings if database has 0 active rooms
-          state.rooms = [...FALLBACK_ROOMS];
+          state.rooms = [];
         }
       } else {
-        state.rooms = [...FALLBACK_ROOMS];
+        state.rooms = [];
       }
     } catch (err) {
-      console.warn("Could not load rooms from Supabase, using local directory:", err);
-      state.rooms = [...FALLBACK_ROOMS];
+      console.warn("Could not load rooms from Supabase:", err);
+      state.rooms = [];
     } finally {
       state.isLoading = false;
       renderRooms();
@@ -284,6 +211,8 @@
         const safeCat = escapeHTML(room.category);
         const safeUrl = escapeHTML(room.meetUrl);
         const freshnessTag = getFreshnessLabel(room.freshness);
+        const joinMeta =
+          room.joinCount > 0 ? ` &bull; ${room.joinCount} joined` : "";
 
         return `
         <article class="meet-card" data-meet-id="${room.id}">
@@ -295,7 +224,7 @@
           <p class="meet-card-desc">${safeDesc}</p>
           <div class="meet-card-footer">
             <div class="meet-meta-group">
-              <span class="meet-time-stamp">Posted ${room.postedMinutesAgo}m ago</span>
+              <span class="meet-time-stamp">Posted ${room.postedMinutesAgo}m ago${joinMeta}</span>
               <span class="meet-expiry-stamp">Ends in ${room.expiresInMinutes}m</span>
             </div>
             <div class="meet-action-group">
@@ -312,7 +241,8 @@
                 href="${safeUrl}" 
                 target="_blank" 
                 rel="noopener noreferrer" 
-                class="aqua-button aqua-button-blue"
+                class="aqua-button aqua-button-blue join-meeting-link"
+                data-room-id="${room.id}"
                 aria-label="Join meeting: ${safeTitle}"
               >
                 Join Meeting
@@ -389,6 +319,16 @@
   // Modal & Form Controller
   // =========================================================================
 
+  function clearModalHash() {
+    if (window.location.hash) {
+      window.history.replaceState(
+        null,
+        document.title,
+        window.location.pathname + window.location.search
+      );
+    }
+  }
+
   function openModal() {
     if (!createmeetModal) return;
     if (publishFormErrors) publishFormErrors.style.display = "none";
@@ -403,19 +343,30 @@
     if (!createmeetModal) return;
     createmeetModal.classList.remove("is-open");
     if (publishFormErrors) publishFormErrors.style.display = "none";
+    clearModalHash();
   }
 
-  function openSuccessModal(roomData, managementUrl, durationMinutes, meetUrl) {
+  function openSuccessModal(
+    roomData,
+    managementUrl,
+    durationMinutes,
+    meetUrl,
+    popupBlocked = false
+  ) {
     if (!publishSuccessModal) return;
 
     const summaryTitle = document.getElementById("successSummaryTitle");
     const summaryMeta = document.getElementById("successSummaryMeta");
     const successLaunchMeetBtn = document.getElementById("successLaunchMeetBtn");
     const successMeetDirectLink = document.getElementById("successMeetDirectLink");
+    const popupBlockedNotice = document.getElementById("popupBlockedNotice");
 
     if (summaryTitle) summaryTitle.textContent = roomData.title;
     if (summaryMeta) {
       summaryMeta.textContent = `${roomData.category} • ${durationMinutes}m duration`;
+    }
+    if (popupBlockedNotice) {
+      popupBlockedNotice.style.display = popupBlocked ? "block" : "none";
     }
     if (successManagementUrlInput) {
       successManagementUrlInput.value = managementUrl;
@@ -438,6 +389,7 @@
   function closeSuccessModal() {
     if (!publishSuccessModal) return;
     publishSuccessModal.classList.remove("is-open");
+    clearModalHash();
   }
 
   function setupModal() {
@@ -505,6 +457,42 @@
     if (reportCloseDot) reportCloseDot.addEventListener("click", closeReportModal);
     if (reportCancelBtn) reportCancelBtn.addEventListener("click", closeReportModal);
 
+    // Event delegation for Join Meeting click counter (deduped per session)
+    document.addEventListener("click", (e) => {
+      const joinLink = e.target.closest(".join-meeting-link");
+      if (!joinLink) return;
+      const roomId = joinLink.getAttribute("data-room-id");
+      if (!roomId || roomId.startsWith("mock-")) return;
+
+      const JOINED_KEY = "hangout_joined_rooms";
+      let joinedIds = [];
+      try {
+        joinedIds = JSON.parse(window.sessionStorage.getItem(JOINED_KEY) || "[]");
+      } catch (err) {
+        joinedIds = [];
+      }
+
+      if (joinedIds.includes(roomId)) return;
+
+      joinedIds.push(roomId);
+      try {
+        window.sessionStorage.setItem(JOINED_KEY, JSON.stringify(joinedIds));
+      } catch (err) {
+        // Ignore storage errors
+      }
+
+      // Optimistic UI increment
+      const room = state.rooms.find((r) => r.id === roomId);
+      if (room) {
+        room.joinCount = (room.joinCount || 0) + 1;
+        renderRooms();
+      }
+
+      if (window.OpenRoomDB && typeof window.OpenRoomDB.incrementRoomJoin === "function") {
+        window.OpenRoomDB.incrementRoomJoin(roomId).catch(() => {});
+      }
+    });
+
     // Event delegation for opening Report Modal from any card
     document.addEventListener("click", (e) => {
       const trigger = e.target.closest(".report-room-trigger");
@@ -554,11 +542,15 @@
         }
 
         try {
-          await window.OpenRoomDB.reportRoom({
+          const reportRes = await window.OpenRoomDB.reportRoom({
             roomId: currentReportRoomId,
             reason,
             details,
           });
+
+          if (reportRes && reportRes.error) {
+            throw new Error(reportRes.error.message || "Failed to submit report.");
+          }
 
           if (reportSuccessAlert) {
             reportSuccessAlert.style.display = "flex";
@@ -592,6 +584,7 @@
 
     function closePrivacyModal() {
       if (privacyPolicyModal) privacyPolicyModal.classList.remove("is-open");
+      clearModalHash();
     }
 
     if (privacyCloseDot) privacyCloseDot.addEventListener("click", closePrivacyModal);
@@ -620,6 +613,7 @@
 
     function closeCoffeeModal() {
       if (coffeeModal) coffeeModal.classList.remove("is-open");
+      clearModalHash();
     }
 
     if (coffeeCloseDot) coffeeCloseDot.addEventListener("click", closeCoffeeModal);
@@ -632,12 +626,78 @@
       });
     });
 
+    // Join Private Meet Modal Elements
+    const heroJoinPrivateBtn = document.getElementById("heroJoinPrivateBtn");
+    const joinPrivateModal = document.getElementById("joinPrivateModal");
+    const joinPrivateCloseDot = document.getElementById("joinPrivateCloseDot");
+    const joinPrivateCancelBtn = document.getElementById("joinPrivateCancelBtn");
+    const joinPrivateForm = document.getElementById("joinPrivateForm");
+    const privateMeetCodeInput = document.getElementById("privateMeetCodeInput");
+    const privateJoinError = document.getElementById("privateJoinError");
+
+    function openPrivateJoinModal() {
+      if (!joinPrivateModal) return;
+      if (privateJoinError) privateJoinError.style.display = "none";
+      if (joinPrivateForm) joinPrivateForm.reset();
+      joinPrivateModal.classList.add("is-open");
+      if (privateMeetCodeInput) {
+        setTimeout(() => privateMeetCodeInput.focus(), 100);
+      }
+    }
+
+    function closePrivateJoinModal() {
+      if (joinPrivateModal) joinPrivateModal.classList.remove("is-open");
+      if (privateJoinError) privateJoinError.style.display = "none";
+      clearModalHash();
+    }
+
+    if (heroJoinPrivateBtn) heroJoinPrivateBtn.addEventListener("click", openPrivateJoinModal);
+    if (joinPrivateCloseDot) joinPrivateCloseDot.addEventListener("click", closePrivateJoinModal);
+    if (joinPrivateCancelBtn) joinPrivateCancelBtn.addEventListener("click", closePrivateJoinModal);
+
+    if (joinPrivateForm) {
+      joinPrivateForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const raw = (privateMeetCodeInput ? privateMeetCodeInput.value : "").trim();
+        let targetUrl = "";
+
+        if (/^[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(raw)) {
+          targetUrl = `https://meet.google.com/${raw.toLowerCase()}`;
+        } else if (
+          window.OpenRoomValidation &&
+          window.OpenRoomValidation.MEET_URL_REGEX.test(raw)
+        ) {
+          targetUrl = raw;
+        }
+
+        if (!targetUrl) {
+          if (privateJoinError) {
+            privateJoinError.textContent =
+              "Enter a valid Google Meet code (e.g. abc-defg-hij) or full https://meet.google.com/ URL.";
+            privateJoinError.style.display = "block";
+          }
+          return;
+        }
+
+        window.open(targetUrl, "_blank", "noopener,noreferrer");
+        closePrivateJoinModal();
+      });
+    }
+
     // Backdrop click close
-    [createmeetModal, publishSuccessModal, reportModal, privacyPolicyModal, coffeeModal].forEach((modal) => {
+    [
+      createmeetModal,
+      publishSuccessModal,
+      reportModal,
+      privacyPolicyModal,
+      coffeeModal,
+      joinPrivateModal,
+    ].forEach((modal) => {
       if (modal) {
         modal.addEventListener("click", (e) => {
           if (e.target === modal) {
             modal.classList.remove("is-open");
+            clearModalHash();
             if (modal === reportModal) {
               currentReportRoomId = null;
             }
@@ -654,6 +714,7 @@
         closeReportModal();
         closePrivacyModal();
         closeCoffeeModal();
+        closePrivateJoinModal();
       }
     });
 
@@ -759,11 +820,16 @@
             // Ignore storage errors
           }
 
-          // 1. Attempt automatic launch in a new browser tab
+          // 1. Attempt automatic launch in a new browser tab and detect popup block
+          let popupBlocked = false;
           if (result.meetUrl) {
             try {
-              window.open(result.meetUrl, "_blank");
+              const launchedWin = window.open(result.meetUrl, "_blank");
+              if (!launchedWin) {
+                popupBlocked = true;
+              }
             } catch (popupErr) {
+              popupBlocked = true;
               console.warn("Browser blocked auto-popup:", popupErr);
             }
           }
@@ -783,7 +849,8 @@
             result.room,
             result.managementUrl,
             durationMinutes,
-            result.meetUrl
+            result.meetUrl,
+            popupBlocked
           );
 
           // 4. Synchronize active room list from Supabase
@@ -827,7 +894,7 @@
     const banner = document.createElement("div");
     banner.className = "management-banner";
     banner.style.cssText =
-      "background: #fffbe6; border: 1px solid #ffd591; padding: 12px 16px; border-radius: 4px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;";
+      "background: #fffbe6; border: 1px solid #ffd591; padding: 12px 16px; border-radius: 4px; margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;";
 
     banner.innerHTML = `
       <div>
@@ -917,6 +984,7 @@
             meetUrl: newRecord.meet_url,
             createdAt: newRecord.created_at,
             expiresAt: newRecord.expires_at,
+            joinCount: Number(newRecord.join_count) || 0,
             postedMinutesAgo: meta.postedMinutesAgo,
             expiresInMinutes: meta.expiresInMinutes,
             freshness: meta.freshness,
@@ -956,6 +1024,7 @@
               category: newRecord.category,
               description: newRecord.description || "No description provided.",
               meetUrl: newRecord.meet_url,
+              joinCount: Number(newRecord.join_count) || 0,
               postedMinutesAgo: meta.postedMinutesAgo,
               expiresInMinutes: meta.expiresInMinutes,
               freshness: meta.freshness,

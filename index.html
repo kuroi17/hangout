@@ -83,12 +83,13 @@
           >
             Create a meet
           </button>
-          <a
-            href="#directorySection"
+          <button
+            type="button"
             class="aqua-button aqua-button-large aqua-button-platinum"
+            id="heroJoinPrivateBtn"
           >
             Join Private meet
-          </a>
+          </button>
         </div>
       </section>
 
@@ -398,6 +399,12 @@
                 <span class="success-meet-title" id="successSummaryTitle"
                   >Meet Title</span
                 >
+                <div
+                  style="font-size: 11px; color: #666666; margin-top: 2px"
+                  id="successSummaryMeta"
+                >
+                  Category &bull; 60m duration
+                </div>
               </div>
               <span class="freshness-stamp freshness-new">JUST PUBLISHED</span>
             </div>
@@ -411,6 +418,13 @@
                 class="success-meet-anchor"
                 >meet.google.com/...</a
               >
+            </div>
+            <div
+              id="popupBlockedNotice"
+              class="form-hint"
+              style="display: none; color: #873800; font-weight: 600"
+            >
+              Browser blocked auto-launch. Click Launch Google Meet below to open your room.
             </div>
           </div>
 
@@ -714,6 +728,71 @@
             Close
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- Join Private Meet Modal Dialog -->
+    <div
+      class="modal-backdrop"
+      id="joinPrivateModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="joinPrivateModalTitle"
+    >
+      <div class="modal-window" style="max-width: 400px">
+        <div class="modal-titlebar">
+          <div class="window-dots">
+            <button
+              type="button"
+              class="modal-close-trigger window-dot window-dot-red"
+              id="joinPrivateCloseDot"
+              aria-label="Close dialog"
+            ></button>
+            <span class="window-dot window-dot-yellow"></span>
+            <span class="window-dot window-dot-green"></span>
+          </div>
+          <span class="modal-title" id="joinPrivateModalTitle"
+            >Join Private Meet</span
+          >
+        </div>
+
+        <form id="joinPrivateForm" novalidate>
+          <div class="modal-body">
+            <div
+              id="privateJoinError"
+              class="form-error-alert"
+              style="display: none"
+            ></div>
+            <div class="form-group">
+              <label for="privateMeetCodeInput" class="form-label"
+                >Google Meet Code or Link</label
+              >
+              <input
+                type="text"
+                id="privateMeetCodeInput"
+                class="form-input"
+                placeholder="abc-defg-hij or https://meet.google.com/..."
+                required
+              />
+              <span class="form-hint"
+                >Enter a Google Meet room code or full meeting URL.</span
+              >
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="aqua-button aqua-button-platinum"
+              id="joinPrivateCancelBtn"
+            >
+              Cancel
+            </button>
+            <button type="submit" class="aqua-button aqua-button-blue">
+              Join Meet
+            </button>
+          </div>
+        </form>
       </div>
     </div>
 

@@ -313,6 +313,9 @@
           }
           function closeModal() {
             if (modal) modal.classList.remove("is-open");
+            if (window.location.hash) {
+              window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
+            }
           }
           triggers.forEach(function (trigger) {
             trigger.addEventListener("click", function (e) {
