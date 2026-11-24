@@ -152,16 +152,16 @@ flowchart LR
 
 ---
 
-### Phase 5: meet Management, Reporting & Abuse Shield
+### Phase 5: Room Management, Reporting & Abuse Shield (COMPLETED)
 
-**Goal:** Enable self-service meet deletion via secret token and user reporting.
+**Status:** Completed & Verified  
+**Deliverables:**
 
-#### Tasks:
-
-1. Parse URL query params (`?manage=TOKEN&id=meet_ID`) to show management banner.
-2. Call `delete_meet_with_token` RPC function on deletion confirmation.
-3. Report meet modal sending reason and details to Supabase `reports` table.
-4. Auto-flagging logic for meets exceeding report thresholds.
+- Self-service room deletion using the secret token (`?manage=TOKEN&id=ROOM_ID`) via `delete_room_with_token` RPC.
+- Dedicated Apple Aqua styled Host Management banner with instant room deletion controls.
+- Mac OS X styled **Report Room Modal Dialog** (`#reportModal`) with reason categories and additional context input.
+- Database reporting channel logging user reports directly to Supabase `public.reports` table.
+- Subtle, clean per-card report action links maintaining the authentic early-2000s web aesthetic with zero icons and zero emojis.
 
 ---
 

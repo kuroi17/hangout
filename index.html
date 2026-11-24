@@ -443,6 +443,90 @@
       </div>
     </div>
 
+    <!-- Report Room Modal Dialog (Classic Mac OS X Window Chrome) -->
+    <div
+      class="modal-backdrop"
+      id="reportModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reportModalTitle"
+    >
+      <div class="modal-window" style="max-width: 440px;">
+        <div class="modal-titlebar">
+          <div class="window-dots">
+            <button
+              type="button"
+              class="modal-close-trigger window-dot window-dot-red"
+              id="reportCloseDot"
+              aria-label="Close dialog"
+            ></button>
+            <span class="window-dot window-dot-yellow"></span>
+            <span class="window-dot window-dot-green"></span>
+          </div>
+          <span class="modal-title" id="reportModalTitle">Report Listing</span>
+        </div>
+
+        <form id="reportRoomForm" novalidate>
+          <div class="modal-body">
+            <div class="report-summary-box">
+              <span style="font-size: 10px; font-weight: 700; color: #555555; text-transform: uppercase; letter-spacing: 0.04em;">Report Listing</span>
+              <span id="reportRoomTitleText" style="font-size: 13px; font-weight: 700; color: #111111;">Meeting Title</span>
+            </div>
+
+            <div class="form-group">
+              <label for="reportReasonSelect" class="form-label">Reason for Report</label>
+              <select id="reportReasonSelect" class="form-select" required>
+                <option value="" disabled selected>Select a reason...</option>
+                <option value="Inappropriate Content">Inappropriate Content</option>
+                <option value="Spam or Advertising">Spam or Advertising</option>
+                <option value="Harassment or Abuse">Harassment or Abuse</option>
+                <option value="Broken or Invalid Link">Broken or Invalid Link</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="reportDetailsInput" class="form-label">
+                Additional Details <span class="form-label-optional">(Optional)</span>
+              </label>
+              <textarea
+                id="reportDetailsInput"
+                class="form-textarea"
+                maxlength="200"
+                rows="3"
+                placeholder="Briefly describe what happened..."
+              ></textarea>
+              <span class="form-hint">Maximum 200 characters.</span>
+            </div>
+
+            <div id="reportSuccessAlert" class="guidance-box" style="display: none; background: #f6ffed; border-color: #b7eb8f;">
+              <div class="guidance-title" style="color: #237804;">Report Submitted</div>
+              <div class="guidance-desc" style="color: #237804;">
+                Thank you. This listing has been reported for review.
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="aqua-button aqua-button-platinum"
+              id="reportCancelBtn"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="aqua-button aqua-button-blue"
+              id="reportSubmitBtn"
+            >
+              Submit Report
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <!-- Google Identity Services (GIS) Client for Automated Meet Creation -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
 

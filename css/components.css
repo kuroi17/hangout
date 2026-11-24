@@ -67,6 +67,39 @@
   gap: 1px;
 }
 
+.meet-action-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.report-room-trigger {
+  background: none;
+  border: none;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  color: #888888;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 4px 6px;
+  border-radius: 3px;
+  transition: color 0.15s ease;
+}
+
+.report-room-trigger:hover {
+  color: #cf1322;
+}
+
+.report-summary-box {
+  background: linear-gradient(180deg, #ffffff 0%, #f6f8fa 100%);
+  border: 1px solid #d4d8de;
+  border-radius: 4px;
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .meet-time-stamp {
   font-family: var(--font-sans);
   font-size: 11px;

@@ -299,15 +299,26 @@
               <span class="meet-time-stamp">Posted ${room.postedMinutesAgo}m ago</span>
               <span class="meet-expiry-stamp">Ends in ${room.expiresInMinutes}m</span>
             </div>
-            <a 
-              href="${safeUrl}" 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              class="aqua-button aqua-button-blue"
-              aria-label="Join meeting: ${safeTitle}"
-            >
-              Join Meeting
-            </a>
+            <div class="meet-action-group">
+              <button 
+                type="button" 
+                class="report-room-trigger" 
+                data-room-id="${room.id}" 
+                data-room-title="${safeTitle}"
+                title="Report listing for review"
+              >
+                Report
+              </button>
+              <a 
+                href="${safeUrl}" 
+                target="_blank" 
+                rel="noopener noreferrer" 
+                class="aqua-button aqua-button-blue"
+                aria-label="Join meeting: ${safeTitle}"
+              >
+                Join Meeting
+              </a>
+            </div>
           </div>
         </article>
       `;
@@ -495,12 +506,97 @@
       });
     }
 
+    // Report Modal Elements
+    const reportModal = document.getElementById("reportModal");
+    const reportCloseDot = document.getElementById("reportCloseDot");
+    const reportCancelBtn = document.getElementById("reportCancelBtn");
+    const reportRoomForm = document.getElementById("reportRoomForm");
+    const reportRoomTitleText = document.getElementById("reportRoomTitleText");
+    const reportReasonSelect = document.getElementById("reportReasonSelect");
+    const reportDetailsInput = document.getElementById("reportDetailsInput");
+    const reportSuccessAlert = document.getElementById("reportSuccessAlert");
+    const reportSubmitBtn = document.getElementById("reportSubmitBtn");
+    let currentReportRoomId = null;
+
+    function closeReportModal() {
+      if (!reportModal) return;
+      reportModal.classList.remove("is-open");
+      currentReportRoomId = null;
+    }
+
+    if (reportCloseDot) reportCloseDot.addEventListener("click", closeReportModal);
+    if (reportCancelBtn) reportCancelBtn.addEventListener("click", closeReportModal);
+
+    // Event delegation for opening Report Modal from any card
+    document.addEventListener("click", (e) => {
+      const trigger = e.target.closest(".report-room-trigger");
+      if (trigger) {
+        e.preventDefault();
+        currentReportRoomId = trigger.getAttribute("data-room-id");
+        const title = trigger.getAttribute("data-room-title") || "Meeting Listing";
+        if (reportRoomTitleText) reportRoomTitleText.textContent = title;
+        if (reportSuccessAlert) reportSuccessAlert.style.display = "none";
+        if (reportRoomForm) reportRoomForm.reset();
+        if (reportModal) reportModal.classList.add("is-open");
+      }
+    });
+
+    // Report Form Submission
+    if (reportRoomForm) {
+      reportRoomForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!currentReportRoomId) return;
+
+        const reason = reportReasonSelect ? reportReasonSelect.value : "";
+        const details = reportDetailsInput ? reportDetailsInput.value.trim() : "";
+
+        if (!reason) {
+          alert("Please select a reason for reporting.");
+          return;
+        }
+
+        if (reportSubmitBtn) {
+          reportSubmitBtn.disabled = true;
+          reportSubmitBtn.textContent = "Submitting...";
+        }
+
+        try {
+          await window.OpenRoomDB.reportRoom({
+            roomId: currentReportRoomId,
+            reason,
+            details,
+          });
+
+          if (reportSuccessAlert) {
+            reportSuccessAlert.style.display = "flex";
+          }
+
+          setTimeout(() => {
+            closeReportModal();
+            if (reportSubmitBtn) {
+              reportSubmitBtn.disabled = false;
+              reportSubmitBtn.textContent = "Submit Report";
+            }
+          }, 1200);
+        } catch (err) {
+          alert("Failed to submit report. Please try again.");
+          if (reportSubmitBtn) {
+            reportSubmitBtn.disabled = false;
+            reportSubmitBtn.textContent = "Submit Report";
+          }
+        }
+      });
+    }
+
     // Backdrop click close
-    [createmeetModal, publishSuccessModal].forEach((modal) => {
+    [createmeetModal, publishSuccessModal, reportModal].forEach((modal) => {
       if (modal) {
         modal.addEventListener("click", (e) => {
           if (e.target === modal) {
             modal.classList.remove("is-open");
+            if (modal === reportModal) {
+              currentReportRoomId = null;
+            }
           }
         });
       }
@@ -511,6 +607,7 @@
       if (e.key === "Escape") {
         closeModal();
         closeSuccessModal();
+        closeReportModal();
       }
     });
 
