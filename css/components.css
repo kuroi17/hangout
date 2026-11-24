@@ -166,7 +166,8 @@
   padding: 16px;
 }
 
-.modal-backdrop.is-open {
+.modal-backdrop.is-open,
+.modal-backdrop:target {
   opacity: 1;
   pointer-events: auto;
 }
@@ -185,7 +186,8 @@
   transition: transform 0.15s ease;
 }
 
-.modal-backdrop.is-open .modal-window {
+.modal-backdrop.is-open .modal-window,
+.modal-backdrop:target .modal-window {
   transform: scale(1) translateY(0);
 }
 
@@ -451,22 +453,52 @@
 
 /* Success Modal Styles */
 .success-summary-box {
-  background: #f8f9fa;
-  border: 1px solid #d0d0d0;
-  border-radius: 3px;
-  padding: 10px 12px;
+  background: #fbfbfb;
+  border: 1px solid #d4d8de;
+  border-radius: 4px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   font-size: 12px;
   color: #333333;
 }
 
 .success-meet-title {
   font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
   color: #111111;
+  letter-spacing: -0.01em;
+}
+
+.success-meet-link-row {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid #e8ecf0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.success-meet-link-label {
+  font-weight: 700;
+  font-size: 11px;
+  color: #237804;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.success-meet-anchor {
+  color: #0055cc;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 12px;
+  text-decoration: underline;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .key-display-group {

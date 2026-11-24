@@ -22,6 +22,33 @@
   margin-bottom: 14px;
 }
 
+/* Top Utility Links */
+.header-utility-bar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+
+.header-blue-link {
+  color: #0055cc;
+  text-decoration: underline;
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+.header-blue-link:hover {
+  color: #003399;
+}
+
+.utility-separator {
+  color: #a0a0a0;
+  font-size: 9px;
+}
+
 /* Apple 2001 Tab Bar */
 .apple-tab-bar {
   display: flex;

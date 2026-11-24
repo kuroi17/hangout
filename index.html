@@ -13,6 +13,38 @@
     <link rel="stylesheet" href="css/aqua-system.css" />
     <link rel="stylesheet" href="css/layout.css" />
     <link rel="stylesheet" href="css/components.css" />
+
+    <!-- Open Graph / Facebook / Messenger Meta Tags -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://hangout-indol-xi.vercel.app/" />
+    <meta property="og:title" content="hangout - Join. Talk. Leave." />
+    <meta
+      property="og:description"
+      content="The zero-account public Google Meet directory. Instant rooms + No signups."
+    />
+    <meta
+      property="og:image"
+      content="https://hangout-indol-xi.vercel.app/assets/og-image.png"
+    />
+    <meta property="og:image:width" content="1024" />
+    <meta property="og:image:height" content="575" />
+    <meta
+      property="og:image:alt"
+      content="hangout - Vintage 2001 Apple Mac OS X Aqua Meet Directory"
+    />
+
+    <!-- Twitter Card Meta Tags -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://hangout-indol-xi.vercel.app/" />
+    <meta name="twitter:title" content="hangout - Join. Talk. Leave." />
+    <meta
+      name="twitter:description"
+      content="The zero-account public Google Meet directory. Instant rooms + No signups."
+    />
+    <meta
+      name="twitter:image"
+      content="https://hangout-indol-xi.vercel.app/assets/og-image.png"
+    />
   </head>
   <body>
     <!-- Top Apple Pinstripe Header Area -->
@@ -21,20 +53,12 @@
         <div class="site-header">
           <!-- Apple 2001 Style Segmented Tabs -->
           <nav class="apple-tab-bar" aria-label="Main Navigation">
-            <a
-              href="hangout.html"
-              class="apple-tab-logo"
-              title="hangout"
+            <a href="hangout.html" class="apple-tab-logo" title="hangout"
               >hangout
             </a>
             <ul class="apple-tab-links">
               <li class="apple-tab-item active">
-                <a
-                  href="index.html"
-                  class="apple-tab-link"
-                  data-nav-category="all"
-                  >Directory</a
-                >
+                <a href="index.html" class="apple-tab-link">Directory</a>
               </li>
 
               <li class="apple-tab-item">
@@ -149,10 +173,15 @@
 
     <!-- Clean, Minimal Footer -->
     <footer class="site-footer">
-      <div class="page-wrapper">
+      <div class="page-wrapper" style="text-align: center;">
         <p class="footer-copyright">
-          Copyright &copy; 2001–2003 hangout Directory. All rights reserved.
+          Copyright &copy; 2001–2003 hangout. All rights reserved.
         </p>
+        <div style="margin-top: 6px; font-size: 11px;">
+          <a href="#privacyPolicyModal" class="header-blue-link header-privacy-trigger">Privacy Policy</a>
+          <span class="utility-separator" style="margin: 0 6px;">&bull;</span>
+          <a href="https://github.com/kuroi17" target="_blank" rel="noopener noreferrer" class="header-blue-link">Contact Us</a>
+        </div>
       </div>
     </footer>
 
@@ -239,7 +268,6 @@
                 rows="2"
                 placeholder="calculus or reading? keep mics muted during study."
               ></textarea>
-             
             </div>
 
             <div class="guidance-box">
@@ -247,12 +275,16 @@
                 <span class="guidance-title">instant google meet room</span>
               </div>
               <div class="guidance-desc">
-                click <strong>publish & launch to create and open your meet room.</strong>
+                click
+                <strong
+                  >publish & launch to create and open your meet room.</strong
+                >
               </div>
               <div class="guidance-tip-row">
                 <span class="guidance-tip-badge">Host Tip</span>
                 <span class="guidance-tip-text">
-                  Open your meeting's <em>Host Controls</em> and turn <em>Quick Access</em> ON so participants can join directly.
+                  Open your meeting's <em>Host Controls</em> and turn
+                  <em>Quick Access</em> ON so participants can join directly.
                 </span>
               </div>
             </div>
@@ -331,7 +363,7 @@
       aria-modal="true"
       aria-labelledby="successModalTitle"
     >
-      <div class="modal-window">
+      <div class="modal-window" style="max-width: 480px">
         <div class="modal-titlebar">
           <div class="window-dots">
             <button
@@ -344,48 +376,47 @@
             <span class="window-dot window-dot-green"></span>
           </div>
           <span class="modal-title" id="successModalTitle"
-            >meet Published Successfully</span
+            >Meet Published Successfully</span
           >
-          <span class="mono-label">Private Key</span>
         </div>
 
         <div class="modal-body">
           <div class="success-summary-box">
-            <span class="success-meet-title" id="successSummaryTitle"
-              >Meet Title</span
-            >
-            <span style="font-size: 11px; color: #555" id="successSummaryMeta"
-              >Category &bull; 60m duration</span
-            >
             <div
               style="
-                margin-top: 6px;
-                padding-top: 6px;
-                border-top: 1px solid #e2e6eb;
                 display: flex;
-                align-items: center;
                 justify-content: space-between;
-                font-size: 11px;
+                align-items: flex-start;
+                gap: 8px;
               "
             >
-              <span style="font-weight: 600; color: #237804;"
-                >Google Meet Room:</span
-              >
+              <div>
+                <span class="success-meet-title" id="successSummaryTitle"
+                  >Meet Title</span
+                >
+              </div>
+              <span class="freshness-stamp freshness-new">JUST PUBLISHED</span>
+            </div>
+            <div class="success-meet-link-row">
+              <span class="success-meet-link-label">Google Meet Link:</span>
               <a
                 id="successMeetDirectLink"
                 href="#"
                 target="_blank"
                 rel="noopener noreferrer"
-                style="color: #0055cc; font-weight: 600; text-decoration: underline;"
-                >Open Meeting Link</a
+                class="success-meet-anchor"
+                >meet.google.com/...</a
               >
             </div>
           </div>
 
-          <div class="form-group">
-            <label for="successManagementUrlInput" class="form-label"
-              >Private Deletion Link</label
-            >
+          <div class="form-group" style="margin-top: 14px">
+            <label for="successManagementUrlInput" class="form-label">
+              Private Deletion Link
+              <span class="form-label-optional"
+                >(Copy this to end listing early)</span
+              >
+            </label>
             <div class="key-display-group">
               <input
                 type="text"
@@ -411,23 +442,29 @@
             </span>
           </div>
 
-          <div class="warning-callout">
-            <div class="warning-callout-title">Save This Link Carefully</div>
+          <div class="warning-callout" style="margin-top: 12px">
+            <div class="warning-callout-title">Account-Free Safety Notice</div>
             <div>
-              This is your private key to delete or manage your meet listing
-              early. hangout requires no accounts, so this link cannot be
-              recovered if lost.
+              hangout requires zero accounts or passwords. This deletion link is
+              your only private key to manage or end your listing early.
             </div>
           </div>
         </div>
 
-        <div class="modal-footer">
+        <div
+          class="modal-footer"
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
           <button
             type="button"
             class="aqua-button aqua-button-platinum"
             id="successDoneBtn"
           >
-            Done &bull; View Directory
+            View Directory
           </button>
           <a
             id="successLaunchMeetBtn"
@@ -435,7 +472,7 @@
             target="_blank"
             rel="noopener noreferrer"
             class="aqua-button aqua-button-blue"
-            style="text-decoration: none;"
+            style="text-decoration: none"
           >
             Launch Google Meet
           </a>
@@ -451,7 +488,7 @@
       aria-modal="true"
       aria-labelledby="reportModalTitle"
     >
-      <div class="modal-window" style="max-width: 440px;">
+      <div class="modal-window" style="max-width: 440px">
         <div class="modal-titlebar">
           <div class="window-dots">
             <button
@@ -469,25 +506,45 @@
         <form id="reportRoomForm" novalidate>
           <div class="modal-body">
             <div class="report-summary-box">
-              <span style="font-size: 10px; font-weight: 700; color: #555555; text-transform: uppercase; letter-spacing: 0.04em;">Report Listing</span>
-              <span id="reportRoomTitleText" style="font-size: 13px; font-weight: 700; color: #111111;">Meeting Title</span>
+              <span
+                style="
+                  font-size: 10px;
+                  font-weight: 700;
+                  color: #555555;
+                  text-transform: uppercase;
+                  letter-spacing: 0.04em;
+                "
+                >Report Listing</span
+              >
+              <span
+                id="reportRoomTitleText"
+                style="font-size: 13px; font-weight: 700; color: #111111"
+                >Meeting Title</span
+              >
             </div>
 
             <div class="form-group">
-              <label for="reportReasonSelect" class="form-label">Reason for Report</label>
+              <label for="reportReasonSelect" class="form-label"
+                >Reason for Report</label
+              >
               <select id="reportReasonSelect" class="form-select" required>
                 <option value="" disabled selected>Select a reason...</option>
-                <option value="Inappropriate Content">Inappropriate Content</option>
+                <option value="Inappropriate Content">
+                  Inappropriate Content
+                </option>
                 <option value="Spam or Advertising">Spam or Advertising</option>
                 <option value="Harassment or Abuse">Harassment or Abuse</option>
-                <option value="Broken or Invalid Link">Broken or Invalid Link</option>
+                <option value="Broken or Invalid Link">
+                  Broken or Invalid Link
+                </option>
                 <option value="Other">Other</option>
               </select>
             </div>
 
             <div class="form-group">
               <label for="reportDetailsInput" class="form-label">
-                Additional Details <span class="form-label-optional">(Optional)</span>
+                Additional Details
+                <span class="form-label-optional">(Optional)</span>
               </label>
               <textarea
                 id="reportDetailsInput"
@@ -499,9 +556,15 @@
               <span class="form-hint">Maximum 200 characters.</span>
             </div>
 
-            <div id="reportSuccessAlert" class="guidance-box" style="display: none; background: #f6ffed; border-color: #b7eb8f;">
-              <div class="guidance-title" style="color: #237804;">Report Submitted</div>
-              <div class="guidance-desc" style="color: #237804;">
+            <div
+              id="reportSuccessAlert"
+              class="guidance-box"
+              style="display: none; background: #f6ffed; border-color: #b7eb8f"
+            >
+              <div class="guidance-title" style="color: #237804">
+                Report Submitted
+              </div>
+              <div class="guidance-desc" style="color: #237804">
                 Thank you. This listing has been reported for review.
               </div>
             </div>
@@ -524,6 +587,73 @@
             </button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- Privacy Policy Modal Dialog (Mac OS X Window Chrome) -->
+    <div
+      class="modal-backdrop"
+      id="privacyPolicyModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="privacyModalTitle"
+    >
+      <div class="modal-window" style="max-width: 520px">
+        <div class="modal-titlebar">
+          <div class="window-dots">
+            <button
+              type="button"
+              class="modal-close-trigger window-dot window-dot-red"
+              id="privacyCloseDot"
+              aria-label="Close dialog"
+            ></button>
+            <span class="window-dot window-dot-yellow"></span>
+            <span class="window-dot window-dot-green"></span>
+          </div>
+          <span class="modal-title" id="privacyModalTitle">Privacy Policy</span>
+        </div>
+
+        <div
+          class="modal-body"
+          style="font-size: 12px; line-height: 1.5; color: #222"
+        >
+          <h3 style="font-size: 13px; font-weight: 700; margin-bottom: 6px">
+            Zero Accounts &amp; Zero Tracking
+          </h3>
+          <p style="margin-bottom: 12px">
+            hangout is built on a strict privacy-first foundation: we do not
+            collect names, passwords, email addresses, phone numbers, or profile
+            trackers.
+          </p>
+
+          <h3 style="font-size: 13px; font-weight: 700; margin-bottom: 6px">
+            Google Meet External Conferencing
+          </h3>
+          <p style="margin-bottom: 12px">
+            Video and audio calls take place entirely within Google Meet's
+            encrypted infrastructure. hangout never intercepts, records, or
+            stores meeting media.
+          </p>
+
+          <h3 style="font-size: 13px; font-weight: 700; margin-bottom: 6px">
+            Ephemeral Listings
+          </h3>
+          <p style="margin-bottom: 6px">
+            Room listings automatically expire and purge after their designated
+            duration (30m, 60m, or 120m). Host management tokens are hashed
+            locally with SHA-256 via browser Web Crypto API.
+          </p>
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="aqua-button aqua-button-platinum"
+            id="privacyDoneBtn"
+          >
+            Close
+          </button>
+        </div>
       </div>
     </div>
 

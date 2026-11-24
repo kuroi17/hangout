@@ -102,7 +102,6 @@
   const navCreatemeetLink = document.getElementById("navCreatemeetLink");
   const heroCreatemeetBtn = document.getElementById("heroCreatemeetBtn");
   const directoryCreateBtn = document.getElementById("directoryCreateBtn");
-  const topNavLinks = document.querySelectorAll(".apple-tab-link[data-nav-category]");
 
   const publishSuccessModal = document.getElementById("publishSuccessModal");
   const successCloseDot = document.getElementById("successCloseDot");
@@ -341,16 +340,6 @@
         btn.classList.remove("active");
       }
     });
-
-    topNavLinks.forEach((link) => {
-      const parent = link.closest(".apple-tab-item");
-      if (!parent) return;
-      if (link.getAttribute("data-nav-category") === category) {
-        parent.classList.add("active");
-      } else {
-        parent.classList.remove("active");
-      }
-    });
   }
 
   function setupCategoryFiltering() {
@@ -364,17 +353,6 @@
         renderRooms();
       });
     }
-
-    topNavLinks.forEach((link) => {
-      link.addEventListener("click", (e) => {
-        const targetCategory = link.getAttribute("data-nav-category");
-        if (targetCategory) {
-          state.selectedCategory = targetCategory;
-          updateActiveCategoryTabs(targetCategory);
-          renderRooms();
-        }
-      });
-    });
   }
 
   // =========================================================================
@@ -603,8 +581,31 @@
       });
     }
 
+    // Privacy Policy Modal Elements
+    const privacyPolicyModal = document.getElementById("privacyPolicyModal");
+    const privacyCloseDot = document.getElementById("privacyCloseDot");
+    const privacyDoneBtn = document.getElementById("privacyDoneBtn");
+
+    function openPrivacyModal() {
+      if (privacyPolicyModal) privacyPolicyModal.classList.add("is-open");
+    }
+
+    function closePrivacyModal() {
+      if (privacyPolicyModal) privacyPolicyModal.classList.remove("is-open");
+    }
+
+    if (privacyCloseDot) privacyCloseDot.addEventListener("click", closePrivacyModal);
+    if (privacyDoneBtn) privacyDoneBtn.addEventListener("click", closePrivacyModal);
+
+    document.querySelectorAll(".header-privacy-trigger").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
+        openPrivacyModal();
+      });
+    });
+
     // Backdrop click close
-    [createmeetModal, publishSuccessModal, reportModal].forEach((modal) => {
+    [createmeetModal, publishSuccessModal, reportModal, privacyPolicyModal].forEach((modal) => {
       if (modal) {
         modal.addEventListener("click", (e) => {
           if (e.target === modal) {
@@ -623,6 +624,7 @@
         closeModal();
         closeSuccessModal();
         closeReportModal();
+        closePrivacyModal();
       }
     });
 

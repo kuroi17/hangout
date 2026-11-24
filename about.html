@@ -13,6 +13,38 @@
     <link rel="stylesheet" href="css/aqua-system.css" />
     <link rel="stylesheet" href="css/layout.css" />
     <link rel="stylesheet" href="css/components.css" />
+
+    <!-- Open Graph / Facebook / Messenger Meta Tags -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://hangout-indol-xi.vercel.app/about" />
+    <meta property="og:title" content="hangout - About & Community Guidelines" />
+    <meta
+      property="og:description"
+      content="Everything you need to know about publishing, joining, and participating safely on hangout."
+    />
+    <meta
+      property="og:image"
+      content="https://hangout-indol-xi.vercel.app/assets/og-image.png"
+    />
+    <meta property="og:image:width" content="1024" />
+    <meta property="og:image:height" content="575" />
+    <meta
+      property="og:image:alt"
+      content="hangout - Vintage 2001 Apple Mac OS X Aqua Meet Directory"
+    />
+
+    <!-- Twitter Card Meta Tags -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://hangout-indol-xi.vercel.app/about" />
+    <meta name="twitter:title" content="hangout - About & Community Guidelines" />
+    <meta
+      name="twitter:description"
+      content="Everything you need to know about publishing, joining, and participating safely on hangout."
+    />
+    <meta
+      name="twitter:image"
+      content="https://hangout-indol-xi.vercel.app/assets/og-image.png"
+    />
   </head>
   <body>
     <!-- Top Apple Pinstripe Header Area -->
@@ -139,21 +171,115 @@
               participants using Google's native moderation tools.
             </li>
           </ul>
-
-          <div style="margin-top: 24px">
-            
-          </div>
         </div>
       </section>
     </main>
 
+    <!-- Privacy Policy Modal Dialog (Mac OS X Window Chrome) -->
+    <div
+      class="modal-backdrop"
+      id="privacyPolicyModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="privacyModalTitle"
+    >
+      <div class="modal-window" style="max-width: 520px;">
+        <div class="modal-titlebar">
+          <div class="window-dots">
+            <button
+              type="button"
+              class="modal-close-trigger window-dot window-dot-red"
+              id="privacyCloseDot"
+              aria-label="Close dialog"
+            ></button>
+            <span class="window-dot window-dot-yellow"></span>
+            <span class="window-dot window-dot-green"></span>
+          </div>
+          <span class="modal-title" id="privacyModalTitle">Privacy Policy</span>
+        </div>
+
+        <div class="modal-body" style="font-size: 12px; line-height: 1.5; color: #222;">
+          <h3 style="font-size: 13px; font-weight: 700; margin-bottom: 6px;">Zero Accounts &amp; Zero Tracking</h3>
+          <p style="margin-bottom: 12px;">
+            hangout is built on a strict privacy-first foundation: we do not collect names, passwords, email addresses, phone numbers, or profile trackers.
+          </p>
+
+          <h3 style="font-size: 13px; font-weight: 700; margin-bottom: 6px;">Google Meet External Conferencing</h3>
+          <p style="margin-bottom: 12px;">
+            Video and audio calls take place entirely within Google Meet's encrypted infrastructure. hangout never intercepts, records, or stores meeting media.
+          </p>
+
+          <h3 style="font-size: 13px; font-weight: 700; margin-bottom: 6px;">Ephemeral Listings</h3>
+          <p style="margin-bottom: 6px;">
+            Room listings automatically expire and purge after their designated duration (30m, 60m, or 120m). Host management tokens are hashed locally with SHA-256 via browser Web Crypto API.
+          </p>
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="aqua-button aqua-button-platinum"
+            id="privacyDoneBtn"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Clean Footer -->
     <footer class="site-footer">
-      <div class="page-wrapper">
+      <div class="page-wrapper" style="text-align: center;">
         <p class="footer-copyright">
-          Copyright &copy; 2001–2003 hangout Directory. All rights reserved.
+          Copyright &copy; 2001–2003 hangout. All rights reserved.
         </p>
+        <div style="margin-top: 6px; font-size: 11px;">
+          <a href="#privacyPolicyModal" class="header-blue-link header-privacy-trigger">Privacy Policy</a>
+          <span class="utility-separator" style="margin: 0 6px;">&bull;</span>
+          <a href="https://github.com/kuroi17" target="_blank" rel="noopener noreferrer" class="header-blue-link">Contact Us</a>
+        </div>
       </div>
     </footer>
+
+    <script>
+      (function () {
+        const modal = document.getElementById("privacyPolicyModal");
+        const triggers = document.querySelectorAll(".header-privacy-trigger");
+        const closeDot = document.getElementById("privacyCloseDot");
+        const doneBtn = document.getElementById("privacyDoneBtn");
+        function openModal() {
+          if (modal) modal.classList.add("is-open");
+        }
+        function closeModal() {
+          if (modal) modal.classList.remove("is-open");
+        }
+        triggers.forEach(function (trigger) {
+          trigger.addEventListener("click", function (e) {
+            e.preventDefault();
+            openModal();
+          });
+        });
+        if (closeDot) {
+          closeDot.addEventListener("click", function (e) {
+            e.preventDefault();
+            closeModal();
+          });
+        }
+        if (doneBtn) {
+          doneBtn.addEventListener("click", function (e) {
+            e.preventDefault();
+            closeModal();
+          });
+        }
+        if (modal) {
+          modal.addEventListener("click", function (e) {
+            if (e.target === modal) closeModal();
+          });
+        }
+        window.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") closeModal();
+        });
+      })();
+    </script>
   </body>
 </html>
