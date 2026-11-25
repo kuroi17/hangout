@@ -258,8 +258,7 @@
   padding: 16px;
 }
 
-.modal-backdrop.is-open,
-.modal-backdrop:target {
+.modal-backdrop.is-open {
   opacity: 1;
   pointer-events: auto;
 }
@@ -278,8 +277,7 @@
   transition: transform 0.15s ease;
 }
 
-.modal-backdrop.is-open .modal-window,
-.modal-backdrop:target .modal-window {
+.modal-backdrop.is-open .modal-window {
   transform: scale(1) translateY(0);
 }
 

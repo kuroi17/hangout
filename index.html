@@ -8,11 +8,16 @@
       content="LO-kAIqnjbxQQhnc4I8vdUYivcyQtpCB_O0X_POD4fg"
     />
     <link rel="icon" type="image/webp" href="/assets/logo.webp?v=2" />
-    <title>hangout</title>
+    <title>hangout — Free Public Video Hangout &amp; Study Rooms (No Account)</title>
     <meta
       name="description"
-      content="A lightweight, authentication-free public directory for discovering, sharing, and joining Google Meet meets."
+      content="Join or start free, zero-account public video rooms for studying together, coding buddies, gaming, and casual hangouts on Talky.io and Google Meet."
     />
+    <meta
+      name="robots"
+      content="index, follow"
+    />
+    <link rel="canonical" href="https://hangout-indol-xi.vercel.app/" />
     <link rel="icon" type="image/png" href="assets/favicon.png" />
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
 
@@ -23,11 +28,12 @@
 
     <!-- Open Graph / Facebook / Messenger Meta Tags -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="hangout" />
     <meta property="og:url" content="https://hangout-indol-xi.vercel.app/" />
-    <meta property="og:title" content="hangout - Join. Talk. Leave." />
+    <meta property="og:title" content="hangout — Join. Talk. Leave." />
     <meta
       property="og:description"
-      content="The zero-account public Google Meet directory. Instant rooms + No signups."
+      content="Free zero-account public video rooms for study sessions, coding buddies, gaming, and casual hangouts. Instant rooms, no signups."
     />
     <meta
       property="og:image"
@@ -37,21 +43,39 @@
     <meta property="og:image:height" content="575" />
     <meta
       property="og:image:alt"
-      content="hangout - Vintage 2001 Apple Mac OS X Aqua Meet Directory"
+      content="hangout — Zero-Account Public Video Room Directory"
     />
 
     <!-- Twitter Card Meta Tags -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://hangout-indol-xi.vercel.app/" />
-    <meta name="twitter:title" content="hangout - Join. Talk. Leave." />
+    <meta name="twitter:title" content="hangout — Join. Talk. Leave." />
     <meta
       name="twitter:description"
-      content="The zero-account public Google Meet directory. Instant rooms + No signups."
+      content="Free zero-account public video rooms for study sessions, coding buddies, gaming, and casual hangouts. Instant rooms, no signups."
     />
     <meta
       name="twitter:image"
       content="https://hangout-indol-xi.vercel.app/assets/og-image.png"
     />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "hangout",
+        "url": "https://hangout-indol-xi.vercel.app/",
+        "applicationCategory": "CommunicationApplication",
+        "operatingSystem": "Web",
+        "description": "Free zero-account public directory of live video rooms for studying together, coding buddies, gaming, and casual conversations via Talky.io and Google Meet.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
   </head>
   <body>
     <!-- Top Apple Pinstripe Header Area -->
@@ -94,49 +118,6 @@
     </header>
 
     <main class="page-wrapper">
-      <!-- Quick Action Area (Unified Blue Split Button) -->
-      <section class="action-hero-strip" aria-label="Quick Actions">
-        <div class="hero-split-wrap" id="heroSplitWrap">
-          <div class="hero-split-group">
-            <button
-              type="button"
-              class="aqua-button aqua-button-large aqua-button-blue hero-split-main"
-              id="heroCreatemeetBtn"
-            >
-              Create a meet
-            </button>
-            <button
-              type="button"
-              class="aqua-button aqua-button-large aqua-button-blue hero-split-toggle"
-              id="heroSplitToggleBtn"
-              aria-haspopup="menu"
-              aria-expanded="false"
-              aria-label="More meet options"
-            >
-              <span class="hero-split-caret" aria-hidden="true">&#9662;</span>
-            </button>
-          </div>
-          <div class="aqua-dropdown-menu" id="heroSplitMenu" role="menu">
-            <button
-              type="button"
-              class="aqua-dropdown-item"
-              id="heroJoinPrivateBtn"
-              role="menuitem"
-            >
-              Join Private meet
-            </button>
-            <button
-              type="button"
-              class="aqua-dropdown-item"
-              id="heroRandomMeetBtn"
-              role="menuitem"
-            >
-              Random meet
-            </button>
-          </div>
-        </div>
-      </section>
-
       <!-- meet Discovery Section -->
       <section
         class="directory-section"
@@ -144,51 +125,96 @@
         aria-label="Directory Listings"
       >
         <div class="directory-header">
-          <!-- Predefined Category Segmented Bar (Strictly No Emojis, No Icons) -->
-          <nav
-            class="category-segmented-bar"
-            id="categoryFilterBar"
-            aria-label="Category Filters"
-          >
-            <button
-              type="button"
-              class="category-tab active"
-              data-category="all"
+          <div class="directory-toolbar-row">
+            <!-- Predefined Category Segmented Bar -->
+            <nav
+              class="category-segmented-bar"
+              id="categoryFilterBar"
+              aria-label="Category Filters"
             >
-              All meets
-            </button>
-            <button
-              type="button"
-              class="category-tab"
-              data-category="Study Together"
-            >
-              Study Together
-            </button>
-            <button
-              type="button"
-              class="category-tab"
-              data-category="Coding Buddies"
-            >
-              Coding Buddies
-            </button>
-            <button
-              type="button"
-              class="category-tab"
-              data-category="Meet New People"
-            >
-              Meet New People
-            </button>
-            <button type="button" class="category-tab" data-category="Gaming">
-              Gaming
-            </button>
-            <button
-              type="button"
-              class="category-tab"
-              data-category="Casual Conversations"
-            >
-              Casual Conversations
-            </button>
-          </nav>
+              <button
+                type="button"
+                class="category-tab active"
+                data-category="all"
+              >
+                All meets
+              </button>
+              <button
+                type="button"
+                class="category-tab"
+                data-category="Study Together"
+              >
+                Study Together
+              </button>
+              <button
+                type="button"
+                class="category-tab"
+                data-category="Coding Buddies"
+              >
+                Coding Buddies
+              </button>
+              <button
+                type="button"
+                class="category-tab"
+                data-category="Meet New People"
+              >
+                Meet New People
+              </button>
+              <button type="button" class="category-tab" data-category="Gaming">
+                Gaming
+              </button>
+              <button
+                type="button"
+                class="category-tab"
+                data-category="Casual Conversations"
+              >
+                Casual Conversations
+              </button>
+            </nav>
+
+            <!-- Unified Primary Blue Split CTA -->
+            <div class="hero-split-wrap" id="heroSplitWrap">
+              <div class="hero-split-group">
+                <button
+                  type="button"
+                  class="aqua-button aqua-button-blue hero-split-main"
+                  id="heroCreatemeetBtn"
+                >
+                  Create a meet
+                </button>
+                <button
+                  type="button"
+                  class="aqua-button aqua-button-blue hero-split-toggle"
+                  id="heroSplitToggleBtn"
+                  aria-haspopup="menu"
+                  aria-expanded="false"
+                  aria-label="More meet options"
+                >
+                  <span class="hero-split-caret" aria-hidden="true"
+                    >&#9662;</span
+                  >
+                </button>
+              </div>
+              <div class="aqua-dropdown-menu" id="heroSplitMenu" role="menu">
+                <button
+                  type="button"
+                  class="aqua-dropdown-item"
+                  id="heroJoinPrivateBtn"
+                  role="menuitem"
+                >
+                  Join Private meet
+                </button>
+                <button
+                  type="button"
+                  class="aqua-dropdown-item"
+                  id="heroRandomMeetBtn"
+                  role="menuitem"
+                >
+                  Random meet
+                </button>
+              </div>
+            </div>
+          </div>
 
           <!-- Search & Sort Bar Row -->
           <div class="search-bar-row">

@@ -1627,6 +1627,7 @@
 
     if (window.location.hash === "#createmeetModal") {
       openModal();
+      clearModalHash();
     }
     if (!document.hidden) {
       setupRealtimeSubscription();
