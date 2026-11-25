@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://hangout-indol-xi.vercel.app/sitemap.xml
+Sitemap: https://hangouttt.me/sitemap.xml

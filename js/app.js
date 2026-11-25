@@ -319,7 +319,7 @@
     // 8. Footer Domain URL
     ctx.fillStyle = "#555555";
     ctx.font = "600 30px 'Lucida Grande', -apple-system, sans-serif";
-    ctx.fillText("hangout-indol-xi.vercel.app", canvas.width / 2, wy + wh + 95);
+    ctx.fillText("hangouttt.me", canvas.width / 2, wy + wh + 95);
 
     const slug = (room.title || "room")
       .toLowerCase()
