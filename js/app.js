@@ -245,7 +245,7 @@
     ctx.font = "700 28px 'Lucida Grande', -apple-system, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("hangout", wx + ww / 2, wy + 39);
+    ctx.fillText("hngt", wx + ww / 2, wy + 39);
     ctx.restore();
 
     // 4. Category Micro-Tab Badge
@@ -326,7 +326,7 @@
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "") || "room";
     const link = document.createElement("a");
-    link.download = `hangout-${slug}.png`;
+    link.download = `hngt-${slug}.png`;
     link.href = canvas.toDataURL("image/png");
     link.click();
   }
@@ -983,7 +983,7 @@
       shareCopyLinkBtn.addEventListener("click", async () => {
         if (!currentShareRoom) return;
         const shareUrl = `${window.location.origin}/?room=${encodeURIComponent(currentShareRoom.id)}`;
-        const inviteText = `Join "${currentShareRoom.title}" on hangout: ${shareUrl}`;
+        const inviteText = `Join "${currentShareRoom.title}" on hngt: ${shareUrl}`;
         try {
           await navigator.clipboard.writeText(inviteText);
         } catch (err) {

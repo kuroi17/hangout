@@ -8,10 +8,10 @@
       content="LO-kAIqnjbxQQhnc4I8vdUYivcyQtpCB_O0X_POD4fg"
     />
     <link rel="icon" type="image/webp" href="/assets/logo.webp?v=2" />
-    <title>hangout — Free Public Video Hangout &amp; Study Rooms (No Account)</title>
+    <title>hngt — Free Public Video Hangout &amp; Study Rooms (No Account)</title>
     <meta
       name="description"
-      content="Join or start free, zero-account public video rooms for studying together, coding buddies, gaming, and casual hangouts on Talky.io and Google Meet."
+      content="hngt is a free, zero-account public directory of live Talky.io and Google Meet video rooms for studying together, coding buddies, gaming, and casual conversations."
     />
     <meta
       name="robots"
@@ -28,12 +28,12 @@
 
     <!-- Open Graph / Facebook / Messenger Meta Tags -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="hangout" />
+    <meta property="og:site_name" content="hngt" />
     <meta property="og:url" content="https://hangouttt.me/" />
-    <meta property="og:title" content="hangout — Join. Talk. Leave." />
+    <meta property="og:title" content="hngt — Join. Talk. Leave." />
     <meta
       property="og:description"
-      content="Free zero-account public video rooms for study sessions, coding buddies, gaming, and casual hangouts. Instant rooms, no signups."
+      content="Free zero-account public video rooms for study sessions, coding buddies, gaming, and casual conversations. Instant rooms, no signups."
     />
     <meta
       property="og:image"
@@ -43,16 +43,16 @@
     <meta property="og:image:height" content="575" />
     <meta
       property="og:image:alt"
-      content="hangout — Zero-Account Public Video Room Directory"
+      content="hngt — Zero-Account Public Video Room Directory"
     />
 
     <!-- Twitter Card Meta Tags -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://hangouttt.me/" />
-    <meta name="twitter:title" content="hangout — Join. Talk. Leave." />
+    <meta name="twitter:title" content="hngt — Join. Talk. Leave." />
     <meta
       name="twitter:description"
-      content="Free zero-account public video rooms for study sessions, coding buddies, gaming, and casual hangouts. Instant rooms, no signups."
+      content="Free zero-account public video rooms for study sessions, coding buddies, gaming, and casual conversations. Instant rooms, no signups."
     />
     <meta
       name="twitter:image"
@@ -64,11 +64,11 @@
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
-        "name": "hangout",
+        "name": "hngt",
         "url": "https://hangouttt.me/",
         "applicationCategory": "CommunicationApplication",
         "operatingSystem": "Web",
-        "description": "Free zero-account public directory of live video rooms for studying together, coding buddies, gaming, and casual conversations via Talky.io and Google Meet.",
+        "description": "hngt is a free zero-account public directory of live video rooms for studying together, coding buddies, gaming, and casual conversations via Talky.io and Google Meet.",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -84,8 +84,8 @@
         <div class="site-header">
           <!-- Apple 2001 Style Segmented Tabs -->
           <nav class="apple-tab-bar" aria-label="Main Navigation">
-            <a href="hangout.html" class="apple-tab-logo" title="hangout"
-              >hangout
+            <a href="hangout.html" class="apple-tab-logo" title="hngt"
+              >hngt
             </a>
             <ul class="apple-tab-links">
               <li class="apple-tab-item active">
@@ -285,7 +285,11 @@
 
         <!-- meet Cards Grid -->
         <div class="meet-grid" id="meetGrid">
-          <!-- Rendered dynamically via app.js -->
+          <p class="directory-loading-fallback">
+            Loading live public rooms on hngt — open directory for Study Together,
+            Coding Buddies, Meet New People, Gaming, and Casual Conversations. No
+            account or sign-in required.
+          </p>
         </div>
       </section>
     </main>
@@ -293,11 +297,20 @@
     <!-- Clean, Minimal Footer -->
     <footer class="site-footer">
       <div class="page-wrapper" style="text-align: center">
+        <p class="footer-about-summary">
+          <strong>hngt</strong> is a free, open public directory of live Talky.io
+          and Google Meet video rooms for studying together, coding buddies,
+          gaming, and casual conversations. Browse and join any room directly
+          without creating an account, or optionally connect Google Calendar to
+          auto-create a temporary Google Meet room link.
+        </p>
         <p class="footer-copyright">
-          Copyright &copy; 2001–2003 hangout. All rights reserved.
+          Copyright &copy; 2001–2003 hngt. All rights reserved.
         </p>
         <div class="footer-utility-links">
           <a href="privacy.html" class="header-blue-link">Privacy Policy</a>
+          <span class="utility-separator">&bull;</span>
+          <a href="about.html" class="header-blue-link">How hngt Works</a>
           <span class="utility-separator">&bull;</span>
           <a
             href="#contactModal"
@@ -403,28 +416,28 @@
               >
               <select id="meetPlatformSelect" class="form-select" required>
                 <option value="talky" selected>
-                  Talky.io — Instant Room (No Login)
+                  Talky.io — Instant Room (No Account)
                 </option>
                 <option value="google_auto">
-                  Google Meet — Auto-Create (Google Login)
+                  Google Meet — Auto-Create (Google Calendar)
                 </option>
                 <option value="manual">Paste Existing Link (Manual)</option>
               </select>
             </div>
 
-            <!-- Option 1: Talky.io (Default, Zero Login) -->
+            <!-- Option 1: Talky.io (Default, Zero Account) -->
             <div id="platformPanelTalky" class="guidance-box">
               <div class="guidance-header-row">
                 <span class="guidance-title">Instant Talky.io Room</span>
-                <span class="guidance-tip-badge">No Login</span>
+                <span class="guidance-tip-badge">Instant</span>
               </div>
               <div class="guidance-desc">
                 Generates and opens a free live video room immediately (up to 6
-                people) with zero sign-in required.
+                people) with zero account required.
               </div>
             </div>
 
-            <!-- Option 2: Automated Google Meet (Google OAuth) -->
+            <!-- Option 2: Automated Google Meet (Google Calendar API) -->
             <div
               id="platformPanelGoogle"
               class="guidance-box"
@@ -432,11 +445,11 @@
             >
               <div class="guidance-header-row">
                 <span class="guidance-title">Automated Google Meet</span>
-                <span class="guidance-tip-badge">Google Login</span>
+                <span class="guidance-tip-badge">Google Calendar</span>
               </div>
               <div class="guidance-desc">
-                Signs in with Google to create and open your Google Meet room
-                automatically.
+                Optionally connects with Google Calendar to create and open your
+                Google Meet room automatically.
               </div>
               <div class="guidance-tip-row">
                 <span class="guidance-tip-badge">Host Tip</span>
@@ -579,7 +592,7 @@
           <div class="warning-callout" style="margin-top: 10px">
             <div class="warning-callout-title">Auto-Expiring Listing</div>
             <div>
-              hangout requires zero accounts or passwords. Your room is now live
+              hngt requires zero accounts or passwords. Your room is now live
               in the directory and will automatically expire when its timer
               ends.
             </div>
@@ -870,7 +883,7 @@
           "
         >
           <p style="margin: 0">
-            hangout is free and account-free. If you enjoy using the directory,
+            hngt is free and account-free. If you enjoy using the directory,
             you can support its upkeep on Buy Me a Coffee.
           </p>
           <div style="margin-top: 6px">
