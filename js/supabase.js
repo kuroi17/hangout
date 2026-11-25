@@ -120,25 +120,59 @@
     },
 
     /**
-     * Subscribe to real-time changes on the rooms table (INSERT, UPDATE, DELETE).
+     * Subscribe to real-time changes on the rooms table (INSERT, UPDATE, DELETE)
+     * and track live online presence on the same shared channel.
      */
-    subscribeToRooms(callback) {
+    subscribeToRooms(callback, onPresenceChange) {
       const db = getClient();
       if (!db) return null;
 
       try {
-        const channel = db
-          .channel("public:rooms:feed")
-          .on(
-            "postgres_changes",
-            { event: "*", schema: "public", table: "rooms" },
-            (payload) => {
-              if (typeof callback === "function") {
-                callback(payload);
-              }
+        let presenceKey = "";
+        try {
+          presenceKey = sessionStorage.getItem("hangout_presence_id") || "";
+          if (!presenceKey) {
+            presenceKey =
+              "u-" +
+              Math.random().toString(36).slice(2, 10) +
+              Date.now().toString(36);
+            sessionStorage.setItem("hangout_presence_id", presenceKey);
+          }
+        } catch (e) {
+          presenceKey = "u-" + Math.random().toString(36).slice(2, 10);
+        }
+
+        const channel = db.channel("public:rooms:feed", {
+          config: { presence: { key: presenceKey } },
+        });
+
+        channel.on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "rooms" },
+          (payload) => {
+            if (typeof callback === "function") {
+              callback(payload);
             }
-          )
-          .subscribe();
+          }
+        );
+
+        if (typeof onPresenceChange === "function") {
+          channel.on("presence", { event: "sync" }, () => {
+            const state = channel.presenceState();
+            const count = Object.keys(state || {}).length;
+            onPresenceChange(Math.max(1, count));
+          });
+        }
+
+        channel.subscribe(async (status) => {
+          if (status === "SUBSCRIBED" && typeof onPresenceChange === "function") {
+            try {
+              await channel.track({ online_at: new Date().toISOString() });
+            } catch (err) {
+              // Ignore transient track failure
+            }
+          }
+        });
 
         return channel;
       } catch (err) {

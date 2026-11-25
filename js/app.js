@@ -13,6 +13,7 @@
     rooms: [],
     selectedCategory: "all",
     searchQuery: "",
+    sortBy: "newest",
     isLoading: true,
   };
 
@@ -143,6 +144,193 @@
       .replace(/'/g, "&#039;");
   }
 
+  const CARD_ICONS = {
+    clock:
+      '<svg class="meta-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
+    timer:
+      '<svg class="meta-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14"></path><path d="M5 2h14"></path><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path></svg>',
+    share:
+      '<svg class="card-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>',
+    flag:
+      '<svg class="card-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>',
+  };
+
+  function getRoomCapacity(room) {
+    const isTalky =
+      typeof room.meetUrl === "string" && room.meetUrl.includes("talky.io");
+    const max = isTalky ? 6 : 100;
+    const count = Math.max(0, Number(room.joinCount) || 0);
+    return { count: Math.min(count, max), max, isFull: count >= max };
+  }
+
+  function downloadStoryCard(room) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1920;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    // 1. Classic 2001 Mac OS X Pinstripe Background
+    ctx.fillStyle = "#f4f4f4";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#e8e8e8";
+    for (let y = 0; y < canvas.height; y += 6) {
+      ctx.fillRect(0, y, canvas.width, 2);
+    }
+
+    // Helper: Rounded Rectangle
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    // 2. Centered Mac OS X Window
+    const wx = 100;
+    const wy = 560;
+    const ww = 880;
+    const wh = 760;
+
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.22)";
+    ctx.shadowBlur = 46;
+    ctx.shadowOffsetY = 20;
+    roundRect(wx, wy, ww, wh, 18);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.restore();
+
+    roundRect(wx, wy, ww, wh, 18);
+    ctx.strokeStyle = "#8f8f8f";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // 3. Titlebar
+    ctx.save();
+    roundRect(wx, wy, ww, wh, 18);
+    ctx.clip();
+    const tbGrad = ctx.createLinearGradient(0, wy, 0, wy + 76);
+    tbGrad.addColorStop(0, "#f2f2f2");
+    tbGrad.addColorStop(1, "#d4d4d4");
+    ctx.fillStyle = tbGrad;
+    ctx.fillRect(wx, wy, ww, 76);
+    ctx.fillStyle = "#a8a8a8";
+    ctx.fillRect(wx, wy + 76, ww, 2);
+
+    // Aqua Traffic Lights
+    const dots = [
+      { x: wx + 42, color: "#ff5f57", stroke: "#d9433b" },
+      { x: wx + 82, color: "#ffbd2e", stroke: "#d99b1a" },
+      { x: wx + 122, color: "#28c940", stroke: "#1ea632" },
+    ];
+    dots.forEach((d) => {
+      ctx.beginPath();
+      ctx.arc(d.x, wy + 38, 12, 0, Math.PI * 2);
+      ctx.fillStyle = d.color;
+      ctx.fill();
+      ctx.strokeStyle = d.stroke;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    });
+
+    ctx.fillStyle = "#2d2d2d";
+    ctx.font = "700 28px 'Lucida Grande', -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("hangout", wx + ww / 2, wy + 39);
+    ctx.restore();
+
+    // 4. Category Micro-Tab Badge
+    const catText = (room.category || "MEET").toUpperCase();
+    ctx.font = "700 24px 'Lucida Grande', -apple-system, sans-serif";
+    const catW = ctx.measureText(catText).width + 52;
+    const catX = wx + (ww - catW) / 2;
+    const catY = wy + 170;
+    roundRect(catX, catY, catW, 52, 8);
+    ctx.fillStyle = "#f2f2f2";
+    ctx.fill();
+    ctx.strokeStyle = "#bdbdbd";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = "#333333";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(catText, wx + ww / 2, catY + 27);
+
+    // 5. Room Title (Auto-fit)
+    const titleText = room.title || "hangout room";
+    let fontSize = 74;
+    ctx.font = `800 ${fontSize}px 'Lucida Grande', -apple-system, sans-serif`;
+    while (ctx.measureText(titleText).width > ww - 110 && fontSize > 42) {
+      fontSize -= 4;
+      ctx.font = `800 ${fontSize}px 'Lucida Grande', -apple-system, sans-serif`;
+    }
+    ctx.fillStyle = "#111111";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(titleText, wx + ww / 2, wy + 335);
+
+    // 6. Status Pill (Live + Capacity)
+    const cap = getRoomCapacity(room);
+    const statusText =
+      cap.count > 0 ? `LIVE NOW  •  ${cap.count}/${cap.max}` : "LIVE NOW";
+    ctx.font = "700 24px 'Lucida Grande', -apple-system, sans-serif";
+    const stW = ctx.measureText(statusText).width + 56;
+    const stX = wx + (ww - stW) / 2;
+    const stY = wy + 420;
+    roundRect(stX, stY, stW, 50, 8);
+    ctx.fillStyle = "#eef9ee";
+    ctx.fill();
+    ctx.strokeStyle = "#95d59c";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = "#1f7a32";
+    ctx.fillText(statusText, wx + ww / 2, stY + 26);
+
+    // 7. Glossy Blue Aqua Button
+    const btnW = 360;
+    const btnH = 84;
+    const btnX = wx + (ww - btnW) / 2;
+    const btnY = wy + 555;
+    const btnGrad = ctx.createLinearGradient(0, btnY, 0, btnY + btnH);
+    btnGrad.addColorStop(0, "#6fb4ff");
+    btnGrad.addColorStop(0.5, "#2b7de9");
+    btnGrad.addColorStop(0.52, "#1c6bd8");
+    btnGrad.addColorStop(1, "#4d98f5");
+    roundRect(btnX, btnY, btnW, btnH, 42);
+    ctx.fillStyle = btnGrad;
+    ctx.fill();
+    ctx.strokeStyle = "#184ea0";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 32px 'Lucida Grande', -apple-system, sans-serif";
+    ctx.fillText("Join Meeting", wx + ww / 2, btnY + btnH / 2 + 1);
+
+    // 8. Footer Domain URL
+    ctx.fillStyle = "#555555";
+    ctx.font = "600 30px 'Lucida Grande', -apple-system, sans-serif";
+    ctx.fillText("hangout-indol-xi.vercel.app", canvas.width / 2, wy + wh + 95);
+
+    const slug = (room.title || "room")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "room";
+    const link = document.createElement("a");
+    link.download = `hangout-${slug}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  }
+
   function renderRooms() {
     if (!meetGrid) return;
 
@@ -167,6 +355,30 @@
         return titleMatch || descMatch || categoryMatch;
       });
     }
+
+    // Sort Filtered Rooms
+    filtered = filtered.slice().sort((a, b) => {
+      switch (state.sortBy) {
+        case "most_joined":
+          return (
+            (b.joinCount || 0) - (a.joinCount || 0) ||
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+        case "ending_soon":
+          return (
+            new Date(a.expiresAt).getTime() - new Date(b.expiresAt).getTime()
+          );
+        case "longest_left":
+          return (
+            new Date(b.expiresAt).getTime() - new Date(a.expiresAt).getTime()
+          );
+        case "newest":
+        default:
+          return (
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+      }
+    });
 
     // Update Room Counter
     if (meetCountBadge) {
@@ -224,9 +436,10 @@
         const safeCat = escapeHTML(room.category);
         const safeUrl = escapeHTML(room.meetUrl);
         const freshnessTag = getFreshnessLabel(room.freshness);
+        const cap = getRoomCapacity(room);
         const joinedBadge =
-          room.joinCount > 0
-            ? `<span class="joined-count-stamp">${room.joinCount} JOINED</span>`
+          cap.count > 0
+            ? `<span class="joined-count-stamp${cap.isFull ? " is-full" : ""}">${cap.count}/${cap.max}</span>`
             : "";
 
         return `
@@ -242,23 +455,33 @@
           <p class="meet-card-desc">${safeDesc}</p>
           <div class="meet-card-footer">
             <div class="meet-meta-group">
-              <span class="meet-time-stamp">Posted ${room.postedMinutesAgo}m ago</span>
-              <span class="meet-expiry-stamp">Ends in ${room.expiresInMinutes}m</span>
+              <span class="meet-time-stamp" title="Posted ${room.postedMinutesAgo}m ago">${CARD_ICONS.clock}<span>${room.postedMinutesAgo}m ago</span></span>
+              <span class="meet-expiry-stamp" title="Ends in ${room.expiresInMinutes}m">${CARD_ICONS.timer}<span>${room.expiresInMinutes}m left</span></span>
             </div>
             <div class="meet-action-group">
-              <button 
-                type="button" 
-                class="report-room-trigger" 
-                data-room-id="${room.id}" 
-                data-room-title="${safeTitle}"
-                title="Report listing for review"
+              <button
+                type="button"
+                class="card-icon-btn share-room-trigger"
+                data-room-id="${room.id}"
+                title="Share"
+                aria-label="Share ${safeTitle}"
               >
-                Report
+                ${CARD_ICONS.share}
               </button>
-              <a 
-                href="${safeUrl}" 
-                target="_blank" 
-                rel="noopener noreferrer" 
+              <button
+                type="button"
+                class="card-icon-btn report-room-trigger"
+                data-room-id="${room.id}"
+                data-room-title="${safeTitle}"
+                title="Report"
+                aria-label="Report ${safeTitle}"
+              >
+                ${CARD_ICONS.flag}
+              </button>
+              <a
+                href="${safeUrl}"
+                target="_blank"
+                rel="noopener noreferrer"
                 class="aqua-button aqua-button-blue join-meeting-link"
                 data-room-id="${room.id}"
                 aria-label="Join meeting: ${safeTitle}"
@@ -331,6 +554,96 @@
         }
       });
     }
+
+    // Sort By Dropdown Controller
+    const sortWrap = document.getElementById("sortDropdownWrap");
+    const sortBtn = document.getElementById("sortDropdownBtn");
+    const sortLabel = document.getElementById("sortDropdownLabel");
+    const sortMenu = document.getElementById("sortDropdownMenu");
+
+    const SORT_LABELS = {
+      newest: "Sort: Newest",
+      most_joined: "Sort: Most Joined",
+      ending_soon: "Sort: Ending Soon",
+      longest_left: "Sort: Most Time Left",
+    };
+
+    function closeSortDropdown() {
+      if (!sortWrap) return;
+      sortWrap.classList.remove("is-open");
+      if (sortBtn) sortBtn.setAttribute("aria-expanded", "false");
+    }
+
+    if (sortBtn && sortWrap) {
+      sortBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = !sortWrap.classList.contains("is-open");
+        sortWrap.classList.toggle("is-open", willOpen);
+        sortBtn.setAttribute("aria-expanded", String(willOpen));
+      });
+    }
+
+    if (sortMenu) {
+      sortMenu.addEventListener("click", (e) => {
+        const item = e.target.closest(".aqua-dropdown-item[data-sort]");
+        if (!item) return;
+        const sortVal = item.getAttribute("data-sort") || "newest";
+        state.sortBy = sortVal;
+        if (sortLabel) {
+          sortLabel.textContent = SORT_LABELS[sortVal] || "Sort: Newest";
+        }
+        sortMenu
+          .querySelectorAll(".aqua-dropdown-item[data-sort]")
+          .forEach((opt) => {
+            const selected = opt.getAttribute("data-sort") === sortVal;
+            opt.classList.toggle("is-selected", selected);
+            opt.setAttribute("aria-selected", String(selected));
+          });
+        closeSortDropdown();
+        renderRooms();
+      });
+    }
+
+    // Hero Split Button Dropdown Controller
+    const heroSplitWrap = document.getElementById("heroSplitWrap");
+    const heroSplitToggleBtn = document.getElementById("heroSplitToggleBtn");
+    const heroSplitMenu = document.getElementById("heroSplitMenu");
+
+    function closeHeroSplit() {
+      if (!heroSplitWrap) return;
+      heroSplitWrap.classList.remove("is-open");
+      if (heroSplitToggleBtn) {
+        heroSplitToggleBtn.setAttribute("aria-expanded", "false");
+      }
+    }
+
+    if (heroSplitToggleBtn && heroSplitWrap) {
+      heroSplitToggleBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = !heroSplitWrap.classList.contains("is-open");
+        closeSortDropdown();
+        heroSplitWrap.classList.toggle("is-open", willOpen);
+        heroSplitToggleBtn.setAttribute("aria-expanded", String(willOpen));
+      });
+    }
+
+    if (heroSplitMenu) {
+      heroSplitMenu.addEventListener("click", () => {
+        closeHeroSplit();
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (sortWrap && !sortWrap.contains(e.target)) closeSortDropdown();
+      if (heroSplitWrap && !heroSplitWrap.contains(e.target)) closeHeroSplit();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeSortDropdown();
+        closeHeroSplit();
+      }
+    });
   }
 
   // =========================================================================
@@ -640,6 +953,113 @@
       });
     }
 
+    // Share Room Modal Elements
+    const shareRoomModal = document.getElementById("shareRoomModal");
+    const shareCloseDot = document.getElementById("shareCloseDot");
+    const shareRoomCategoryText = document.getElementById("shareRoomCategoryText");
+    const shareRoomTitleText = document.getElementById("shareRoomTitleText");
+    const shareCopyLinkBtn = document.getElementById("shareCopyLinkBtn");
+    const shareSaveCardBtn = document.getElementById("shareSaveCardBtn");
+    let currentShareRoom = null;
+
+    function openShareModal(room) {
+      if (!shareRoomModal || !room) return;
+      currentShareRoom = room;
+      if (shareRoomCategoryText) shareRoomCategoryText.textContent = room.category;
+      if (shareRoomTitleText) shareRoomTitleText.textContent = room.title;
+      if (shareCopyLinkBtn) shareCopyLinkBtn.textContent = "Copy Invite Link";
+      shareRoomModal.classList.add("is-open");
+    }
+
+    function closeShareModal() {
+      if (shareRoomModal) shareRoomModal.classList.remove("is-open");
+      currentShareRoom = null;
+      clearModalHash();
+    }
+
+    if (shareCloseDot) shareCloseDot.addEventListener("click", closeShareModal);
+
+    if (shareCopyLinkBtn) {
+      shareCopyLinkBtn.addEventListener("click", async () => {
+        if (!currentShareRoom) return;
+        const shareUrl = `${window.location.origin}/?room=${encodeURIComponent(currentShareRoom.id)}`;
+        const inviteText = `Join "${currentShareRoom.title}" on hangout: ${shareUrl}`;
+        try {
+          await navigator.clipboard.writeText(inviteText);
+        } catch (err) {
+          const ta = document.createElement("textarea");
+          ta.value = inviteText;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        }
+        shareCopyLinkBtn.textContent = "Copied!";
+        setTimeout(() => {
+          if (shareCopyLinkBtn) shareCopyLinkBtn.textContent = "Copy Invite Link";
+        }, 1500);
+      });
+    }
+
+    if (shareSaveCardBtn) {
+      shareSaveCardBtn.addEventListener("click", () => {
+        if (!currentShareRoom) return;
+        downloadStoryCard(currentShareRoom);
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      const shareTrigger = e.target.closest(".share-room-trigger");
+      if (!shareTrigger) return;
+      const roomId = shareTrigger.getAttribute("data-room-id");
+      const room = state.rooms.find((r) => r.id === roomId);
+      if (room) openShareModal(room);
+    });
+
+    // Random Meet Button
+    const heroRandomMeetBtn = document.getElementById("heroRandomMeetBtn");
+    if (heroRandomMeetBtn) {
+      heroRandomMeetBtn.addEventListener("click", () => {
+        const pool = state.rooms.filter((r) => {
+          if (
+            state.selectedCategory !== "all" &&
+            r.category !== state.selectedCategory
+          ) {
+            return false;
+          }
+          return true;
+        });
+        const activePool = pool.length > 0 ? pool : state.rooms;
+        if (activePool.length === 0) {
+          openModal();
+          return;
+        }
+        const openRooms = activePool.filter((r) => !getRoomCapacity(r).isFull);
+        const candidates = openRooms.length > 0 ? openRooms : activePool;
+        const picked =
+          candidates[Math.floor(Math.random() * candidates.length)];
+        if (!picked || !picked.meetUrl) return;
+
+        // Track join count (same session dedup)
+        const joinKey = `hangout_joined_${picked.id}`;
+        if (
+          !picked.id.startsWith("mock-") &&
+          !sessionStorage.getItem(joinKey) &&
+          window.OpenRoomDB &&
+          typeof window.OpenRoomDB.incrementRoomJoin === "function"
+        ) {
+          sessionStorage.setItem(joinKey, "1");
+          picked.joinCount = (picked.joinCount || 0) + 1;
+          renderRooms();
+          window.OpenRoomDB.incrementRoomJoin(picked.id).catch(() => {});
+        }
+
+        window.open(picked.meetUrl, "_blank", "noopener,noreferrer");
+      });
+    }
+
     // Join Private Meet Modal Elements
     const heroJoinPrivateBtn = document.getElementById("heroJoinPrivateBtn");
     const joinPrivateModal = document.getElementById("joinPrivateModal");
@@ -715,6 +1135,7 @@
       createmeetModal,
       publishSuccessModal,
       reportModal,
+      shareRoomModal,
       joinPrivateModal,
     ].forEach((modal) => {
       if (modal) {
@@ -724,6 +1145,9 @@
             clearModalHash();
             if (modal === reportModal) {
               currentReportRoomId = null;
+            }
+            if (modal === shareRoomModal) {
+              currentShareRoom = null;
             }
           }
         });
@@ -736,6 +1160,7 @@
         closeModal();
         closeSuccessModal();
         closeReportModal();
+        closeShareModal();
         closePrivateJoinModal();
       }
     });
@@ -1120,6 +1545,11 @@
         }
         renderRooms();
       }
+    }, (onlineCount) => {
+      const onlineWrap = document.getElementById("onlineCountWrap");
+      const onlineVal = document.getElementById("onlineCountValue");
+      if (onlineVal) onlineVal.textContent = Number(onlineCount).toLocaleString();
+      if (onlineWrap) onlineWrap.style.display = "inline-flex";
     });
   }
 
@@ -1173,11 +1603,26 @@
     }
   }
 
+  function highlightSharedRoomParam() {
+    const params = new URLSearchParams(window.location.search);
+    const sharedRoomId = params.get("room");
+    if (!sharedRoomId) return;
+
+    const card = document.querySelector(
+      `.meet-card[data-meet-id="${CSS.escape(sharedRoomId)}"]`
+    );
+    if (card) {
+      card.classList.add("is-highlighted");
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => card.classList.remove("is-highlighted"), 4000);
+    }
+  }
+
   function init() {
     setupCategoryFiltering();
     setupSearch();
     setupModal();
-    loadActiveRooms();
+    loadActiveRooms().then(highlightSharedRoomParam);
     checkManagementParam();
 
     if (window.location.hash === "#createmeetModal") {

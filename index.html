@@ -77,30 +77,63 @@
           <!-- Sub-Navigation Strip -->
         </div>
       </div>
-      <div class="visitor-counter-badge" aria-label="Total visitors">
+      <div class="visitor-counter-badge" aria-label="Live and total visitors">
+        <span
+          class="online-counter-wrap"
+          id="onlineCountWrap"
+          style="display: none"
+        >
+          <span class="online-status-dot"></span>
+          <span class="visitor-counter-label">Online:</span>
+          <span class="visitor-counter-value" id="onlineCountValue">1</span>
+          <span class="counter-divider">&bull;</span>
+        </span>
         <span class="visitor-counter-label">Visitors:</span>
         <span class="visitor-counter-value" id="visitorCountValue">--</span>
       </div>
     </header>
 
     <main class="page-wrapper">
-      <!-- Two-Button Quick Action Area (Replacing Cluttered Marketing Hero) -->
+      <!-- Quick Action Area (Unified Blue Split Button) -->
       <section class="action-hero-strip" aria-label="Quick Actions">
-        <div class="action-hero-buttons">
-          <button
-            type="button"
-            class="aqua-button aqua-button-large aqua-button-blue"
-            id="heroCreatemeetBtn"
-          >
-            Create a meet
-          </button>
-          <button
-            type="button"
-            class="aqua-button aqua-button-large aqua-button-platinum"
-            id="heroJoinPrivateBtn"
-          >
-            Join Private meet
-          </button>
+        <div class="hero-split-wrap" id="heroSplitWrap">
+          <div class="hero-split-group">
+            <button
+              type="button"
+              class="aqua-button aqua-button-large aqua-button-blue hero-split-main"
+              id="heroCreatemeetBtn"
+            >
+              Create a meet
+            </button>
+            <button
+              type="button"
+              class="aqua-button aqua-button-large aqua-button-blue hero-split-toggle"
+              id="heroSplitToggleBtn"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-label="More meet options"
+            >
+              <span class="hero-split-caret" aria-hidden="true">&#9662;</span>
+            </button>
+          </div>
+          <div class="aqua-dropdown-menu" id="heroSplitMenu" role="menu">
+            <button
+              type="button"
+              class="aqua-dropdown-item"
+              id="heroJoinPrivateBtn"
+              role="menuitem"
+            >
+              Join Private meet
+            </button>
+            <button
+              type="button"
+              class="aqua-dropdown-item"
+              id="heroRandomMeetBtn"
+              role="menuitem"
+            >
+              Random meet
+            </button>
+          </div>
         </div>
       </section>
 
@@ -157,7 +190,7 @@
             </button>
           </nav>
 
-          <!-- Search Bar Row -->
+          <!-- Search & Sort Bar Row -->
           <div class="search-bar-row">
             <input
               type="search"
@@ -166,13 +199,61 @@
               placeholder="Search meets by title, topic, or keyword..."
               aria-label="Search meets"
             />
-            <button
-              type="button"
-              class="aqua-button aqua-button-platinum"
-              id="searchActionBtn"
-            >
-              Search
-            </button>
+            <div class="sort-dropdown-wrap" id="sortDropdownWrap">
+              <button
+                type="button"
+                class="aqua-button aqua-button-platinum sort-dropdown-trigger"
+                id="sortDropdownBtn"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+              >
+                <span id="sortDropdownLabel">Sort: Newest</span>
+                <span class="sort-dropdown-caret" aria-hidden="true">&#9662;</span>
+              </button>
+              <div
+                class="aqua-dropdown-menu"
+                id="sortDropdownMenu"
+                role="listbox"
+                aria-label="Sort meets"
+              >
+                <button
+                  type="button"
+                  class="aqua-dropdown-item is-selected"
+                  data-sort="newest"
+                  role="option"
+                  aria-selected="true"
+                >
+                  Newest
+                </button>
+                <button
+                  type="button"
+                  class="aqua-dropdown-item"
+                  data-sort="most_joined"
+                  role="option"
+                  aria-selected="false"
+                >
+                  Most Joined
+                </button>
+                <button
+                  type="button"
+                  class="aqua-dropdown-item"
+                  data-sort="ending_soon"
+                  role="option"
+                  aria-selected="false"
+                >
+                  Ending Soon
+                </button>
+                <button
+                  type="button"
+                  class="aqua-dropdown-item"
+                  data-sort="longest_left"
+                  role="option"
+                  aria-selected="false"
+                >
+                  Most Time Left
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -786,6 +867,72 @@
             id="coffeeDoneBtn"
           >
             Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Share Room Modal Dialog -->
+    <div
+      class="modal-backdrop"
+      id="shareRoomModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shareModalTitle"
+    >
+      <div class="modal-window" style="max-width: 380px">
+        <div class="modal-titlebar">
+          <div class="window-dots">
+            <button
+              type="button"
+              class="modal-close-trigger window-dot window-dot-red"
+              id="shareCloseDot"
+              aria-label="Close dialog"
+            ></button>
+            <span class="window-dot window-dot-yellow"></span>
+            <span class="window-dot window-dot-green"></span>
+          </div>
+          <span class="modal-title" id="shareModalTitle">Share Meet</span>
+        </div>
+
+        <div class="modal-body">
+          <div class="report-summary-box">
+            <span
+              id="shareRoomCategoryText"
+              style="
+                font-size: 10px;
+                font-weight: 700;
+                color: #555555;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+              "
+              >Category</span
+            >
+            <span
+              id="shareRoomTitleText"
+              style="font-size: 14px; font-weight: 700; color: #111111"
+              >Meeting Title</span
+            >
+          </div>
+        </div>
+
+        <div
+          class="modal-footer"
+          style="display: flex; justify-content: space-between; gap: 8px"
+        >
+          <button
+            type="button"
+            class="aqua-button aqua-button-platinum"
+            id="shareCopyLinkBtn"
+          >
+            Copy Invite Link
+          </button>
+          <button
+            type="button"
+            class="aqua-button aqua-button-blue"
+            id="shareSaveCardBtn"
+          >
+            Save Story Card
           </button>
         </div>
       </div>
