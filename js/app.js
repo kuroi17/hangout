@@ -1618,8 +1618,22 @@
     }
   }
 
+  function applyInitialCategoryParam() {
+    const params = new URLSearchParams(window.location.search);
+    const cat = params.get("cat");
+    if (!cat) return;
+    const validTab = document.querySelector(
+      `.category-tab[data-category="${CSS.escape(cat)}"]`
+    );
+    if (validTab) {
+      state.selectedCategory = cat;
+      updateActiveCategoryTabs(cat);
+    }
+  }
+
   function init() {
     setupCategoryFiltering();
+    applyInitialCategoryParam();
     setupSearch();
     setupModal();
     loadActiveRooms().then(highlightSharedRoomParam);

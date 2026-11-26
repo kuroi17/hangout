@@ -1,21 +1,22 @@
-# hangout
+# hngt (hangouttt.me)
 
-A lightweight, zero-account public Google Meet directory.
+A lightweight, zero-account public video hangout directory inspired by early 2001 Apple Mac OS X Aqua.
 
-![hangout Banner](assets/banner.png)
-
-## About
-
-hangout makes it simple to discover, publish, and drop into spontaneous public Google Meet rooms for studying, coding, gaming, or casual conversation.
-
-- **Zero Accounts:** No signups, passwords, or profiles required to browse or join.
-- **Instant Drop-In:** Start a public meeting or join an active room in one click.
-- **Auto-Expiring Listings:** Rooms automatically expire after 30, 60, or 120 minutes to keep the directory active and free of dead links.
-- **Private Host Control:** Every published listing generates a private management link so hosts can close their room early at any time.
+![hngt Banner](assets/banner.png)
 
 ## Live Site
 
-[https://hangout-indol-xi.vercel.app](https://hangout-indol-xi.vercel.app)
+- **Main Directory:** [https://hangouttt.me/](https://hangouttt.me/)
+- **Free Online Study Rooms:** [https://hangouttt.me/study-rooms](https://hangouttt.me/study-rooms)
+- **Live Coding Buddies Rooms:** [https://hangouttt.me/coding-rooms](https://hangouttt.me/coding-rooms)
+- **Group Video Chat Rooms:** [https://hangouttt.me/random-rooms](https://hangouttt.me/random-rooms)
+
+## Features
+
+- **Zero Accounts:** Browse and join live public video rooms with no signup, passwords, or tracking.
+- **3 Ways to Host:** Instant zero-login Talky.io rooms, optional automated Google Meet creation, or paste any existing Talky.io / Google Meet link.
+- **Auto-Expiring Listings:** Rooms automatically expire after 30, 60, or 120 minutes, with live online presence and evergreen rooms so the directory never goes empty.
+- **Built-in Discovery:** Filter by category, live search, sort (Newest, Most Joined, Ending Soon, Most Time Left), one-click Random Meet, and shareable 2001 Mac Story Cards.
 
 ## Author
 
