@@ -32,7 +32,7 @@
       content="https://hangouttt.me/assets/og-image.png"
     />
   </head>
-  <body>
+  <body class="page-normal-case">
     <!-- Top Apple Pinstripe Header Area -->
     <header class="pinstripe-header">
       <div class="page-wrapper">
@@ -86,12 +86,13 @@
           </p>
           <p>
             <strong>hngt</strong> is a free, publicly accessible directory of
-            live video rooms (hosted on Talky.io and Google Meet) for studying
-            together, coding buddies, gaming, meeting new people, and casual
-            conversations. No user account or login is required to browse or
-            join rooms on hngt. This Privacy Policy explains what limited
-            information hngt collects, how it is used, how optional Google API
-            permissions are handled, and your choices regarding your data.
+            live video rooms (embedded MiroTalk rooms and optional Google Meet
+            rooms) for studying together, coding buddies, gaming, meeting new
+            people, and casual conversations. No user account or login is
+            required to browse or join rooms on hngt. This Privacy Policy
+            explains what limited information hngt collects, how it is used, how
+            optional Google API permissions are handled, and your choices
+            regarding your data.
           </p>
 
           <h3>1. Information We Collect</h3>
@@ -105,7 +106,8 @@
               <strong>Public Room Listings:</strong> When a host publishes a
               room to the directory, we store the room title (up to 20
               characters), selected category, optional short description (up to
-              30 characters), meeting URL (Talky.io or Google Meet), creation
+              30 characters), meeting URL (hngt live room or Google Meet),
+              optional hashed room passcode for private rooms, creation
               timestamp, expiration timestamp, and anonymous join click count.
             </li>
             <li>
@@ -142,7 +144,7 @@
 
           <h3>3. Google API Services &amp; Limited Use Policy</h3>
           <p>
-            Browsing rooms, joining rooms, and creating instant Talky.io rooms
+            Browsing rooms, joining rooms, and creating instant hngt live rooms
             require <strong>no Google sign-in</strong>. If a host voluntarily
             selects the optional
             <strong>Google Meet — Auto-Create</strong> option inside the Create
@@ -197,11 +199,11 @@
 
           <h3>4. External Video Conferencing Platforms</h3>
           <p>
-            All audio, video, and in-call chat take place directly on external
-            third-party conferencing platforms (Talky.io or Google Meet). hngt
-            acts strictly as a live public link directory and never intercepts,
+            All audio, video, and in-call chat take place directly on
+            third-party WebRTC / conferencing platforms (MiroTalk P2P or Google
+            Meet). hngt acts strictly as a live directory and never intercepts,
             transmits, records, or stores any call audio, video, or messages.
-            Your use of Talky.io or Google Meet is governed by those respective
+            Your use of MiroTalk or Google Meet is governed by those respective
             providers' privacy policies and terms of service.
           </p>
 
@@ -209,9 +211,9 @@
           <ul>
             <li>
               <strong>Automatic Room Expiration:</strong> All published room
-              listings automatically expire after their chosen duration (30
-              minutes, 1 hour, or 2 hours) and are permanently purged from our
-              Supabase PostgreSQL database via automated scheduled cleanup jobs.
+              listings automatically expire after their chosen duration (15, 30,
+              or 45 minutes) and are permanently purged from our Supabase
+              PostgreSQL database via automated scheduled cleanup jobs.
             </li>
             <li>
               <strong>Revoking Google OAuth Permission:</strong> If you used the

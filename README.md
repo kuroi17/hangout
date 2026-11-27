@@ -14,8 +14,8 @@ A lightweight, zero-account public video hangout directory inspired by early 200
 ## Features
 
 - **Zero Accounts:** Browse and join live public video rooms with no signup, passwords, or tracking.
-- **3 Ways to Host:** Instant zero-login Talky.io rooms, optional automated Google Meet creation, or paste any existing Talky.io / Google Meet link.
-- **Auto-Expiring Listings:** Rooms automatically expire after 30, 60, or 120 minutes, with live online presence and evergreen rooms so the directory never goes empty.
+- **3 Ways to Host:** Instant zero-login embedded hngt live rooms (MiroTalk P2P) with real-time headcount, optional automated Google Meet creation, or paste any existing hngt / MiroTalk / Google Meet link.
+- **Private Rooms & Auto-Expiring Listings:** Optional passcode protection for private rooms, 15/30/45 minute durations, real-time online presence, and evergreen rooms so the directory never goes empty.
 - **Built-in Discovery:** Filter by category, live search, sort (Newest, Most Joined, Ending Soon, Most Time Left), one-click Random Meet, and shareable 2001 Mac Story Cards.
 
 ## Author

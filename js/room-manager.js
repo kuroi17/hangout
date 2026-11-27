@@ -408,7 +408,7 @@
       if (formData.meetUrl && formData.meetUrl.trim().length > 0) {
         return this.publishRoomManual(formData);
       }
-      return this.publishRoomWithTalky(formData);
+      return this.publishRoomEmbedded(formData);
     },
 
     async publishRoom(formData) {

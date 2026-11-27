@@ -109,6 +109,40 @@ body {
   overflow-x: hidden;
 }
 
+/* All-lowercase UI aesthetic (excludes privacy.html and inputs/passcodes/URLs) */
+body:not(.page-normal-case),
+body:not(.page-normal-case) button,
+body:not(.page-normal-case) a,
+body:not(.page-normal-case) label,
+body:not(.page-normal-case) h1,
+body:not(.page-normal-case) h2,
+body:not(.page-normal-case) h3,
+body:not(.page-normal-case) h4,
+body:not(.page-normal-case) p,
+body:not(.page-normal-case) li,
+body:not(.page-normal-case) span,
+body:not(.page-normal-case) .micro-tab-badge,
+body:not(.page-normal-case) .freshness-stamp,
+body:not(.page-normal-case) .joined-count-stamp,
+body:not(.page-normal-case) .form-label,
+body:not(.page-normal-case) .metal-badge,
+body:not(.page-normal-case) .room-cat-pill,
+body:not(.page-normal-case) .guidance-title,
+body:not(.page-normal-case) .guidance-tip-badge {
+  text-transform: lowercase !important;
+}
+
+body:not(.page-normal-case) input,
+body:not(.page-normal-case) textarea,
+body:not(.page-normal-case) select,
+body:not(.page-normal-case) option,
+body:not(.page-normal-case) code,
+body:not(.page-normal-case) .preserve-case,
+body:not(.page-normal-case) .success-meet-anchor,
+body:not(.page-normal-case) #successPasscodeValue {
+  text-transform: none !important;
+}
+
 /* Apple 2001 Header Pinstripe Background */
 .pinstripe-header {
   background-image: repeating-linear-gradient(

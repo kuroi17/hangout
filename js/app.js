@@ -1365,7 +1365,7 @@
         if (!targetUrl) {
           if (privateJoinError) {
             privateJoinError.textContent =
-              "Enter a valid hngt room link/code, MiroTalk link, Google Meet code (abc-defg-hij), or Talky.io link.";
+              "Enter a valid hngt room link/code, MiroTalk link, or Google Meet code (abc-defg-hij).";
             privateJoinError.style.display = "block";
           }
           return;
@@ -1433,7 +1433,7 @@
         const title = titleInput.value.trim();
         const category = categorySelect.value;
         const description = descInput.value.trim();
-        const durationMinutes = parseInt(durationSelect.value, 10) || 60;
+        const durationMinutes = parseInt(durationSelect.value, 10) || 30;
         const honeypot = honeypotInput ? honeypotInput.value : "";
         const isPrivate = Boolean(privateToggleEl && privateToggleEl.checked);
         const passcode = isPrivate
@@ -1934,24 +1934,10 @@
     const acceptBtn = document.getElementById("welcomeRulesAcceptBtn");
     if (!modal || !acceptBtn) return;
 
-    const STORAGE_KEY = "hngt_rules_accepted";
-    let accepted = false;
-    try {
-      accepted = window.localStorage.getItem(STORAGE_KEY) === "1";
-    } catch (err) {
-      accepted = true;
-    }
-
-    if (!accepted) {
-      modal.classList.add("is-open");
-    }
+    // Show on every visit, new tab, and refresh so users are always informed
+    modal.classList.add("is-open");
 
     acceptBtn.addEventListener("click", () => {
-      try {
-        window.localStorage.setItem(STORAGE_KEY, "1");
-      } catch (err) {
-        // Ignore storage write errors
-      }
       modal.classList.remove("is-open");
     });
   }

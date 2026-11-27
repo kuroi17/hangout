@@ -140,7 +140,7 @@
               if (response.error === "access_denied") {
                 return reject(
                   new Error(
-                    "Google authorization was declined or unavailable. Switch Room Platform to Talky.io (No Login) or Paste Existing Link (Manual)."
+                    "Google authorization was declined or unavailable. Switch Room Platform to hngt Room (No Account) or Paste Existing Link (Manual)."
                   )
                 );
               }

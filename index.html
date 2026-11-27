@@ -11,7 +11,7 @@
     <title>hngt — Free Public Video Hangout &amp; Study Rooms (No Account)</title>
     <meta
       name="description"
-      content="hngt is a free, zero-account public directory of live Talky.io and Google Meet video rooms for studying together, coding buddies, gaming, and casual conversations."
+      content="hngt is a free, zero-account public directory of live embedded video rooms and Google Meet rooms for studying together, coding buddies, gaming, and casual conversations."
     />
     <meta
       name="robots"
@@ -68,7 +68,7 @@
         "url": "https://hangouttt.me/",
         "applicationCategory": "CommunicationApplication",
         "operatingSystem": "Web",
-        "description": "hngt is a free zero-account public directory of live video rooms for studying together, coding buddies, gaming, and casual conversations via Talky.io and Google Meet.",
+        "description": "hngt is a free zero-account public directory of live embedded video rooms and Google Meet rooms for studying together, coding buddies, gaming, and casual conversations.",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -298,11 +298,11 @@
     <footer class="site-footer">
       <div class="page-wrapper" style="text-align: center">
         <p class="footer-about-summary">
-          <strong>hngt</strong> is a free, open public directory of live Talky.io
-          and Google Meet video rooms for studying together, coding buddies,
-          gaming, and casual conversations. Browse and join any room directly
-          without creating an account, or optionally connect Google Calendar to
-          auto-create a temporary Google Meet room link.
+          <strong>hngt</strong> is a free, open public directory of live
+          embedded video rooms and Google Meet rooms for studying together,
+          coding buddies, gaming, and casual conversations. Browse and join any
+          room directly without creating an account, or optionally connect
+          Google Calendar to auto-create a temporary Google Meet room link.
         </p>
         <p class="footer-copyright">
           Copyright &copy; 2001–2003 hngt. All rights reserved.
@@ -483,8 +483,7 @@
                 placeholder="https://p2p.mirotalk.com/join/... or https://meet.google.com/..."
               />
               <span class="form-hint"
-                >Paste an active hngt, MiroTalk, Google Meet, or Talky.io room
-                URL.</span
+                >Paste an active hngt, MiroTalk, or Google Meet room URL.</span
               >
             </div>
 
@@ -534,11 +533,11 @@
                 >Expiration Duration</label
               >
               <select id="meetDurationSelect" class="form-select" required>
-                <option value="30">
-                  30 Minutes (Recommended for casual drop-in)
+                <option value="15">15 minutes (quick drop-in)</option>
+                <option value="30" selected>
+                  30 minutes (recommended)
                 </option>
-                <option value="60" selected>1 Hour</option>
-                <option value="120">2 Hours</option>
+                <option value="45">45 minutes</option>
               </select>
               <span class="form-hint"
                 >Meets automatically expire from the directory after this period
@@ -1085,8 +1084,8 @@
                 required
               />
               <span class="form-hint"
-                >Paste a hngt room link, MiroTalk link, Google Meet code, or
-                Talky.io link.</span
+                >Paste a hngt room link, MiroTalk link, or Google Meet
+                code.</span
               >
             </div>
           </div>

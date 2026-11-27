@@ -101,19 +101,19 @@
         errors.push("Description must not exceed 30 characters.");
       }
 
-      // Room URL validation (hngt, MiroTalk, Google Meet, or Talky.io)
+      // Room URL validation (hngt, MiroTalk, or Google Meet)
       const trimmedUrl = normalizeRoomUrl(meetUrl);
       if (!isAutoMeet) {
         if (!trimmedUrl) {
           errors.push("Meeting URL is required when pasting a link manually.");
         } else if (!isValidRoomUrl(trimmedUrl)) {
           errors.push(
-            "Invalid meeting URL. Must be a valid hngt, MiroTalk, Google Meet, or Talky.io link."
+            "Invalid meeting URL. Must be a valid hngt, MiroTalk, or Google Meet link."
           );
         }
       } else if (trimmedUrl && !isValidRoomUrl(trimmedUrl)) {
         errors.push(
-          "Invalid meeting URL. Must be a valid hngt, MiroTalk, Google Meet, or Talky.io link."
+          "Invalid meeting URL. Must be a valid hngt, MiroTalk, or Google Meet link."
         );
       }
 
@@ -127,8 +127,8 @@
 
       // Duration validation
       const parsedDuration = parseInt(durationMinutes, 10);
-      if (![30, 60, 120].includes(parsedDuration)) {
-        errors.push("Duration must be 30, 60, or 120 minutes.");
+      if (![15, 30, 45].includes(parsedDuration)) {
+        errors.push("Duration must be 15, 30, or 45 minutes.");
       }
 
       return {
