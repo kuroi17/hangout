@@ -352,7 +352,7 @@
             <span class="window-dot window-dot-green"></span>
           </div>
           <span class="modal-title" id="createmeetTitle"
-            >Create Public Meet</span
+            >Create a Meet</span
           >
         </div>
 
@@ -455,7 +455,8 @@
               </div>
               <div class="guidance-desc">
                 Optionally connects with Google Calendar to create and open your
-                Google Meet room automatically.
+                Google Meet room automatically. Note: Google Meet displays your
+                Google name and profile photo.
               </div>
               <div class="guidance-tip-row">
                 <span class="guidance-tip-badge">Host Tip</span>
@@ -479,10 +480,52 @@
                 type="url"
                 id="meetMeetUrlInput"
                 class="form-input"
-                placeholder="https://meet.google.com/abc-defg-hij or https://talky.io/..."
+                placeholder="https://p2p.mirotalk.com/join/... or https://meet.google.com/..."
               />
               <span class="form-hint"
-                >Paste an active Google Meet or Talky.io room URL.</span
+                >Paste an active hngt, MiroTalk, Google Meet, or Talky.io room
+                URL.</span
+              >
+            </div>
+
+            <!-- Optional Private Room Toggle (applies to selected platform) -->
+            <div class="private-toggle-row">
+              <div class="private-toggle-copy">
+                <label for="meetPrivateToggle" class="private-toggle-label"
+                  >Private</label
+                >
+                <span class="private-toggle-hint"
+                  >Require a passcode to enter this room</span
+                >
+              </div>
+              <label class="aqua-switch" aria-label="Make room private">
+                <input type="checkbox" id="meetPrivateToggle" />
+                <span class="aqua-switch-track">
+                  <span class="aqua-switch-thumb"></span>
+                </span>
+              </label>
+            </div>
+
+            <div
+              id="meetPasscodeGroup"
+              class="form-group"
+              style="display: none; margin-top: 6px"
+            >
+              <label for="meetPasscodeInput" class="form-label"
+                >Room Passcode</label
+              >
+              <input
+                type="text"
+                id="meetPasscodeInput"
+                class="form-input"
+                minlength="4"
+                maxlength="12"
+                autocomplete="off"
+                placeholder="4-12 characters (e.g. study24)"
+              />
+              <span class="form-hint"
+                >Share this passcode with guests. Stored hashed, never shown
+                publicly.</span
               >
             </div>
 
@@ -582,8 +625,23 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 class="success-meet-anchor"
-                >talky.io/...</a
+                >hangouttt.me/room...</a
               >
+            </div>
+            <div
+              class="success-meet-link-row"
+              id="successPasscodeRow"
+              style="display: none"
+            >
+              <span class="success-meet-link-label">Passcode:</span>
+              <strong
+                id="successPasscodeValue"
+                style="
+                  font-family: var(--font-mono, monospace);
+                  font-size: 12px;
+                  color: #111111;
+                "
+              ></strong>
             </div>
             <div
               id="popupBlockedNotice"
@@ -1017,18 +1075,18 @@
             ></div>
             <div class="form-group">
               <label for="privateMeetCodeInput" class="form-label"
-                >Meet Code or Room Link</label
+                >Room Link or Code</label
               >
               <input
                 type="text"
                 id="privateMeetCodeInput"
                 class="form-input"
-                placeholder="abc-defg-hij, meet.google.com/..., or talky.io/..."
+                placeholder="hangouttt.me/room?r=..., p2p.mirotalk.com/join/..., or abc-defg-hij"
                 required
               />
               <span class="form-hint"
-                >Enter a Google Meet code, Google Meet URL, or Talky.io room
-                link.</span
+                >Paste a hngt room link, MiroTalk link, Google Meet code, or
+                Talky.io link.</span
               >
             </div>
           </div>
@@ -1046,6 +1104,170 @@
             </button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- Unlock Private Room Passcode Modal -->
+    <div
+      class="modal-backdrop"
+      id="unlockRoomModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="unlockRoomModalTitle"
+    >
+      <div class="modal-window" style="max-width: 360px">
+        <div class="modal-titlebar">
+          <div class="window-dots">
+            <button
+              type="button"
+              class="modal-close-trigger window-dot window-dot-red"
+              id="unlockRoomCloseDot"
+              aria-label="Close dialog"
+            ></button>
+            <span class="window-dot window-dot-yellow"></span>
+            <span class="window-dot window-dot-green"></span>
+          </div>
+          <span class="modal-title" id="unlockRoomModalTitle"
+            >Private Room</span
+          >
+        </div>
+
+        <form id="unlockRoomForm" novalidate>
+          <div class="modal-body">
+            <div class="report-summary-box">
+              <span
+                style="
+                  font-size: 10px;
+                  font-weight: 700;
+                  color: #555555;
+                  text-transform: uppercase;
+                  letter-spacing: 0.04em;
+                "
+                >Passcode Required</span
+              >
+              <span
+                id="unlockRoomTitleText"
+                style="font-size: 13px; font-weight: 700; color: #111111"
+                >Private Room</span
+              >
+            </div>
+
+            <div
+              id="unlockPasscodeError"
+              class="form-error-alert"
+              style="display: none"
+            ></div>
+
+            <div class="form-group">
+              <label for="unlockPasscodeInput" class="form-label"
+                >Passcode</label
+              >
+              <input
+                type="password"
+                id="unlockPasscodeInput"
+                class="form-input"
+                maxlength="12"
+                autocomplete="off"
+                placeholder="Enter room passcode"
+                required
+              />
+            </div>
+
+            <div
+              id="unlockFallbackWrap"
+              style="display: none; text-align: center; margin-top: 6px"
+            >
+              <a
+                id="unlockFallbackLink"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="aqua-button aqua-button-blue"
+                style="text-decoration: none"
+              >
+                Enter Room
+              </a>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="aqua-button aqua-button-platinum"
+              id="unlockRoomCancelBtn"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="aqua-button aqua-button-blue"
+              id="unlockRoomSubmitBtn"
+            >
+              Unlock &amp; Join
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- First-Time Welcome & Safety Rules Modal -->
+    <div
+      class="modal-backdrop"
+      id="welcomeRulesModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="welcomeRulesTitle"
+    >
+      <div class="modal-window" style="max-width: 390px">
+        <div class="modal-titlebar">
+          <div class="window-dots">
+            <span class="window-dot window-dot-red"></span>
+            <span class="window-dot window-dot-yellow"></span>
+            <span class="window-dot window-dot-green"></span>
+          </div>
+          <span class="modal-title" id="welcomeRulesTitle"
+            >Welcome to hngt</span
+          >
+        </div>
+
+        <div class="modal-body">
+          <ul class="rules-list">
+            <li>
+              <strong>Open drop-in rooms:</strong> No accounts required. Anyone
+              can join public rooms.
+            </li>
+            <li>
+              <strong>Be respectful:</strong> Zero tolerance for trolls —
+              reported rooms are hidden automatically.
+            </li>
+            <li>
+              <strong>Privacy note:</strong> External Google Meet rooms show
+              your Google name and profile photo.
+            </li>
+          </ul>
+        </div>
+
+        <div
+          class="modal-footer"
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <a
+            href="/privacy"
+            style="font-size: 11px; color: #555555; text-decoration: underline"
+            >Privacy Policy</a
+          >
+          <button
+            type="button"
+            class="aqua-button aqua-button-blue"
+            id="welcomeRulesAcceptBtn"
+          >
+            I Agree — Continue
+          </button>
+        </div>
       </div>
     </div>
 

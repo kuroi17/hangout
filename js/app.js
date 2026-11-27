@@ -95,7 +95,8 @@
                 title: r.title,
                 category: r.category,
                 description: r.description || "No description provided.",
-                meetUrl: r.meet_url,
+                meetUrl: r.is_locked ? null : r.meet_url,
+                isLocked: Boolean(r.is_locked),
                 createdAt: r.created_at,
                 expiresAt: r.expires_at,
                 joinCount: Number(r.join_count) || 0,
@@ -154,20 +155,38 @@
       '<svg class="card-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>',
     flag:
       '<svg class="card-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>',
+    lock:
+      '<svg class="private-lock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>',
   };
 
   function getEmbeddedRoomSlug(url) {
     if (typeof url !== "string") return null;
-    const match = url.match(/\/room\?r=([a-z0-9][a-z0-9_-]{2,50})/i);
-    return match ? match[1].toLowerCase() : null;
+    const hngtMatch = url.match(/\/room\?r=([a-z0-9][a-z0-9_-]{2,50})/i);
+    if (hngtMatch) return hngtMatch[1].toLowerCase();
+    const miroMatch = url.match(
+      /^https:\/\/p2p\.mirotalk\.com\/join\/([a-z0-9][a-z0-9_-]{1,60})/i,
+    );
+    if (miroMatch) return miroMatch[1].toLowerCase();
+    return null;
   }
 
   function getRoomCapacity(room) {
+    if (room.isLocked) {
+      return {
+        isEmbedded: false,
+        isLocked: true,
+        slug: null,
+        count: 0,
+        max: 8,
+        isFull: false,
+      };
+    }
     const slug = getEmbeddedRoomSlug(room.meetUrl);
     if (slug) {
       const live = Math.max(0, Number(state.roomPresence[slug]) || 0);
       return {
         isEmbedded: true,
+        isLocked: false,
         slug,
         count: Math.min(live, 8),
         max: 8,
@@ -178,15 +197,23 @@
       typeof room.meetUrl === "string" && room.meetUrl.includes("talky.io");
     const max = isTalky ? 6 : 100;
     const count = Math.max(0, Number(room.joinCount) || 0);
-    return { isEmbedded: false, slug: null, count, max, isFull: false };
+    return {
+      isEmbedded: false,
+      isLocked: false,
+      slug: null,
+      count,
+      max,
+      isFull: false,
+    };
   }
 
   function getRoomLaunchHref(room) {
-    const slug = getEmbeddedRoomSlug(room.meetUrl);
+    if (room && room.isLocked) return "#";
+    const slug = getEmbeddedRoomSlug(room ? room.meetUrl : null);
     if (slug) {
       return `room.html?r=${encodeURIComponent(slug)}&t=${encodeURIComponent(room.title || "")}&c=${encodeURIComponent(room.category || "")}`;
     }
-    return room.meetUrl || "#";
+    return (room && room.meetUrl) || "#";
   }
 
   function downloadStoryCard(room) {
@@ -465,11 +492,34 @@
         const freshnessTag = getFreshnessLabel(room.freshness);
         const cap = getRoomCapacity(room);
         let joinedBadge = "";
-        if (cap.isEmbedded && cap.count > 0) {
+        if (room.isLocked) {
+          joinedBadge = `<span class="joined-count-stamp is-private" title="Passcode required">${CARD_ICONS.lock}PRIVATE</span>`;
+        } else if (cap.isEmbedded && cap.count > 0) {
           joinedBadge = `<span class="joined-count-stamp is-live${cap.isFull ? " is-full" : ""}" title="${cap.count} live inside right now"><span class="live-stamp-dot"></span>${cap.count}/${cap.max} LIVE</span>`;
         } else if (!cap.isEmbedded && cap.count > 0) {
           joinedBadge = `<span class="joined-count-stamp is-visits" title="Total join clicks">${cap.count} ${cap.count === 1 ? "VISIT" : "VISITS"}</span>`;
         }
+
+        const joinButtonHtml = room.isLocked
+          ? `<button
+                type="button"
+                class="aqua-button aqua-button-blue join-meeting-link"
+                data-room-id="${room.id}"
+                data-locked="true"
+                aria-label="Unlock private meeting: ${safeTitle}"
+              >
+                Join Meeting
+              </button>`
+          : `<a
+                href="${safeUrl}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="aqua-button aqua-button-blue join-meeting-link"
+                data-room-id="${room.id}"
+                aria-label="Join meeting: ${safeTitle}"
+              >
+                Join Meeting
+              </a>`;
 
         return `
         <article class="meet-card" data-meet-id="${room.id}">
@@ -507,16 +557,7 @@
               >
                 ${CARD_ICONS.flag}
               </button>
-              <a
-                href="${safeUrl}"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="aqua-button aqua-button-blue join-meeting-link"
-                data-room-id="${room.id}"
-                aria-label="Join meeting: ${safeTitle}"
-              >
-                Join Meeting
-              </a>
+              ${joinButtonHtml}
             </div>
           </div>
         </article>
@@ -712,10 +753,23 @@
     }
   }
 
+  function syncPrivateToggle() {
+    const toggle = document.getElementById("meetPrivateToggle");
+    const group = document.getElementById("meetPasscodeGroup");
+    const input = document.getElementById("meetPasscodeInput");
+    const isPrivate = Boolean(toggle && toggle.checked);
+    if (group) group.style.display = isPrivate ? "flex" : "none";
+    if (input) {
+      input.required = isPrivate;
+      if (!isPrivate) input.value = "";
+    }
+  }
+
   function openModal() {
     if (!createmeetModal) return;
     if (publishFormErrors) publishFormErrors.style.display = "none";
     syncPlatformPanels();
+    syncPrivateToggle();
     createmeetModal.classList.add("is-open");
     const firstInput = document.getElementById("meetTitleInput");
     if (firstInput) {
@@ -736,6 +790,7 @@
     durationMinutes,
     meetUrl,
     popupBlocked = false,
+    passcode = null,
   ) {
     if (!publishSuccessModal) return;
 
@@ -750,6 +805,8 @@
     const successMeetLinkLabel = document.getElementById(
       "successMeetLinkLabel",
     );
+    const successPasscodeRow = document.getElementById("successPasscodeRow");
+    const successPasscodeValue = document.getElementById("successPasscodeValue");
     const popupBlockedNotice = document.getElementById("popupBlockedNotice");
 
     const isEmbedded = Boolean(getEmbeddedRoomSlug(meetUrl));
@@ -764,7 +821,16 @@
 
     if (summaryTitle) summaryTitle.textContent = roomData.title;
     if (summaryMeta) {
-      summaryMeta.textContent = `${roomData.category} • ${durationMinutes}m duration`;
+      summaryMeta.textContent = `${roomData.category} • ${durationMinutes}m duration${passcode ? " • Private" : ""}`;
+    }
+    if (successPasscodeRow && successPasscodeValue) {
+      if (passcode) {
+        successPasscodeValue.textContent = passcode;
+        successPasscodeRow.style.display = "flex";
+      } else {
+        successPasscodeValue.textContent = "";
+        successPasscodeRow.style.display = "none";
+      }
     }
     if (popupBlockedNotice) {
       popupBlockedNotice.style.display = popupBlocked ? "block" : "none";
@@ -823,10 +889,23 @@
     if (successDoneBtn)
       successDoneBtn.addEventListener("click", closeSuccessModal);
 
-    // Platform Dropdown Switcher (Talky.io default, Google Meet Auto, Manual Paste)
+    // Platform Dropdown Switcher (Embedded hngt default, Google Meet Auto, Manual Paste)
     if (meetPlatformSelect) {
       meetPlatformSelect.addEventListener("change", syncPlatformPanels);
       syncPlatformPanels();
+    }
+
+    // Optional Private Room Toggle
+    const meetPrivateToggle = document.getElementById("meetPrivateToggle");
+    if (meetPrivateToggle) {
+      meetPrivateToggle.addEventListener("change", () => {
+        syncPrivateToggle();
+        if (meetPrivateToggle.checked) {
+          const passInput = document.getElementById("meetPasscodeInput");
+          if (passInput) setTimeout(() => passInput.focus(), 50);
+        }
+      });
+      syncPrivateToggle();
     }
 
     // Copy Management Link
@@ -866,12 +945,128 @@
     if (reportCancelBtn)
       reportCancelBtn.addEventListener("click", closeReportModal);
 
-    // Event delegation for Join Meeting click counter (deduped per session)
+    // Unlock Private Room Passcode Modal
+    const unlockRoomModal = document.getElementById("unlockRoomModal");
+    const unlockRoomCloseDot = document.getElementById("unlockRoomCloseDot");
+    const unlockRoomCancelBtn = document.getElementById("unlockRoomCancelBtn");
+    const unlockRoomForm = document.getElementById("unlockRoomForm");
+    const unlockRoomTitleText = document.getElementById("unlockRoomTitleText");
+    const unlockPasscodeInput = document.getElementById("unlockPasscodeInput");
+    const unlockPasscodeError = document.getElementById("unlockPasscodeError");
+    const unlockRoomSubmitBtn = document.getElementById("unlockRoomSubmitBtn");
+    const unlockFallbackWrap = document.getElementById("unlockFallbackWrap");
+    const unlockFallbackLink = document.getElementById("unlockFallbackLink");
+    let currentUnlockRoom = null;
+
+    function openUnlockModal(room) {
+      if (!unlockRoomModal || !room) return;
+      currentUnlockRoom = room;
+      if (unlockRoomTitleText) unlockRoomTitleText.textContent = room.title;
+      if (unlockPasscodeError) unlockPasscodeError.style.display = "none";
+      if (unlockFallbackWrap) unlockFallbackWrap.style.display = "none";
+      if (unlockRoomForm) unlockRoomForm.reset();
+      if (unlockRoomSubmitBtn) {
+        unlockRoomSubmitBtn.disabled = false;
+        unlockRoomSubmitBtn.textContent = "Unlock & Join";
+      }
+      unlockRoomModal.classList.add("is-open");
+      if (unlockPasscodeInput) {
+        setTimeout(() => unlockPasscodeInput.focus(), 100);
+      }
+    }
+
+    function closeUnlockModal() {
+      if (unlockRoomModal) unlockRoomModal.classList.remove("is-open");
+      currentUnlockRoom = null;
+      if (unlockPasscodeError) unlockPasscodeError.style.display = "none";
+      if (unlockFallbackWrap) unlockFallbackWrap.style.display = "none";
+      clearModalHash();
+    }
+
+    if (unlockRoomCloseDot)
+      unlockRoomCloseDot.addEventListener("click", closeUnlockModal);
+    if (unlockRoomCancelBtn)
+      unlockRoomCancelBtn.addEventListener("click", closeUnlockModal);
+
+    if (unlockRoomForm) {
+      unlockRoomForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!currentUnlockRoom) return;
+        const rawCode = (
+          unlockPasscodeInput ? unlockPasscodeInput.value : ""
+        ).trim();
+
+        if (!rawCode) {
+          if (unlockPasscodeError) {
+            unlockPasscodeError.textContent = "Please enter the room passcode.";
+            unlockPasscodeError.style.display = "block";
+          }
+          return;
+        }
+
+        if (unlockPasscodeError) unlockPasscodeError.style.display = "none";
+        if (unlockRoomSubmitBtn) {
+          unlockRoomSubmitBtn.disabled = true;
+          unlockRoomSubmitBtn.textContent = "Verifying...";
+        }
+
+        try {
+          const codeHash = await window.OpenRoomManager.hashToken(rawCode);
+          const res = await window.OpenRoomDB.verifyRoomPasscode(
+            currentUnlockRoom.id,
+            codeHash,
+          );
+
+          if (!res || !res.success || !res.meet_url) {
+            if (unlockPasscodeError) {
+              unlockPasscodeError.textContent =
+                (res && res.error) || "Incorrect passcode. Please try again.";
+              unlockPasscodeError.style.display = "block";
+            }
+            return;
+          }
+
+          const targetHref = getRoomLaunchHref({
+            meetUrl: res.meet_url,
+            title: res.title || currentUnlockRoom.title,
+            category: res.category || currentUnlockRoom.category,
+          });
+
+          const opened = window.open(targetHref, "_blank", "noopener,noreferrer");
+          if (opened) {
+            closeUnlockModal();
+          } else if (unlockFallbackWrap && unlockFallbackLink) {
+            unlockFallbackLink.href = targetHref;
+            unlockFallbackWrap.style.display = "block";
+          }
+        } catch (err) {
+          if (unlockPasscodeError) {
+            unlockPasscodeError.textContent =
+              "Could not verify passcode. Please try again.";
+            unlockPasscodeError.style.display = "block";
+          }
+        } finally {
+          if (unlockRoomSubmitBtn) {
+            unlockRoomSubmitBtn.disabled = false;
+            unlockRoomSubmitBtn.textContent = "Unlock & Join";
+          }
+        }
+      });
+    }
+
+    // Event delegation for Join Meeting (locked rooms open passcode modal; public rooms track click)
     document.addEventListener("click", (e) => {
       const joinLink = e.target.closest(".join-meeting-link");
       if (!joinLink) return;
       const roomId = joinLink.getAttribute("data-room-id");
       if (!roomId || roomId.startsWith("mock-")) return;
+
+      const room = state.rooms.find((r) => r.id === roomId);
+      if (joinLink.getAttribute("data-locked") === "true" || (room && room.isLocked)) {
+        e.preventDefault();
+        if (room) openUnlockModal(room);
+        return;
+      }
 
       const JOINED_KEY = "hangout_joined_rooms";
       let joinedIds = [];
@@ -893,7 +1088,6 @@
       }
 
       // Optimistic UI increment
-      const room = state.rooms.find((r) => r.id === roomId);
       if (room) {
         room.joinCount = (room.joinCount || 0) + 1;
         renderRooms();
@@ -1064,7 +1258,8 @@
     const heroRandomMeetBtn = document.getElementById("heroRandomMeetBtn");
     if (heroRandomMeetBtn) {
       heroRandomMeetBtn.addEventListener("click", () => {
-        const pool = state.rooms.filter((r) => {
+        const publicRooms = state.rooms.filter((r) => !r.isLocked && r.meetUrl);
+        const pool = publicRooms.filter((r) => {
           if (
             state.selectedCategory !== "all" &&
             r.category !== state.selectedCategory
@@ -1073,7 +1268,7 @@
           }
           return true;
         });
-        const activePool = pool.length > 0 ? pool : state.rooms;
+        const activePool = pool.length > 0 ? pool : publicRooms;
         if (activePool.length === 0) {
           openModal();
           return;
@@ -1144,24 +1339,33 @@
         const raw = (
           privateMeetCodeInput ? privateMeetCodeInput.value : ""
         ).trim();
-        const candidateUrl = /^(meet\.google\.com|talky\.io)\//i.test(raw)
+        const candidateUrl = /^(hangouttt\.me|p2p\.mirotalk\.com|meet\.google\.com|talky\.io)\//i.test(
+          raw,
+        )
           ? `https://${raw}`
           : raw;
         let targetUrl = "";
 
         if (/^[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(raw)) {
           targetUrl = `https://meet.google.com/${raw.toLowerCase()}`;
-        } else if (
-          window.OpenRoomValidation &&
-          window.OpenRoomValidation.isValidRoomUrl(candidateUrl)
-        ) {
-          targetUrl = window.OpenRoomValidation.normalizeRoomUrl(candidateUrl);
+        } else if (/^hngt-[a-z0-9_-]{2,45}$/i.test(raw)) {
+          targetUrl = `room.html?r=${encodeURIComponent(raw.toLowerCase())}`;
+        } else {
+          const embeddedSlug = getEmbeddedRoomSlug(candidateUrl);
+          if (embeddedSlug) {
+            targetUrl = `room.html?r=${encodeURIComponent(embeddedSlug)}`;
+          } else if (
+            window.OpenRoomValidation &&
+            window.OpenRoomValidation.isValidRoomUrl(candidateUrl)
+          ) {
+            targetUrl = window.OpenRoomValidation.normalizeRoomUrl(candidateUrl);
+          }
         }
 
         if (!targetUrl) {
           if (privateJoinError) {
             privateJoinError.textContent =
-              "Enter a valid Google Meet code (e.g. abc-defg-hij), Google Meet URL, or Talky.io room link.";
+              "Enter a valid hngt room link/code, MiroTalk link, Google Meet code (abc-defg-hij), or Talky.io link.";
             privateJoinError.style.display = "block";
           }
           return;
@@ -1179,6 +1383,7 @@
       reportModal,
       shareRoomModal,
       joinPrivateModal,
+      unlockRoomModal,
     ].forEach((modal) => {
       if (modal) {
         modal.addEventListener("click", (e) => {
@@ -1190,6 +1395,9 @@
             }
             if (modal === shareRoomModal) {
               currentShareRoom = null;
+            }
+            if (modal === unlockRoomModal) {
+              currentUnlockRoom = null;
             }
           }
         });
@@ -1204,10 +1412,11 @@
         closeReportModal();
         closeShareModal();
         closePrivateJoinModal();
+        closeUnlockModal();
       }
     });
 
-    // Form Submission: Automated or Manual Google Meet Publishing
+    // Form Submission: Embedded, Google Meet Auto, or Manual Link Publishing
     if (createmeetForm) {
       createmeetForm.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -1218,12 +1427,18 @@
         const meetUrlInput = document.getElementById("meetMeetUrlInput");
         const durationSelect = document.getElementById("meetDurationSelect");
         const honeypotInput = document.getElementById("meetHoneypot");
+        const privateToggleEl = document.getElementById("meetPrivateToggle");
+        const passcodeInputEl = document.getElementById("meetPasscodeInput");
 
         const title = titleInput.value.trim();
         const category = categorySelect.value;
         const description = descInput.value.trim();
         const durationMinutes = parseInt(durationSelect.value, 10) || 60;
         const honeypot = honeypotInput ? honeypotInput.value : "";
+        const isPrivate = Boolean(privateToggleEl && privateToggleEl.checked);
+        const passcode = isPrivate
+          ? (passcodeInputEl ? passcodeInputEl.value : "").trim()
+          : "";
 
         // Read selected platform mode: "embedded" (default), "google_auto", or "manual"
         const platformMode = meetPlatformSelect
@@ -1273,6 +1488,8 @@
             durationMinutes,
             honeypot,
             isAutoMeet: true,
+            isPrivate,
+            passcode,
           });
           if (!preCheck.isValid) {
             if (publishFormErrors) {
@@ -1327,6 +1544,8 @@
               durationMinutes,
               honeypot,
               pregeneratedUrl: pregeneratedInstantUrl,
+              isPrivate,
+              passcode,
             });
           } else if (platformMode === "talky") {
             result = await window.OpenRoomManager.publishRoomWithTalky({
@@ -1345,6 +1564,8 @@
               meetUrl: manualMeetUrl,
               durationMinutes,
               honeypot,
+              isPrivate,
+              passcode,
             });
           } else {
             result = await window.OpenRoomManager.publishRoomWithGoogleMeet({
@@ -1353,11 +1574,13 @@
               description,
               durationMinutes,
               honeypot,
+              isPrivate,
+              passcode,
             });
           }
 
           if (!result.success) {
-            // Close orphaned Talky tab if saving to Supabase failed
+            // Close orphaned tab if saving to Supabase failed
             if (syncWinRef && !syncWinRef.closed) {
               try {
                 syncWinRef.close();
@@ -1386,8 +1609,13 @@
 
           // 1. Launch room in new tab if not already opened synchronously (Google Auto / Manual)
           if (!launchedSynchronously && result.meetUrl) {
+            const launchHref = getRoomLaunchHref({
+              meetUrl: result.meetUrl,
+              title,
+              category,
+            });
             try {
-              const launchedWin = window.open(result.meetUrl, "_blank");
+              const launchedWin = window.open(launchHref, "_blank");
               if (!launchedWin) {
                 popupBlocked = true;
               }
@@ -1400,15 +1628,17 @@
           // 2. Reset form and close modal
           createmeetForm.reset();
           syncPlatformPanels();
+          syncPrivateToggle();
           closeModal();
 
-          // 3. Open Success Dialog with private management link and direct room launcher
+          // 3. Open Success Dialog with direct room launcher (and passcode if private)
           openSuccessModal(
             result.room,
             result.managementUrl,
             durationMinutes,
             result.meetUrl,
             popupBlocked,
+            result.passcode || null,
           );
 
           // 4. Synchronize active room list from Supabase
@@ -1550,12 +1780,14 @@
             newRecord.created_at,
             newRecord.expires_at,
           );
+          const isLocked = Boolean(newRecord.passcode_hash);
           const roomObj = {
             id: newRecord.id,
             title: newRecord.title,
             category: newRecord.category,
             description: newRecord.description || "No description provided.",
-            meetUrl: newRecord.meet_url,
+            meetUrl: isLocked ? null : newRecord.meet_url,
+            isLocked,
             createdAt: newRecord.created_at,
             expiresAt: newRecord.expires_at,
             joinCount: Number(newRecord.join_count) || 0,
@@ -1592,12 +1824,14 @@
           );
           const idx = state.rooms.findIndex((r) => r.id === newRecord.id);
           if (idx !== -1) {
+            const isLocked = Boolean(newRecord.passcode_hash);
             state.rooms[idx] = {
               ...state.rooms[idx],
               title: newRecord.title,
               category: newRecord.category,
               description: newRecord.description || "No description provided.",
-              meetUrl: newRecord.meet_url,
+              meetUrl: isLocked ? null : newRecord.meet_url,
+              isLocked,
               joinCount: Number(newRecord.join_count) || 0,
               postedMinutesAgo: meta.postedMinutesAgo,
               expiresInMinutes: meta.expiresInMinutes,
@@ -1695,11 +1929,39 @@
     }
   }
 
+  function setupWelcomeRulesModal() {
+    const modal = document.getElementById("welcomeRulesModal");
+    const acceptBtn = document.getElementById("welcomeRulesAcceptBtn");
+    if (!modal || !acceptBtn) return;
+
+    const STORAGE_KEY = "hngt_rules_accepted";
+    let accepted = false;
+    try {
+      accepted = window.localStorage.getItem(STORAGE_KEY) === "1";
+    } catch (err) {
+      accepted = true;
+    }
+
+    if (!accepted) {
+      modal.classList.add("is-open");
+    }
+
+    acceptBtn.addEventListener("click", () => {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, "1");
+      } catch (err) {
+        // Ignore storage write errors
+      }
+      modal.classList.remove("is-open");
+    });
+  }
+
   function init() {
     setupCategoryFiltering();
     applyInitialCategoryParam();
     setupSearch();
     setupModal();
+    setupWelcomeRulesModal();
     loadActiveRooms().then(highlightSharedRoomParam);
     checkManagementParam();
 

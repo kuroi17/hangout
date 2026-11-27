@@ -86,6 +86,8 @@
       durationMinutes,
       honeypot,
       pregeneratedUrl,
+      isPrivate = false,
+      passcode = "",
     }) {
       const validation = window.OpenRoomValidation.validateRoomInput({
         title,
@@ -94,6 +96,8 @@
         durationMinutes,
         honeypot,
         isAutoMeet: true,
+        isPrivate,
+        passcode,
       });
 
       if (!validation.isValid) {
@@ -108,6 +112,9 @@
           : this.generateEmbeddedRoomUrl(sanitizedData.title);
 
       const { rawToken, tokenHash } = await this.generateTokenPair();
+      const passcodeHash = sanitizedData.isPrivate
+        ? await computeSHA256(sanitizedData.passcode)
+        : null;
 
       const { data, error } = await window.OpenRoomDB.createRoom({
         title: sanitizedData.title,
@@ -116,6 +123,7 @@
         meetUrl,
         durationMinutes: sanitizedData.durationMinutes,
         managementTokenHash: tokenHash,
+        passcodeHash,
       });
 
       if (error) {
@@ -135,6 +143,8 @@
         rawToken,
         managementUrl,
         meetUrl,
+        isPrivate: sanitizedData.isPrivate,
+        passcode: sanitizedData.passcode,
       };
     },
 
@@ -235,6 +245,8 @@
       description,
       durationMinutes,
       honeypot,
+      isPrivate = false,
+      passcode = "",
     }) {
       // 1. Validation (without requiring meetUrl upfront)
       const validation = window.OpenRoomValidation.validateRoomInput({
@@ -244,6 +256,8 @@
         durationMinutes,
         honeypot,
         isAutoMeet: true,
+        isPrivate,
+        passcode,
       });
 
       if (!validation.isValid) {
@@ -282,6 +296,9 @@
 
       // 4. Token Generation & Web Crypto Hashing
       const { rawToken, tokenHash } = await this.generateTokenPair();
+      const passcodeHash = sanitizedData.isPrivate
+        ? await computeSHA256(sanitizedData.passcode)
+        : null;
 
       // 5. Database Insertion via OpenRoomDB
       const { data, error } = await window.OpenRoomDB.createRoom({
@@ -291,6 +308,7 @@
         meetUrl,
         durationMinutes: sanitizedData.durationMinutes,
         managementTokenHash: tokenHash,
+        passcodeHash,
       });
 
       if (error) {
@@ -311,11 +329,13 @@
         rawToken,
         managementUrl,
         meetUrl,
+        isPrivate: sanitizedData.isPrivate,
+        passcode: sanitizedData.passcode,
       };
     },
 
     /**
-     * Manual link flow: validates an existing pasted Google Meet URL.
+     * Manual link flow: validates an existing pasted room URL.
      */
     async publishRoomManual({
       title,
@@ -324,6 +344,8 @@
       meetUrl,
       durationMinutes,
       honeypot,
+      isPrivate = false,
+      passcode = "",
     }) {
       const validation = window.OpenRoomValidation.validateRoomInput({
         title,
@@ -333,6 +355,8 @@
         durationMinutes,
         honeypot,
         isAutoMeet: false,
+        isPrivate,
+        passcode,
       });
 
       if (!validation.isValid) {
@@ -341,6 +365,9 @@
 
       const { sanitizedData } = validation;
       const { rawToken, tokenHash } = await this.generateTokenPair();
+      const passcodeHash = sanitizedData.isPrivate
+        ? await computeSHA256(sanitizedData.passcode)
+        : null;
 
       const { data, error } = await window.OpenRoomDB.createRoom({
         title: sanitizedData.title,
@@ -349,6 +376,7 @@
         meetUrl: sanitizedData.meetUrl,
         durationMinutes: sanitizedData.durationMinutes,
         managementTokenHash: tokenHash,
+        passcodeHash,
       });
 
       if (error) {
@@ -368,6 +396,8 @@
         rawToken,
         managementUrl,
         meetUrl: sanitizedData.meetUrl,
+        isPrivate: sanitizedData.isPrivate,
+        passcode: sanitizedData.passcode,
       };
     },
 

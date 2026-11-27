@@ -34,7 +34,7 @@
 
       let query = db
         .from("active_rooms")
-        .select("id, title, category, description, meet_url, created_at, expires_at, join_count")
+        .select("id, title, category, description, meet_url, created_at, expires_at, join_count, is_locked")
         .order("created_at", { ascending: false })
         .limit(50);
 
@@ -56,6 +56,7 @@
       meetUrl,
       durationMinutes,
       managementTokenHash,
+      passcodeHash = null,
     }) {
       const db = getClient();
       if (!db) return { data: null, error: "Supabase client not initialized" };
@@ -90,6 +91,7 @@
             category,
             meet_url: meetUrl,
             management_token_hash: managementTokenHash,
+            passcode_hash: passcodeHash || null,
             expires_at: expiresAt,
           },
         ])
@@ -97,6 +99,27 @@
         .single();
 
       return { data, error };
+    },
+
+    /**
+     * Verify a private room passcode hash via RPC and return the room URL if valid.
+     */
+    async verifyRoomPasscode(roomId, passcodeHash) {
+      const db = getClient();
+      if (!db || !roomId || !passcodeHash) {
+        return { success: false, error: "Invalid request." };
+      }
+
+      const { data, error } = await db.rpc("verify_room_passcode", {
+        target_room_id: roomId,
+        candidate_hash: passcodeHash,
+      });
+
+      if (error) {
+        return { success: false, error: error.message || "Verification failed." };
+      }
+
+      return data || { success: false, error: "Incorrect passcode." };
     },
 
     /**
