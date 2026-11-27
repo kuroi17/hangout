@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Live Room — hngt</title>
+    <meta name="robots" content="noindex, follow" />
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="stylesheet" href="css/aqua-system.css" />
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: #141619;
+        font-family: var(--font-sans);
+      }
+
+      .room-shell {
+        display: flex;
+        flex-direction: column;
+        width: 100vw;
+        height: 100vh;
+      }
+
+      .room-topbar {
+        height: 46px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 0 14px;
+        background: linear-gradient(180deg, #f3f3f4 0%, #dcdcdf 100%);
+        border-bottom: 1px solid #a8a8ad;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      }
+
+      .room-topbar-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .room-brand {
+        font-size: 14px;
+        font-weight: 800;
+        color: #111111;
+        text-decoration: none;
+        letter-spacing: -0.02em;
+        padding-right: 8px;
+        border-right: 1px solid #bdbdc2;
+        flex-shrink: 0;
+      }
+
+      .room-title-text {
+        font-size: 13px;
+        font-weight: 700;
+        color: #111111;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .room-cat-pill {
+        font-size: 9.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: #444444;
+        background: linear-gradient(180deg, #ffffff 0%, #eaeaea 100%);
+        border: 1px solid #bdbdbd;
+        border-radius: 3px;
+        padding: 2px 6px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .room-topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .room-live-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #1f7a32;
+        background: linear-gradient(180deg, #f4fff4 0%, #e3f7e5 100%);
+        border: 1px solid #95d59c;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .room-live-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #2f9e44;
+      }
+
+      .room-frame-wrap {
+        flex: 1;
+        position: relative;
+        width: 100%;
+        background: #141619;
+      }
+
+      .room-iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+        display: block;
+      }
+
+      .room-error-box {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        color: #ffffff;
+        padding: 24px;
+        text-align: center;
+      }
+
+      @media (max-width: 640px) {
+        .room-cat-pill,
+        .window-dots {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="room-shell">
+      <header class="room-topbar">
+        <div class="room-topbar-left">
+          <div class="window-dots" aria-hidden="true">
+            <span class="window-dot window-dot-red"></span>
+            <span class="window-dot window-dot-yellow"></span>
+            <span class="window-dot window-dot-green"></span>
+          </div>
+          <a href="index.html" class="room-brand" title="Back to Directory"
+            >hngt</a
+          >
+          <span class="room-title-text" id="roomTitleText">Live Room</span>
+          <span class="room-cat-pill" id="roomCatPill" style="display: none"
+            >MEET</span
+          >
+        </div>
+
+        <div class="room-topbar-right">
+          <span class="room-live-pill" aria-label="Live participants">
+            <span class="room-live-dot"></span>
+            <span id="roomLiveCountText">1/8 LIVE</span>
+          </span>
+          <button
+            type="button"
+            class="aqua-button aqua-button-platinum"
+            id="roomCopyLinkBtn"
+            style="padding: 4px 12px; font-size: 11px"
+          >
+            Copy Link
+          </button>
+          <a
+            href="index.html"
+            class="aqua-button aqua-button-blue"
+            style="padding: 4px 12px; font-size: 11px; text-decoration: none"
+          >
+            Leave
+          </a>
+        </div>
+      </header>
+
+      <main class="room-frame-wrap" id="roomFrameWrap">
+        <!-- Video room iframe injected cleanly by script -->
+      </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/config.js"></script>
+    <script src="js/supabase.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        const params = new URLSearchParams(window.location.search);
+        const rawSlug = (params.get("r") || "").trim();
+        const safeSlug = /^[a-z0-9][a-z0-9_-]{2,50}$/i.test(rawSlug)
+          ? rawSlug.toLowerCase()
+          : "";
+
+        const frameWrap = document.getElementById("roomFrameWrap");
+        const titleEl = document.getElementById("roomTitleText");
+        const catEl = document.getElementById("roomCatPill");
+        const liveTextEl = document.getElementById("roomLiveCountText");
+        const copyBtn = document.getElementById("roomCopyLinkBtn");
+
+        if (!safeSlug) {
+          if (frameWrap) {
+            frameWrap.innerHTML =
+              '<div class="room-error-box"><p style="margin:0;font-size:14px;">Invalid or missing room link.</p><a href="index.html" class="aqua-button aqua-button-blue" style="text-decoration:none;">Back to Directory</a></div>';
+          }
+          return;
+        }
+
+        // Format readable fallback title from slug
+        const paramTitle = (params.get("t") || "").trim();
+        const paramCat = (params.get("c") || "").trim();
+        if (paramTitle && titleEl) {
+          titleEl.textContent = paramTitle;
+          document.title = paramTitle + " — hngt";
+        }
+        if (paramCat && catEl) {
+          catEl.textContent = paramCat;
+          catEl.style.display = "inline-block";
+        }
+
+        // Look up exact room metadata from Supabase active_rooms if not passed via query params
+        if (window.OpenRoomDB && typeof window.OpenRoomDB.fetchRoomBySlug === "function") {
+          window.OpenRoomDB.fetchRoomBySlug(safeSlug).then(({ data }) => {
+            if (!data) return;
+            if (data.title && titleEl) {
+              titleEl.textContent = data.title;
+              document.title = data.title + " — hngt";
+            }
+            if (data.category && catEl) {
+              catEl.textContent = data.category;
+              catEl.style.display = "inline-block";
+            }
+          });
+        }
+
+        // Mount embedded MiroTalk P2P room (zero login, cam/mic/screen/chat)
+        const iframe = document.createElement("iframe");
+        iframe.className = "room-iframe";
+        iframe.src =
+          "https://p2p.mirotalk.com/join/" + encodeURIComponent(safeSlug);
+        iframe.allow =
+          "camera; microphone; fullscreen; display-capture; autoplay; clipboard-write; speaker-selection; web-share";
+        iframe.allowFullscreen = true;
+        iframe.title = "hngt live video room";
+        if (frameWrap) frameWrap.appendChild(iframe);
+
+        // Real-time Supabase Presence tracking on shared directory channel
+        let presenceChannel = null;
+        if (
+          window.OpenRoomDB &&
+          typeof window.OpenRoomDB.trackRoomPresence === "function"
+        ) {
+          presenceChannel = window.OpenRoomDB.trackRoomPresence(
+            safeSlug,
+            (count) => {
+              if (liveTextEl) {
+                liveTextEl.textContent = `${Math.min(count, 8)}/8 LIVE`;
+              }
+            }
+          );
+        }
+
+        window.addEventListener("beforeunload", () => {
+          if (
+            presenceChannel &&
+            window.OpenRoomDB &&
+            typeof window.OpenRoomDB.unsubscribeFromRooms === "function"
+          ) {
+            window.OpenRoomDB.unsubscribeFromRooms(presenceChannel);
+          }
+        });
+
+        // Copy direct room link
+        if (copyBtn) {
+          copyBtn.addEventListener("click", async () => {
+            const shareUrl = `${window.location.origin}/room?r=${encodeURIComponent(safeSlug)}`;
+            try {
+              await navigator.clipboard.writeText(shareUrl);
+            } catch (e) {
+              const ta = document.createElement("textarea");
+              ta.value = shareUrl;
+              ta.style.position = "fixed";
+              ta.style.opacity = "0";
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand("copy");
+              document.body.removeChild(ta);
+            }
+            copyBtn.textContent = "Copied!";
+            setTimeout(() => {
+              copyBtn.textContent = "Copy Link";
+            }, 1500);
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

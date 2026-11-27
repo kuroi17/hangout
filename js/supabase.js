@@ -158,9 +158,21 @@
 
         if (typeof onPresenceChange === "function") {
           channel.on("presence", { event: "sync" }, () => {
-            const state = channel.presenceState();
-            const count = Object.keys(state || {}).length;
-            onPresenceChange(Math.max(1, count));
+            const state = channel.presenceState() || {};
+            const keys = Object.keys(state);
+            const roomCounts = {};
+            keys.forEach((k) => {
+              const metas = state[k];
+              if (!Array.isArray(metas)) return;
+              const seenRoomsForUser = new Set();
+              metas.forEach((m) => {
+                if (m && m.room_id && !seenRoomsForUser.has(m.room_id)) {
+                  seenRoomsForUser.add(m.room_id);
+                  roomCounts[m.room_id] = (roomCounts[m.room_id] || 0) + 1;
+                }
+              });
+            });
+            onPresenceChange(Math.max(1, keys.length), roomCounts);
           });
         }
 
@@ -179,6 +191,83 @@
         console.warn("OpenRoomDB: Realtime subscription failed:", err);
         return null;
       }
+    },
+
+    /**
+     * Track a participant's live presence inside an embedded /room?r=<slug> page.
+     * Shares the exact same public:rooms:feed channel so index.html updates in real time.
+     */
+    trackRoomPresence(roomSlug, onRoomCountChange) {
+      const db = getClient();
+      if (!db || !roomSlug) return null;
+
+      try {
+        let presenceKey = "";
+        try {
+          presenceKey = sessionStorage.getItem("hangout_presence_id") || "";
+          if (!presenceKey) {
+            presenceKey =
+              "u-" +
+              Math.random().toString(36).slice(2, 10) +
+              Date.now().toString(36);
+            sessionStorage.setItem("hangout_presence_id", presenceKey);
+          }
+        } catch (e) {
+          presenceKey = "u-" + Math.random().toString(36).slice(2, 10);
+        }
+
+        const channel = db.channel("public:rooms:feed", {
+          config: { presence: { key: `${presenceKey}:${roomSlug}` } },
+        });
+
+        channel.on("presence", { event: "sync" }, () => {
+          const state = channel.presenceState() || {};
+          let count = 0;
+          Object.keys(state).forEach((k) => {
+            const metas = state[k];
+            if (Array.isArray(metas) && metas.some((m) => m && m.room_id === roomSlug)) {
+              count += 1;
+            }
+          });
+          if (typeof onRoomCountChange === "function") {
+            onRoomCountChange(Math.max(1, count));
+          }
+        });
+
+        channel.subscribe(async (status) => {
+          if (status === "SUBSCRIBED") {
+            try {
+              await channel.track({
+                room_id: roomSlug,
+                online_at: new Date().toISOString(),
+              });
+            } catch (err) {
+              // Ignore transient track failure
+            }
+          }
+        });
+
+        return channel;
+      } catch (err) {
+        console.warn("OpenRoomDB: Room presence tracking failed:", err);
+        return null;
+      }
+    },
+
+    /**
+     * Fetch a single active room by its embedded room slug (?r=<slug>).
+     */
+    async fetchRoomBySlug(roomSlug) {
+      const db = getClient();
+      if (!db || !roomSlug) return { data: null, error: "Invalid slug" };
+      const targetUrl = `https://hangouttt.me/room?r=${roomSlug}`;
+      const { data, error } = await db
+        .from("active_rooms")
+        .select("id, title, category, description, meet_url")
+        .eq("meet_url", targetUrl)
+        .limit(1)
+        .maybeSingle();
+      return { data: data || null, error };
     },
 
     /**

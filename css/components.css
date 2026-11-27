@@ -84,6 +84,27 @@
   border-color: #ffa39e;
 }
 
+.joined-count-stamp.is-live {
+  color: #1f7a32;
+  background: linear-gradient(180deg, #f3fff4 0%, #def6e0 100%);
+  border-color: #95d59c;
+  gap: 4px;
+}
+
+.live-stamp-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #2f9e44;
+  flex-shrink: 0;
+}
+
+.joined-count-stamp.is-visits {
+  color: #555555;
+  background: linear-gradient(180deg, #ffffff 0%, #f0f0f0 100%);
+  border-color: #cccccc;
+}
+
 .meet-card-title {
   font-family: var(--font-sans);
   font-size: 16px;

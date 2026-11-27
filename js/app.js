@@ -11,6 +11,7 @@
   // Application State
   const state = {
     rooms: [],
+    roomPresence: {},
     selectedCategory: "all",
     searchQuery: "",
     sortBy: "newest",
@@ -155,12 +156,37 @@
       '<svg class="card-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>',
   };
 
+  function getEmbeddedRoomSlug(url) {
+    if (typeof url !== "string") return null;
+    const match = url.match(/\/room\?r=([a-z0-9][a-z0-9_-]{2,50})/i);
+    return match ? match[1].toLowerCase() : null;
+  }
+
   function getRoomCapacity(room) {
+    const slug = getEmbeddedRoomSlug(room.meetUrl);
+    if (slug) {
+      const live = Math.max(0, Number(state.roomPresence[slug]) || 0);
+      return {
+        isEmbedded: true,
+        slug,
+        count: Math.min(live, 8),
+        max: 8,
+        isFull: live >= 8,
+      };
+    }
     const isTalky =
       typeof room.meetUrl === "string" && room.meetUrl.includes("talky.io");
     const max = isTalky ? 6 : 100;
     const count = Math.max(0, Number(room.joinCount) || 0);
-    return { count: Math.min(count, max), max, isFull: count >= max };
+    return { isEmbedded: false, slug: null, count, max, isFull: false };
+  }
+
+  function getRoomLaunchHref(room) {
+    const slug = getEmbeddedRoomSlug(room.meetUrl);
+    if (slug) {
+      return `room.html?r=${encodeURIComponent(slug)}&t=${encodeURIComponent(room.title || "")}&c=${encodeURIComponent(room.category || "")}`;
+    }
+    return room.meetUrl || "#";
   }
 
   function downloadStoryCard(room) {
@@ -361,6 +387,7 @@
       switch (state.sortBy) {
         case "most_joined":
           return (
+            getRoomCapacity(b).count - getRoomCapacity(a).count ||
             (b.joinCount || 0) - (a.joinCount || 0) ||
             new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
           );
@@ -434,13 +461,15 @@
         const safeTitle = escapeHTML(room.title);
         const safeDesc = escapeHTML(room.description);
         const safeCat = escapeHTML(room.category);
-        const safeUrl = escapeHTML(room.meetUrl);
+        const safeUrl = escapeHTML(getRoomLaunchHref(room));
         const freshnessTag = getFreshnessLabel(room.freshness);
         const cap = getRoomCapacity(room);
-        const joinedBadge =
-          cap.count > 0
-            ? `<span class="joined-count-stamp${cap.isFull ? " is-full" : ""}">${cap.count}/${cap.max}</span>`
-            : "";
+        let joinedBadge = "";
+        if (cap.isEmbedded && cap.count > 0) {
+          joinedBadge = `<span class="joined-count-stamp is-live${cap.isFull ? " is-full" : ""}" title="${cap.count} live inside right now"><span class="live-stamp-dot"></span>${cap.count}/${cap.max} LIVE</span>`;
+        } else if (!cap.isEmbedded && cap.count > 0) {
+          joinedBadge = `<span class="joined-count-stamp is-visits" title="Total join clicks">${cap.count} ${cap.count === 1 ? "VISIT" : "VISITS"}</span>`;
+        }
 
         return `
         <article class="meet-card" data-meet-id="${room.id}">
@@ -661,9 +690,10 @@
   }
 
   function syncPlatformPanels() {
-    const mode = meetPlatformSelect ? meetPlatformSelect.value : "talky";
+    const mode = meetPlatformSelect ? meetPlatformSelect.value : "embedded";
     if (platformPanelTalky) {
-      platformPanelTalky.style.display = mode === "talky" ? "flex" : "none";
+      platformPanelTalky.style.display =
+        mode === "embedded" || mode === "talky" ? "flex" : "none";
     }
     if (platformPanelGoogle) {
       platformPanelGoogle.style.display = mode === "google_auto" ? "flex" : "none";
@@ -722,7 +752,15 @@
     );
     const popupBlockedNotice = document.getElementById("popupBlockedNotice");
 
+    const isEmbedded = Boolean(getEmbeddedRoomSlug(meetUrl));
     const isTalky = typeof meetUrl === "string" && meetUrl.includes("talky.io");
+    const launchHref = isEmbedded
+      ? getRoomLaunchHref({
+          meetUrl,
+          title: roomData.title,
+          category: roomData.category,
+        })
+      : meetUrl;
 
     if (summaryTitle) summaryTitle.textContent = roomData.title;
     if (summaryMeta) {
@@ -739,18 +777,22 @@
     }
 
     if (successMeetLinkLabel) {
-      successMeetLinkLabel.textContent = isTalky
-        ? "Talky.io Room:"
-        : "Google Meet Link:";
+      successMeetLinkLabel.textContent = isEmbedded
+        ? "hngt Live Room:"
+        : isTalky
+          ? "Talky.io Room:"
+          : "Google Meet Link:";
     }
     if (successLaunchMeetBtn && meetUrl) {
-      successLaunchMeetBtn.href = meetUrl;
-      successLaunchMeetBtn.textContent = isTalky
-        ? "Launch Talky Room"
-        : "Launch Google Meet";
+      successLaunchMeetBtn.href = launchHref;
+      successLaunchMeetBtn.textContent = isEmbedded
+        ? "Enter Live Room"
+        : isTalky
+          ? "Launch Talky Room"
+          : "Launch Google Meet";
     }
     if (successMeetDirectLink && meetUrl) {
-      successMeetDirectLink.href = meetUrl;
+      successMeetDirectLink.href = launchHref;
       successMeetDirectLink.textContent = meetUrl;
     }
 
@@ -1056,7 +1098,7 @@
           window.OpenRoomDB.incrementRoomJoin(picked.id).catch(() => {});
         }
 
-        window.open(picked.meetUrl, "_blank", "noopener,noreferrer");
+        window.open(getRoomLaunchHref(picked), "_blank", "noopener,noreferrer");
       });
     }
 
@@ -1183,10 +1225,10 @@
         const durationMinutes = parseInt(durationSelect.value, 10) || 60;
         const honeypot = honeypotInput ? honeypotInput.value : "";
 
-        // Read selected platform mode: "talky" (default), "google_auto", or "manual"
+        // Read selected platform mode: "embedded" (default), "google_auto", or "manual"
         const platformMode = meetPlatformSelect
           ? meetPlatformSelect.value
-          : "talky";
+          : "embedded";
         const manualMeetUrl =
           platformMode === "manual" ? (meetUrlInput?.value || "").trim() : "";
 
@@ -1217,13 +1259,13 @@
           // Ignore storage access errors
         }
 
-        // For Talky.io: validate synchronously first, then open room tab immediately inside user gesture
-        let pregeneratedTalkyUrl = null;
+        // For Embedded hngt room / Talky.io: validate synchronously first, then open room tab immediately inside user gesture
+        let pregeneratedInstantUrl = null;
         let launchedSynchronously = false;
         let syncWinRef = null;
         let popupBlocked = false;
 
-        if (platformMode === "talky") {
+        if (platformMode === "embedded" || platformMode === "talky") {
           const preCheck = window.OpenRoomValidation.validateRoomInput({
             title,
             category,
@@ -1243,9 +1285,20 @@
             return;
           }
 
-          pregeneratedTalkyUrl = window.OpenRoomManager.generateTalkyUrl(title);
+          pregeneratedInstantUrl =
+            platformMode === "embedded"
+              ? window.OpenRoomManager.generateEmbeddedRoomUrl(title)
+              : window.OpenRoomManager.generateTalkyUrl(title);
+          const launchHref =
+            platformMode === "embedded"
+              ? getRoomLaunchHref({
+                  meetUrl: pregeneratedInstantUrl,
+                  title,
+                  category,
+                })
+              : pregeneratedInstantUrl;
           try {
-            syncWinRef = window.open(pregeneratedTalkyUrl, "_blank");
+            syncWinRef = window.open(launchHref, "_blank");
             launchedSynchronously = true;
             if (!syncWinRef) popupBlocked = true;
           } catch (popupErr) {
@@ -1266,14 +1319,23 @@
         try {
           let result;
 
-          if (platformMode === "talky") {
+          if (platformMode === "embedded") {
+            result = await window.OpenRoomManager.publishRoomEmbedded({
+              title,
+              category,
+              description,
+              durationMinutes,
+              honeypot,
+              pregeneratedUrl: pregeneratedInstantUrl,
+            });
+          } else if (platformMode === "talky") {
             result = await window.OpenRoomManager.publishRoomWithTalky({
               title,
               category,
               description,
               durationMinutes,
               honeypot,
-              pregeneratedUrl: pregeneratedTalkyUrl,
+              pregeneratedUrl: pregeneratedInstantUrl,
             });
           } else if (platformMode === "manual") {
             result = await window.OpenRoomManager.publishRoomManual({
@@ -1545,11 +1607,13 @@
         }
         renderRooms();
       }
-    }, (onlineCount) => {
+    }, (onlineCount, roomCounts) => {
       const onlineWrap = document.getElementById("onlineCountWrap");
       const onlineVal = document.getElementById("onlineCountValue");
       if (onlineVal) onlineVal.textContent = Number(onlineCount).toLocaleString();
       if (onlineWrap) onlineWrap.style.display = "inline-flex";
+      state.roomPresence = roomCounts || {};
+      renderRooms();
     });
   }
 

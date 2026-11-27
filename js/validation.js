@@ -15,7 +15,9 @@
     "Casual Conversations",
   ];
 
-  // Regex matching official Google Meet and Talky.io room URLs
+  // Regex matching official embedded hngt rooms, Google Meet, and Talky.io room URLs
+  const EMBEDDED_ROOM_URL_REGEX =
+    /^https:\/\/hangouttt\.me\/room\?r=[a-z0-9][a-z0-9_-]{2,50}$/i;
   const MEET_URL_REGEX =
     /^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}(\?.*)?$/i;
   const TALKY_URL_REGEX = /^https:\/\/talky\.io\/[a-z0-9][a-z0-9_-]{1,60}\/?(\?.*)?$/i;
@@ -28,11 +30,16 @@
   }
 
   function isValidRoomUrl(url) {
-    return MEET_URL_REGEX.test(url) || TALKY_URL_REGEX.test(url);
+    return (
+      EMBEDDED_ROOM_URL_REGEX.test(url) ||
+      MEET_URL_REGEX.test(url) ||
+      TALKY_URL_REGEX.test(url)
+    );
   }
 
   const ValidationService = {
     ALLOWED_CATEGORIES,
+    EMBEDDED_ROOM_URL_REGEX,
     MEET_URL_REGEX,
     TALKY_URL_REGEX,
     normalizeRoomUrl,
