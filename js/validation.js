@@ -19,7 +19,7 @@
   const EMBEDDED_ROOM_URL_REGEX =
     /^https:\/\/hangouttt\.me\/room\?r=[a-z0-9][a-z0-9_-]{2,64}$/i;
   const MIROTALK_URL_REGEX =
-    /^https:\/\/p2p\.mirotalk\.com\/join\/[a-z0-9][a-z0-9_-]{1,64}\/?(\?.*)?$/i;
+    /^https:\/\/(hngt-meet\.onrender\.com|p2p\.mirotalk\.com)\/join\/[a-z0-9][a-z0-9_-]{1,64}\/?(\?.*)?$/i;
   const MEET_URL_REGEX =
     /^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}(\?.*)?$/i;
   const TALKY_URL_REGEX = /^https:\/\/talky\.io\/[a-z0-9][a-z0-9_-]{1,64}\/?(\?.*)?$/i;

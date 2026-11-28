@@ -164,9 +164,9 @@
     const hngtMatch = url.match(/\/room\?r=([a-z0-9][a-z0-9_-]{2,64})/i);
     if (hngtMatch) return hngtMatch[1].toLowerCase();
     const miroMatch = url.match(
-      /^https:\/\/p2p\.mirotalk\.com\/join\/([a-z0-9][a-z0-9_-]{1,64})/i,
+      /^https:\/\/(hngt-meet\.onrender\.com|p2p\.mirotalk\.com)\/join\/([a-z0-9][a-z0-9_-]{1,64})/i,
     );
-    if (miroMatch) return miroMatch[1].toLowerCase();
+    if (miroMatch) return miroMatch[2].toLowerCase();
     return null;
   }
 
@@ -1409,7 +1409,7 @@
         const raw = (
           privateMeetCodeInput ? privateMeetCodeInput.value : ""
         ).trim();
-        const candidateUrl = /^(hangouttt\.me|p2p\.mirotalk\.com|meet\.google\.com|talky\.io)\//i.test(
+        const candidateUrl = /^(hangouttt\.me|hngt-meet\.onrender\.com|p2p\.mirotalk\.com|meet\.google\.com|talky\.io)\//i.test(
           raw,
         )
           ? `https://${raw}`

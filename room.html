@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>live room — hngt</title>
     <meta name="robots" content="noindex, follow" />
-    <link rel="preconnect" href="https://p2p.mirotalk.com" crossorigin />
-    <link rel="dns-prefetch" href="https://p2p.mirotalk.com" />
+    <link rel="preconnect" href="https://hngt-meet.onrender.com" crossorigin />
+    <link rel="dns-prefetch" href="https://hngt-meet.onrender.com" />
     <link rel="icon" type="image/png" href="assets/favicon.png" />
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
     <link rel="stylesheet" href="css/aqua-system.css" />
@@ -479,30 +479,33 @@
           });
         }
 
-        // 2. Mount embedded MiroTalk P2P iframe with explicit cross-origin permissions
-        const mirotalkOrigin = "https://p2p.mirotalk.com";
-        const mirotalkUrl = `${mirotalkOrigin}/join/${encodeURIComponent(safeSlug)}`;
+        // 2. Mount self-hosted MiroTalk P2P iframe (Render Singapore) with explicit cross-origin permissions
+        const meetOrigin = (
+          (window.OPENROOM_CONFIG && window.OPENROOM_CONFIG.MEET_ORIGIN) ||
+          "https://hngt-meet.onrender.com"
+        ).replace(/\/+$/, "");
+        const meetRoomUrl = `${meetOrigin}/join/${encodeURIComponent(safeSlug)}`;
 
         if (openDirectBtn) {
-          openDirectBtn.href = mirotalkUrl;
+          openDirectBtn.href = meetRoomUrl;
           openDirectBtn.style.display = "inline-flex";
         }
 
         const iframe = document.createElement("iframe");
         iframe.className = "room-iframe";
         iframe.allow = [
-          `camera ${mirotalkOrigin}`,
-          `microphone ${mirotalkOrigin}`,
-          `display-capture ${mirotalkOrigin}`,
-          `fullscreen ${mirotalkOrigin}`,
-          `autoplay ${mirotalkOrigin}`,
-          `clipboard-write ${mirotalkOrigin}`,
-          `speaker-selection ${mirotalkOrigin}`,
-          `web-share ${mirotalkOrigin}`,
+          `camera ${meetOrigin}`,
+          `microphone ${meetOrigin}`,
+          `display-capture ${meetOrigin}`,
+          `fullscreen ${meetOrigin}`,
+          `autoplay ${meetOrigin}`,
+          `clipboard-write ${meetOrigin}`,
+          `speaker-selection ${meetOrigin}`,
+          `web-share ${meetOrigin}`,
         ].join("; ");
         iframe.allowFullscreen = true;
         iframe.title = "hngt live video room";
-        iframe.src = mirotalkUrl;
+        iframe.src = meetRoomUrl;
         if (frameWrap) frameWrap.appendChild(iframe);
 
         // 3. Real-time Supabase Presence tracking on shared directory channel
@@ -562,14 +565,14 @@
 
         // Catch MiroTalk's built-in red hangup button via postMessage
         window.addEventListener("message", (event) => {
-          if (event.origin !== mirotalkOrigin) return;
+          if (event.origin !== meetOrigin) return;
           const payload = event.data;
           if (payload && payload.type === "mirotalk:redirect") {
             try {
               if (event.source && payload.id) {
                 event.source.postMessage(
                   { type: "mirotalk:redirect:ack", id: payload.id },
-                  mirotalkOrigin,
+                  meetOrigin,
                 );
               }
             } catch (e) {
