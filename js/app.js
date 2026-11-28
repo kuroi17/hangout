@@ -161,10 +161,10 @@
 
   function getEmbeddedRoomSlug(url) {
     if (typeof url !== "string") return null;
-    const hngtMatch = url.match(/\/room\?r=([a-z0-9][a-z0-9_-]{2,50})/i);
+    const hngtMatch = url.match(/\/room\?r=([a-z0-9][a-z0-9_-]{2,64})/i);
     if (hngtMatch) return hngtMatch[1].toLowerCase();
     const miroMatch = url.match(
-      /^https:\/\/p2p\.mirotalk\.com\/join\/([a-z0-9][a-z0-9_-]{1,60})/i,
+      /^https:\/\/p2p\.mirotalk\.com\/join\/([a-z0-9][a-z0-9_-]{1,64})/i,
     );
     if (miroMatch) return miroMatch[1].toLowerCase();
     return null;
@@ -932,12 +932,48 @@
     const reportDetailsInput = document.getElementById("reportDetailsInput");
     const reportSuccessAlert = document.getElementById("reportSuccessAlert");
     const reportSubmitBtn = document.getElementById("reportSubmitBtn");
+    const reportEvidenceInput = document.getElementById("reportEvidenceInput");
+    const reportEvidenceName = document.getElementById("reportEvidenceName");
+    const reportEvidenceClearBtn = document.getElementById(
+      "reportEvidenceClearBtn",
+    );
     let currentReportRoomId = null;
+
+    function resetReportEvidenceUI() {
+      if (reportEvidenceInput) reportEvidenceInput.value = "";
+      if (reportEvidenceName)
+        reportEvidenceName.textContent = "no file chosen (max 3mb)";
+      if (reportEvidenceClearBtn) reportEvidenceClearBtn.style.display = "none";
+    }
+
+    if (reportEvidenceInput) {
+      reportEvidenceInput.addEventListener("change", () => {
+        const file =
+          reportEvidenceInput.files && reportEvidenceInput.files[0];
+        if (!file) {
+          resetReportEvidenceUI();
+          return;
+        }
+        if (file.size > 3 * 1024 * 1024) {
+          alert("Screenshot must be 3 MB or smaller.");
+          resetReportEvidenceUI();
+          return;
+        }
+        if (reportEvidenceName) reportEvidenceName.textContent = file.name;
+        if (reportEvidenceClearBtn)
+          reportEvidenceClearBtn.style.display = "inline-block";
+      });
+    }
+
+    if (reportEvidenceClearBtn) {
+      reportEvidenceClearBtn.addEventListener("click", resetReportEvidenceUI);
+    }
 
     function closeReportModal() {
       if (!reportModal) return;
       reportModal.classList.remove("is-open");
       currentReportRoomId = null;
+      resetReportEvidenceUI();
     }
 
     if (reportCloseDot)
@@ -1112,7 +1148,10 @@
         if (reportRoomTitleText) reportRoomTitleText.textContent = title;
         if (reportSuccessAlert) reportSuccessAlert.style.display = "none";
         if (reportRoomForm) reportRoomForm.reset();
-        if (reportModal) reportModal.classList.add("is-open");
+        if (reportModal) {
+          resetReportEvidenceUI();
+          reportModal.classList.add("is-open");
+        }
       }
     });
 
@@ -1156,10 +1195,41 @@
         }
 
         try {
+          let evidenceUrl = null;
+          const evidenceFile =
+            reportEvidenceInput &&
+            reportEvidenceInput.files &&
+            reportEvidenceInput.files[0];
+
+          if (
+            evidenceFile &&
+            window.OpenRoomDB &&
+            typeof window.OpenRoomDB.uploadReportEvidence === "function"
+          ) {
+            if (reportSubmitBtn) reportSubmitBtn.textContent = "Uploading...";
+            const uploadRes =
+              await window.OpenRoomDB.uploadReportEvidence(evidenceFile);
+            if (uploadRes && uploadRes.error) {
+              throw new Error(
+                uploadRes.error.message || "Failed to upload screenshot.",
+              );
+            }
+            evidenceUrl = uploadRes.path || null;
+          }
+
+          if (reportSubmitBtn) reportSubmitBtn.textContent = "Submitting...";
+          const safeDetails =
+            details &&
+            window.OpenRoomValidation &&
+            typeof window.OpenRoomValidation.censorProfanity === "function"
+              ? window.OpenRoomValidation.censorProfanity(details)
+              : details;
+
           const reportRes = await window.OpenRoomDB.reportRoom({
             roomId: currentReportRoomId,
             reason,
-            details,
+            details: safeDetails,
+            evidenceUrl,
           });
 
           if (reportRes && reportRes.error) {
@@ -1451,6 +1521,17 @@
         if (publishFormErrors) {
           publishFormErrors.style.display = "none";
           publishFormErrors.innerHTML = "";
+        }
+
+        // Enforce server/device ban check before creating a room
+        if (
+          window.HngtGuard &&
+          typeof window.HngtGuard.checkAccess === "function"
+        ) {
+          const access = await window.HngtGuard.checkAccess();
+          if (access && access.banned) {
+            return;
+          }
         }
 
         // Anti-spam publish cooldown (30 seconds between creations per browser)
@@ -1943,6 +2024,12 @@
   }
 
   function init() {
+    if (
+      window.HngtGuard &&
+      typeof window.HngtGuard.checkAccess === "function"
+    ) {
+      window.HngtGuard.checkAccess();
+    }
     setupCategoryFiltering();
     applyInitialCategoryParam();
     setupSearch();

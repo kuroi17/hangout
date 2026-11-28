@@ -22,6 +22,18 @@
       throw new Error("Feedback service is temporarily unavailable.");
     }
 
+    const safeMessage =
+      window.OpenRoomValidation &&
+      typeof window.OpenRoomValidation.censorProfanity === "function"
+        ? window.OpenRoomValidation.censorProfanity(message)
+        : message;
+    const safeName =
+      name &&
+      window.OpenRoomValidation &&
+      typeof window.OpenRoomValidation.censorProfanity === "function"
+        ? window.OpenRoomValidation.censorProfanity(name)
+        : name;
+
     const res = await fetch(`${config.SUPABASE_URL}/rest/v1/feedback`, {
       method: "POST",
       headers: {
@@ -31,8 +43,8 @@
         Prefer: "return=minimal",
       },
       body: JSON.stringify({
-        name: name || null,
-        message,
+        name: safeName || null,
+        message: safeMessage,
         rating: rating || null,
       }),
     });

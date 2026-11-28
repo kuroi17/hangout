@@ -3,11 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Live Room — hngt</title>
+    <title>live room — hngt</title>
     <meta name="robots" content="noindex, follow" />
+    <link rel="preconnect" href="https://p2p.mirotalk.com" crossorigin />
+    <link rel="dns-prefetch" href="https://p2p.mirotalk.com" />
     <link rel="icon" type="image/png" href="assets/favicon.png" />
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
     <link rel="stylesheet" href="css/aqua-system.css" />
+    <link rel="stylesheet" href="css/components.css" />
     <style>
       html,
       body {
@@ -136,9 +139,10 @@
         text-align: center;
       }
 
-      @media (max-width: 640px) {
+      @media (max-width: 720px) {
         .room-cat-pill,
-        .window-dots {
+        .window-dots,
+        #roomOpenDirectBtn {
           display: none;
         }
       }
@@ -153,35 +157,47 @@
             <span class="window-dot window-dot-yellow"></span>
             <span class="window-dot window-dot-green"></span>
           </div>
-          <a href="index.html" class="room-brand" title="Back to Directory"
+          <a href="index.html" class="room-brand" id="roomBrandLink" title="back to directory"
             >hngt</a
           >
-          <span class="room-title-text" id="roomTitleText">Live Room</span>
+          <span class="room-title-text" id="roomTitleText">live room</span>
           <span class="room-cat-pill" id="roomCatPill" style="display: none"
-            >MEET</span
+            >meet</span
           >
         </div>
 
         <div class="room-topbar-right">
           <span class="room-live-pill" aria-label="Live participants">
             <span class="room-live-dot"></span>
-            <span id="roomLiveCountText">1/8 LIVE</span>
+            <span id="roomLiveCountText">1/8 live</span>
           </span>
+          <a
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="aqua-button aqua-button-platinum"
+            id="roomOpenDirectBtn"
+            title="if camera/mic prompt is blocked in iframe, open directly"
+            style="padding: 4px 10px; font-size: 11px; text-decoration: none; display: none"
+          >
+            open direct
+          </a>
           <button
             type="button"
             class="aqua-button aqua-button-platinum"
             id="roomCopyLinkBtn"
             style="padding: 4px 12px; font-size: 11px"
           >
-            Copy Link
+            copy link
           </button>
-          <a
-            href="index.html"
+          <button
+            type="button"
             class="aqua-button aqua-button-blue"
-            style="padding: 4px 12px; font-size: 11px; text-decoration: none"
+            id="roomLeaveBtn"
+            style="padding: 4px 12px; font-size: 11px"
           >
-            Leave
-          </a>
+            leave
+          </button>
         </div>
       </header>
 
@@ -190,16 +206,193 @@
       </main>
     </div>
 
+    <!-- Post-Call Experience & Optional Report Modal -->
+    <div
+      class="modal-backdrop"
+      id="postCallModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="postCallModalTitle"
+    >
+      <div class="modal-window" style="max-width: 440px">
+        <div class="modal-titlebar">
+          <div class="window-dots">
+            <span class="window-dot window-dot-red"></span>
+            <span class="window-dot window-dot-yellow"></span>
+            <span class="window-dot window-dot-green"></span>
+          </div>
+          <span class="modal-title" id="postCallModalTitle"
+            >how was your room?</span
+          >
+        </div>
+
+        <form id="postCallForm" novalidate>
+          <div class="modal-body">
+            <div
+              id="postCallError"
+              class="form-error-alert"
+              style="display: none"
+            ></div>
+
+            <div class="form-group">
+              <div class="star-rating-row">
+                <label class="form-label">
+                  experience <span class="form-label-optional">(optional)</span>
+                </label>
+                <span class="star-rating-text" id="postCallRatingText"></span>
+              </div>
+              <div
+                class="star-rating-group"
+                id="postCallStarRating"
+                role="radiogroup"
+                aria-label="rate your room experience from 1 to 5 stars"
+              >
+                <button type="button" class="star-rating-btn" data-rating="1" aria-label="1 star">&#9733;</button>
+                <button type="button" class="star-rating-btn" data-rating="2" aria-label="2 stars">&#9733;</button>
+                <button type="button" class="star-rating-btn" data-rating="3" aria-label="3 stars">&#9733;</button>
+                <button type="button" class="star-rating-btn" data-rating="4" aria-label="4 stars">&#9733;</button>
+                <button type="button" class="star-rating-btn" data-rating="5" aria-label="5 stars">&#9733;</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="postCallCommentInput" class="form-label">
+                quick feedback <span class="form-label-optional">(optional)</span>
+              </label>
+              <textarea
+                id="postCallCommentInput"
+                class="form-textarea"
+                maxlength="200"
+                rows="2"
+                placeholder="anything we can improve..."
+              ></textarea>
+            </div>
+
+            <!-- Minimalist White Toggle to Reveal Report Section -->
+            <div class="private-toggle-row">
+              <div class="private-toggle-copy">
+                <label for="postCallReportToggle" class="private-toggle-label"
+                  >report an issue</label
+                >
+                <span class="private-toggle-hint"
+                  >flag trolls, abuse, or broken room</span
+                >
+              </div>
+              <label class="aqua-switch" aria-label="Report an issue in this room">
+                <input type="checkbox" id="postCallReportToggle" />
+                <span class="aqua-switch-track">
+                  <span class="aqua-switch-thumb"></span>
+                </span>
+              </label>
+            </div>
+
+            <div
+              id="postCallReportFields"
+              style="display: none; flex-direction: column; gap: 10px; margin-top: 6px"
+            >
+              <div class="form-group">
+                <label for="postCallReasonSelect" class="form-label"
+                  >reason for report</label
+                >
+                <select id="postCallReasonSelect" class="form-select">
+                  <option value="" disabled selected>select a reason...</option>
+                  <option value="Inappropriate Content">
+                    inappropriate content
+                  </option>
+                  <option value="Spam or Advertising">
+                    spam or advertising
+                  </option>
+                  <option value="Harassment or Abuse">
+                    harassment or abuse
+                  </option>
+                  <option value="Broken or Invalid Link">
+                    broken or invalid link
+                  </option>
+                  <option value="Other">other</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="postCallReportDetails" class="form-label">
+                  details <span class="form-label-optional">(optional)</span>
+                </label>
+                <textarea
+                  id="postCallReportDetails"
+                  class="form-textarea"
+                  maxlength="200"
+                  rows="2"
+                  placeholder="briefly describe what happened..."
+                ></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="postCallEvidenceInput" class="form-label">
+                  screenshot <span class="form-label-optional">(optional)</span>
+                </label>
+                <div class="evidence-upload-row">
+                  <label for="postCallEvidenceInput" class="evidence-file-label">
+                    attach image
+                  </label>
+                  <input
+                    type="file"
+                    id="postCallEvidenceInput"
+                    class="evidence-file-input"
+                    accept="image/png,image/jpeg,image/webp"
+                  />
+                  <span
+                    class="evidence-file-name preserve-case"
+                    id="postCallEvidenceName"
+                    >no file chosen (max 3mb)</span
+                  >
+                  <button
+                    type="button"
+                    class="evidence-clear-btn"
+                    id="postCallEvidenceClearBtn"
+                    style="display: none"
+                  >
+                    remove
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="modal-footer"
+            style="display: flex; justify-content: space-between; align-items: center"
+          >
+            <a
+              href="index.html"
+              class="aqua-button aqua-button-platinum"
+              id="postCallSkipBtn"
+              style="text-decoration: none"
+            >
+              skip
+            </a>
+            <button
+              type="submit"
+              class="aqua-button aqua-button-blue"
+              id="postCallSubmitBtn"
+            >
+              submit &amp; exit
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/config.js"></script>
     <script src="js/supabase.js"></script>
+    <script src="js/device-guard.js"></script>
+    <script src="js/validation.js"></script>
     <script>
-      (function () {
+      (async function () {
         "use strict";
 
         const params = new URLSearchParams(window.location.search);
         const rawSlug = (params.get("r") || "").trim();
-        const safeSlug = /^[a-z0-9][a-z0-9_-]{2,50}$/i.test(rawSlug)
+        const safeSlug = /^[a-z0-9][a-z0-9_-]{2,64}$/i.test(rawSlug)
           ? rawSlug.toLowerCase()
           : "";
 
@@ -208,16 +401,53 @@
         const catEl = document.getElementById("roomCatPill");
         const liveTextEl = document.getElementById("roomLiveCountText");
         const copyBtn = document.getElementById("roomCopyLinkBtn");
+        const leaveBtn = document.getElementById("roomLeaveBtn");
+        const brandLink = document.getElementById("roomBrandLink");
+        const openDirectBtn = document.getElementById("roomOpenDirectBtn");
+
+        const postCallModal = document.getElementById("postCallModal");
+        const postCallForm = document.getElementById("postCallForm");
+        const postCallError = document.getElementById("postCallError");
+        const postCallSubmitBtn = document.getElementById("postCallSubmitBtn");
+        const postCallCommentInput = document.getElementById("postCallCommentInput");
+        const postCallReportToggle = document.getElementById("postCallReportToggle");
+        const postCallReportFields = document.getElementById("postCallReportFields");
+        const postCallReasonSelect = document.getElementById("postCallReasonSelect");
+        const postCallReportDetails = document.getElementById("postCallReportDetails");
+        const postCallEvidenceInput = document.getElementById("postCallEvidenceInput");
+        const postCallEvidenceName = document.getElementById("postCallEvidenceName");
+        const postCallEvidenceClearBtn = document.getElementById("postCallEvidenceClearBtn");
+        const starGroup = document.getElementById("postCallStarRating");
+        const ratingText = document.getElementById("postCallRatingText");
+        const starButtons = starGroup
+          ? Array.from(starGroup.querySelectorAll(".star-rating-btn"))
+          : [];
+
+        let activeRoomId = null;
+        let activeRoomTitle = (params.get("t") || "").trim() || "live room";
+        let presenceChannel = null;
+        let hasLeft = false;
+        let selectedRating = 0;
+
+        // 1. Enforce IP + Device Ban check before loading video call
+        if (
+          window.HngtGuard &&
+          typeof window.HngtGuard.checkAccess === "function"
+        ) {
+          const access = await window.HngtGuard.checkAccess();
+          if (access && access.banned) {
+            return;
+          }
+        }
 
         if (!safeSlug) {
           if (frameWrap) {
             frameWrap.innerHTML =
-              '<div class="room-error-box"><p style="margin:0;font-size:14px;">Invalid or missing room link.</p><a href="index.html" class="aqua-button aqua-button-blue" style="text-decoration:none;">Back to Directory</a></div>';
+              '<div class="room-error-box"><p style="margin:0;font-size:14px;">invalid or missing room link.</p><a href="index.html" class="aqua-button aqua-button-blue" style="text-decoration:none;">back to directory</a></div>';
           }
           return;
         }
 
-        // Format readable fallback title from slug
         const paramTitle = (params.get("t") || "").trim();
         const paramCat = (params.get("c") || "").trim();
         if (paramTitle && titleEl) {
@@ -229,11 +459,16 @@
           catEl.style.display = "inline-block";
         }
 
-        // Look up exact room metadata from Supabase active_rooms if not passed via query params
-        if (window.OpenRoomDB && typeof window.OpenRoomDB.fetchRoomBySlug === "function") {
+        // Look up room metadata & UUID from Supabase active_rooms (for reporting)
+        if (
+          window.OpenRoomDB &&
+          typeof window.OpenRoomDB.fetchRoomBySlug === "function"
+        ) {
           window.OpenRoomDB.fetchRoomBySlug(safeSlug).then(({ data }) => {
             if (!data) return;
+            activeRoomId = data.id || null;
             if (data.title && titleEl) {
+              activeRoomTitle = data.title;
               titleEl.textContent = data.title;
               document.title = data.title + " — hngt";
             }
@@ -244,19 +479,33 @@
           });
         }
 
-        // Mount embedded MiroTalk P2P room (zero login, cam/mic/screen/chat)
+        // 2. Mount embedded MiroTalk P2P iframe with explicit cross-origin permissions
+        const mirotalkOrigin = "https://p2p.mirotalk.com";
+        const mirotalkUrl = `${mirotalkOrigin}/join/${encodeURIComponent(safeSlug)}`;
+
+        if (openDirectBtn) {
+          openDirectBtn.href = mirotalkUrl;
+          openDirectBtn.style.display = "inline-flex";
+        }
+
         const iframe = document.createElement("iframe");
         iframe.className = "room-iframe";
-        iframe.src =
-          "https://p2p.mirotalk.com/join/" + encodeURIComponent(safeSlug);
-        iframe.allow =
-          "camera; microphone; fullscreen; display-capture; autoplay; clipboard-write; speaker-selection; web-share";
+        iframe.allow = [
+          `camera ${mirotalkOrigin}`,
+          `microphone ${mirotalkOrigin}`,
+          `display-capture ${mirotalkOrigin}`,
+          `fullscreen ${mirotalkOrigin}`,
+          `autoplay ${mirotalkOrigin}`,
+          `clipboard-write ${mirotalkOrigin}`,
+          `speaker-selection ${mirotalkOrigin}`,
+          `web-share ${mirotalkOrigin}`,
+        ].join("; ");
         iframe.allowFullscreen = true;
         iframe.title = "hngt live video room";
+        iframe.src = mirotalkUrl;
         if (frameWrap) frameWrap.appendChild(iframe);
 
-        // Real-time Supabase Presence tracking on shared directory channel
-        let presenceChannel = null;
+        // 3. Real-time Supabase Presence tracking on shared directory channel
         if (
           window.OpenRoomDB &&
           typeof window.OpenRoomDB.trackRoomPresence === "function"
@@ -265,11 +514,70 @@
             safeSlug,
             (count) => {
               if (liveTextEl) {
-                liveTextEl.textContent = `${Math.min(count, 8)}/8 LIVE`;
+                liveTextEl.textContent = `${Math.min(count, 8)}/8 live`;
               }
-            }
+            },
           );
         }
+
+        function teardownRoomSession() {
+          if (
+            presenceChannel &&
+            window.OpenRoomDB &&
+            typeof window.OpenRoomDB.unsubscribeFromRooms === "function"
+          ) {
+            window.OpenRoomDB.unsubscribeFromRooms(presenceChannel);
+            presenceChannel = null;
+          }
+          if (frameWrap) {
+            frameWrap.innerHTML =
+              '<div class="room-error-box"><p style="margin:0;font-size:13px;color:#b8bec8;">you left the room.</p></div>';
+          }
+        }
+
+        function triggerPostCallExperience() {
+          if (hasLeft) return;
+          hasLeft = true;
+          teardownRoomSession();
+          if (postCallModal) {
+            postCallModal.classList.add("is-open");
+          } else {
+            window.location.href = "index.html";
+          }
+        }
+
+        // Catch topbar Leave button & brand link click
+        if (leaveBtn) {
+          leaveBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            triggerPostCallExperience();
+          });
+        }
+        if (brandLink) {
+          brandLink.addEventListener("click", (e) => {
+            e.preventDefault();
+            triggerPostCallExperience();
+          });
+        }
+
+        // Catch MiroTalk's built-in red hangup button via postMessage
+        window.addEventListener("message", (event) => {
+          if (event.origin !== mirotalkOrigin) return;
+          const payload = event.data;
+          if (payload && payload.type === "mirotalk:redirect") {
+            try {
+              if (event.source && payload.id) {
+                event.source.postMessage(
+                  { type: "mirotalk:redirect:ack", id: payload.id },
+                  mirotalkOrigin,
+                );
+              }
+            } catch (e) {
+              // Ignore cross-window ack failure
+            }
+            triggerPostCallExperience();
+          }
+        });
 
         window.addEventListener("beforeunload", () => {
           if (
@@ -281,7 +589,187 @@
           }
         });
 
-        // Copy direct room link
+        // 4. Post-Call Modal: Star Rating + Collapsible Report + Screenshot Upload
+        function renderStars(hoverVal) {
+          const activeVal = hoverVal || selectedRating;
+          starButtons.forEach((btn) => {
+            const val = parseInt(btn.dataset.rating, 10);
+            btn.classList.toggle("is-active", val <= selectedRating);
+            btn.classList.toggle("is-hover", Boolean(hoverVal && val <= hoverVal));
+            btn.setAttribute("aria-checked", String(val === selectedRating));
+          });
+          if (ratingText) {
+            ratingText.textContent = activeVal ? `${activeVal} / 5` : "";
+          }
+        }
+
+        starButtons.forEach((btn) => {
+          btn.addEventListener("mouseenter", () => {
+            renderStars(parseInt(btn.dataset.rating, 10));
+          });
+          btn.addEventListener("click", () => {
+            const val = parseInt(btn.dataset.rating, 10);
+            selectedRating = selectedRating === val ? 0 : val;
+            renderStars(0);
+          });
+        });
+        if (starGroup) {
+          starGroup.addEventListener("mouseleave", () => renderStars(0));
+        }
+
+        if (postCallReportToggle && postCallReportFields) {
+          postCallReportToggle.addEventListener("change", () => {
+            postCallReportFields.style.display = postCallReportToggle.checked
+              ? "flex"
+              : "none";
+          });
+        }
+
+        function resetEvidence() {
+          if (postCallEvidenceInput) postCallEvidenceInput.value = "";
+          if (postCallEvidenceName)
+            postCallEvidenceName.textContent = "no file chosen (max 3mb)";
+          if (postCallEvidenceClearBtn)
+            postCallEvidenceClearBtn.style.display = "none";
+        }
+
+        if (postCallEvidenceInput) {
+          postCallEvidenceInput.addEventListener("change", () => {
+            const file =
+              postCallEvidenceInput.files && postCallEvidenceInput.files[0];
+            if (!file) {
+              resetEvidence();
+              return;
+            }
+            if (file.size > 3 * 1024 * 1024) {
+              if (postCallError) {
+                postCallError.textContent = "screenshot must be 3 mb or smaller.";
+                postCallError.style.display = "block";
+              }
+              resetEvidence();
+              return;
+            }
+            if (postCallError) postCallError.style.display = "none";
+            if (postCallEvidenceName)
+              postCallEvidenceName.textContent = file.name;
+            if (postCallEvidenceClearBtn)
+              postCallEvidenceClearBtn.style.display = "inline-block";
+          });
+        }
+
+        if (postCallEvidenceClearBtn) {
+          postCallEvidenceClearBtn.addEventListener("click", resetEvidence);
+        }
+
+        if (postCallForm) {
+          postCallForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (postCallError) postCallError.style.display = "none";
+
+            const commentRaw = (
+              postCallCommentInput ? postCallCommentInput.value : ""
+            ).trim();
+            const isReporting = Boolean(
+              postCallReportToggle && postCallReportToggle.checked,
+            );
+            const reason = postCallReasonSelect ? postCallReasonSelect.value : "";
+            const reportDetailsRaw = (
+              postCallReportDetails ? postCallReportDetails.value : ""
+            ).trim();
+
+            if (isReporting && !reason) {
+              if (postCallError) {
+                postCallError.textContent = "please select a reason for your report.";
+                postCallError.style.display = "block";
+              }
+              return;
+            }
+
+            if (!selectedRating && !commentRaw && !isReporting) {
+              window.location.href = "index.html";
+              return;
+            }
+
+            if (postCallSubmitBtn) {
+              postCallSubmitBtn.disabled = true;
+              postCallSubmitBtn.textContent = "submitting...";
+            }
+
+            const censor =
+              window.OpenRoomValidation &&
+              typeof window.OpenRoomValidation.censorProfanity === "function"
+                ? window.OpenRoomValidation.censorProfanity
+                : (s) => s;
+
+            try {
+              // 1. Submit experience rating/comment if provided
+              if (
+                (selectedRating > 0 || commentRaw) &&
+                window.OpenRoomDB &&
+                typeof window.OpenRoomDB.submitExperienceFeedback === "function"
+              ) {
+                await window.OpenRoomDB.submitExperienceFeedback({
+                  roomTitle: activeRoomTitle,
+                  rating: selectedRating || null,
+                  comment: censor(commentRaw),
+                });
+              }
+
+              // 2. Submit optional room report + optional screenshot proof
+              if (isReporting && window.OpenRoomDB) {
+                let evidenceUrl = null;
+                const evidenceFile =
+                  postCallEvidenceInput &&
+                  postCallEvidenceInput.files &&
+                  postCallEvidenceInput.files[0];
+
+                if (
+                  evidenceFile &&
+                  typeof window.OpenRoomDB.uploadReportEvidence === "function"
+                ) {
+                  const uploadRes =
+                    await window.OpenRoomDB.uploadReportEvidence(evidenceFile);
+                  if (uploadRes && uploadRes.error) {
+                    throw new Error(
+                      uploadRes.error.message || "failed to upload screenshot.",
+                    );
+                  }
+                  evidenceUrl = uploadRes.path || null;
+                }
+
+                if (activeRoomId && typeof window.OpenRoomDB.reportRoom === "function") {
+                  await window.OpenRoomDB.reportRoom({
+                    roomId: activeRoomId,
+                    reason,
+                    details: censor(reportDetailsRaw),
+                    evidenceUrl,
+                  });
+                } else if (typeof window.OpenRoomDB.submitExperienceFeedback === "function") {
+                  // Fallback if room already expired: still record the report + evidence path
+                  await window.OpenRoomDB.submitExperienceFeedback({
+                    roomTitle: activeRoomTitle,
+                    rating: selectedRating || null,
+                    comment: `[report: ${reason}] ${censor(reportDetailsRaw)}${evidenceUrl ? ` | evidence: ${evidenceUrl}` : ""}`,
+                  });
+                }
+              }
+
+              window.location.href = "index.html";
+            } catch (err) {
+              if (postCallError) {
+                postCallError.textContent =
+                  err.message || "could not submit. please try again.";
+                postCallError.style.display = "block";
+              }
+              if (postCallSubmitBtn) {
+                postCallSubmitBtn.disabled = false;
+                postCallSubmitBtn.textContent = "submit & exit";
+              }
+            }
+          });
+        }
+
+        // 5. Copy direct room link
         if (copyBtn) {
           copyBtn.addEventListener("click", async () => {
             const shareUrl = `${window.location.origin}/room?r=${encodeURIComponent(safeSlug)}`;
@@ -297,9 +785,9 @@
               document.execCommand("copy");
               document.body.removeChild(ta);
             }
-            copyBtn.textContent = "Copied!";
+            copyBtn.textContent = "copied!";
             setTimeout(() => {
-              copyBtn.textContent = "Copy Link";
+              copyBtn.textContent = "copy link";
             }, 1500);
           });
         }

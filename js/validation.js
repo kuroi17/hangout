@@ -17,12 +17,42 @@
 
   // Regex matching official embedded hngt rooms, MiroTalk, Google Meet, and Talky.io room URLs
   const EMBEDDED_ROOM_URL_REGEX =
-    /^https:\/\/hangouttt\.me\/room\?r=[a-z0-9][a-z0-9_-]{2,50}$/i;
+    /^https:\/\/hangouttt\.me\/room\?r=[a-z0-9][a-z0-9_-]{2,64}$/i;
   const MIROTALK_URL_REGEX =
-    /^https:\/\/p2p\.mirotalk\.com\/join\/[a-z0-9][a-z0-9_-]{1,60}\/?(\?.*)?$/i;
+    /^https:\/\/p2p\.mirotalk\.com\/join\/[a-z0-9][a-z0-9_-]{1,64}\/?(\?.*)?$/i;
   const MEET_URL_REGEX =
     /^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}(\?.*)?$/i;
-  const TALKY_URL_REGEX = /^https:\/\/talky\.io\/[a-z0-9][a-z0-9_-]{1,60}\/?(\?.*)?$/i;
+  const TALKY_URL_REGEX = /^https:\/\/talky\.io\/[a-z0-9][a-z0-9_-]{1,64}\/?(\?.*)?$/i;
+
+  // Word-boundary profanity / NSFW filter (English + Tagalog) -> auto-asterisks cleanly
+  const PROFANITY_WORDS = [
+    // English profanity & NSFW
+    "fuck", "fucking", "fucker", "fucked", "fck", "fuk", "motherfucker",
+    "shit", "shitty", "bullshit", "bitch", "bitches", "asshole", "bastard",
+    "cunt", "dick", "cock", "pussy", "whore", "slut", "porn", "porno",
+    "hentai", "nude", "nudes", "nsfw", "horny", "sexting", "blowjob",
+    "handjob", "cum", "jizz", "rape", "rapist", "nigger", "nigga",
+    "faggot", "retard", "kys",
+    // Tagalog / PH profanity & NSFW
+    "putangina", "putang", "tangina", "tanginamo", "ptangina", "pota", "puta",
+    "gago", "gagu", "tanga", "ulol", "bobo", "bubu", "tarantado", "pakyu",
+    "kupal", "punyeta", "hayop", "kantot", "kantutan", "jakol", "jabol",
+    "tite", "titi", "puke", "puki", "pekpek", "burat", "bayag", "chupa",
+    "tsupa", "bold", "libog", "malibog", "pokpok", "hindot", "iyot", "bastos"
+  ];
+
+  const PROFANITY_REGEX = new RegExp(
+    `\\b(${PROFANITY_WORDS.join("|")})\\b`,
+    "gi"
+  );
+
+  function censorProfanity(text) {
+    if (typeof text !== "string" || !text) return text || "";
+    return text.replace(PROFANITY_REGEX, (match) => {
+      if (match.length <= 2) return "*".repeat(match.length);
+      return match[0] + "*".repeat(match.length - 1);
+    });
+  }
 
   function normalizeRoomUrl(url) {
     const trimmed = (url || "").trim();
@@ -48,6 +78,7 @@
     TALKY_URL_REGEX,
     normalizeRoomUrl,
     isValidRoomUrl,
+    censorProfanity,
 
     /**
      * Validate room publication submission.
@@ -80,8 +111,8 @@
         return { isValid: false, errors, sanitizedData: null };
       }
 
-      // Title validation
-      const trimmedTitle = (title || "").trim();
+      // Title validation + profanity auto-asterisk
+      const trimmedTitle = censorProfanity((title || "").trim());
       if (!trimmedTitle) {
         errors.push("Room title is required.");
       } else if (trimmedTitle.length < 3) {
@@ -95,8 +126,8 @@
         errors.push("Please select a valid category from the list.");
       }
 
-      // Description validation (optional)
-      const trimmedDesc = (description || "").trim();
+      // Description validation (optional) + profanity auto-asterisk
+      const trimmedDesc = censorProfanity((description || "").trim());
       if (trimmedDesc.length > 30) {
         errors.push("Description must not exceed 30 characters.");
       }

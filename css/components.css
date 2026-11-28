@@ -224,6 +224,66 @@
   color: #111111;
 }
 
+/* Minimal Screenshot Evidence Upload Row */
+.evidence-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.evidence-file-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #222222;
+  background: linear-gradient(180deg, #ffffff 0%, #ededed 100%);
+  border: 1px solid #b5b5b5;
+  border-radius: 999px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.evidence-file-label:hover {
+  border-color: #8f8f8f;
+  background: linear-gradient(180deg, #ffffff 0%, #e4e4e4 100%);
+}
+
+.evidence-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.evidence-file-name {
+  font-size: 11px;
+  color: #555555;
+  max-width: 185px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.evidence-clear-btn {
+  background: transparent;
+  border: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: #a8071a;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.evidence-clear-btn:hover {
+  text-decoration: underline;
+}
+
 .meet-card-title {
   font-family: var(--font-sans);
   font-size: 16px;

@@ -56,24 +56,20 @@
     },
 
     /**
-     * Generate a clean, unique embedded hngt live room URL (real-time headcount, zero ads, no login).
+     * Generate an unguessable 24-char cryptographic embedded hngt live room URL
+     * (96-bit entropy — prevents room ID guessing/hijacking and never leaks titles).
      */
-    generateEmbeddedRoomUrl(title) {
-      const slug = (title || "room")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "")
-        .slice(0, 18) || "room";
-      const randBytes = new Uint8Array(4);
+    generateEmbeddedRoomUrl() {
+      const randBytes = new Uint8Array(12);
       if (window.crypto && window.crypto.getRandomValues) {
         window.crypto.getRandomValues(randBytes);
       } else {
-        for (let i = 0; i < 4; i++) randBytes[i] = Math.floor(Math.random() * 256);
+        for (let i = 0; i < 12; i++) randBytes[i] = Math.floor(Math.random() * 256);
       }
       const randHex = Array.from(randBytes)
         .map((b) => b.toString(16).padStart(2, "0"))
         .join("");
-      return `https://hangouttt.me/room?r=hngt-${slug}-${randHex}`;
+      return `https://hangouttt.me/room?r=hngt-${randHex}`;
     },
 
     /**
@@ -115,6 +111,10 @@
       const passcodeHash = sanitizedData.isPrivate
         ? await computeSHA256(sanitizedData.passcode)
         : null;
+      const identity =
+        window.HngtGuard && typeof window.HngtGuard.getIdentity === "function"
+          ? window.HngtGuard.getIdentity()
+          : {};
 
       const { data, error } = await window.OpenRoomDB.createRoom({
         title: sanitizedData.title,
@@ -124,6 +124,8 @@
         durationMinutes: sanitizedData.durationMinutes,
         managementTokenHash: tokenHash,
         passcodeHash,
+        creatorIpHash: identity.ipHash || null,
+        creatorDeviceHash: identity.deviceHash || null,
       });
 
       if (error) {
@@ -299,6 +301,10 @@
       const passcodeHash = sanitizedData.isPrivate
         ? await computeSHA256(sanitizedData.passcode)
         : null;
+      const identity =
+        window.HngtGuard && typeof window.HngtGuard.getIdentity === "function"
+          ? window.HngtGuard.getIdentity()
+          : {};
 
       // 5. Database Insertion via OpenRoomDB
       const { data, error } = await window.OpenRoomDB.createRoom({
@@ -309,6 +315,8 @@
         durationMinutes: sanitizedData.durationMinutes,
         managementTokenHash: tokenHash,
         passcodeHash,
+        creatorIpHash: identity.ipHash || null,
+        creatorDeviceHash: identity.deviceHash || null,
       });
 
       if (error) {
@@ -368,6 +376,10 @@
       const passcodeHash = sanitizedData.isPrivate
         ? await computeSHA256(sanitizedData.passcode)
         : null;
+      const identity =
+        window.HngtGuard && typeof window.HngtGuard.getIdentity === "function"
+          ? window.HngtGuard.getIdentity()
+          : {};
 
       const { data, error } = await window.OpenRoomDB.createRoom({
         title: sanitizedData.title,
@@ -377,6 +389,8 @@
         durationMinutes: sanitizedData.durationMinutes,
         managementTokenHash: tokenHash,
         passcodeHash,
+        creatorIpHash: identity.ipHash || null,
+        creatorDeviceHash: identity.deviceHash || null,
       });
 
       if (error) {

@@ -57,6 +57,8 @@
       durationMinutes,
       managementTokenHash,
       passcodeHash = null,
+      creatorIpHash = null,
+      creatorDeviceHash = null,
     }) {
       const db = getClient();
       if (!db) return { data: null, error: "Supabase client not initialized" };
@@ -92,6 +94,8 @@
             meet_url: meetUrl,
             management_token_hash: managementTokenHash,
             passcode_hash: passcodeHash || null,
+            creator_ip_hash: creatorIpHash || null,
+            creator_device_hash: creatorDeviceHash || null,
             expires_at: expiresAt,
           },
         ])
@@ -321,9 +325,67 @@
     },
 
     /**
-     * Submit an abuse or issue report for a room.
+     * Check if a hashed IP or device fingerprint is currently banned via RPC.
      */
-    async reportRoom({ roomId, reason, details }) {
+    async checkClientBan(ipHash, deviceHash) {
+      const db = getClient();
+      if (!db) return { banned: false };
+      const { data, error } = await db.rpc("check_client_ban", {
+        p_ip_hash: ipHash || null,
+        p_device_hash: deviceHash || null,
+      });
+      if (error || !data) return { banned: false };
+      return data;
+    },
+
+    /**
+     * Upload an optional screenshot proof image to the private write-only report-evidence bucket.
+     */
+    async uploadReportEvidence(file) {
+      const db = getClient();
+      if (!db || !file) return { path: null, error: null };
+
+      const allowedTypes = ["image/png", "image/jpeg", "image/webp"];
+      if (!allowedTypes.includes(file.type)) {
+        return {
+          path: null,
+          error: new Error("Only PNG, JPG, or WEBP images are allowed."),
+        };
+      }
+      if (file.size > 3 * 1024 * 1024) {
+        return {
+          path: null,
+          error: new Error("Screenshot must be 3 MB or smaller."),
+        };
+      }
+
+      const ext =
+        file.type === "image/png"
+          ? "png"
+          : file.type === "image/webp"
+            ? "webp"
+            : "jpg";
+      const randId =
+        window.crypto && typeof window.crypto.randomUUID === "function"
+          ? window.crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      const filePath = `${new Date().toISOString().slice(0, 10)}/${randId}.${ext}`;
+
+      const { error } = await db.storage
+        .from("report-evidence")
+        .upload(filePath, file, {
+          contentType: file.type,
+          upsert: false,
+        });
+
+      if (error) return { path: null, error };
+      return { path: `report-evidence/${filePath}`, error: null };
+    },
+
+    /**
+     * Submit an abuse or issue report for a room (with optional screenshot evidence path).
+     */
+    async reportRoom({ roomId, reason, details, evidenceUrl = null }) {
       const db = getClient();
       if (!db) return { data: null, error: "Supabase client not initialized" };
 
@@ -332,6 +394,30 @@
           room_id: roomId,
           reason,
           details: details || null,
+          evidence_url: evidenceUrl || null,
+        },
+      ]);
+
+      return { data, error };
+    },
+
+    /**
+     * Submit optional post-call star rating & comment to public.feedback.
+     */
+    async submitExperienceFeedback({ roomTitle, rating, comment }) {
+      const db = getClient();
+      if (!db) return { data: null, error: "Supabase client not initialized" };
+
+      const cleanComment = (comment || "").trim();
+      const message = cleanComment
+        ? `[room: ${roomTitle || "live room"}] ${cleanComment}`
+        : `[room: ${roomTitle || "live room"}] post-call rating`;
+
+      const { data, error } = await db.from("feedback").insert([
+        {
+          name: "room participant",
+          message,
+          rating: rating || null,
         },
       ]);
 

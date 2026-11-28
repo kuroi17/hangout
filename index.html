@@ -764,7 +764,35 @@
                 rows="3"
                 placeholder="Briefly describe what happened..."
               ></textarea>
-              <span class="form-hint">Maximum 200 characters.</span>
+            </div>
+
+            <div class="form-group">
+              <label for="reportEvidenceInput" class="form-label">
+                Screenshot
+                <span class="form-label-optional">(Optional)</span>
+              </label>
+              <div class="evidence-upload-row">
+                <label for="reportEvidenceInput" class="evidence-file-label">
+                  attach image
+                </label>
+                <input
+                  type="file"
+                  id="reportEvidenceInput"
+                  class="evidence-file-input"
+                  accept="image/png,image/jpeg,image/webp"
+                />
+                <span class="evidence-file-name preserve-case" id="reportEvidenceName"
+                  >no file chosen (max 3mb)</span
+                >
+                <button
+                  type="button"
+                  class="evidence-clear-btn"
+                  id="reportEvidenceClearBtn"
+                  style="display: none"
+                >
+                  remove
+                </button>
+              </div>
             </div>
 
             <div
@@ -1278,6 +1306,7 @@
     <script src="js/config.js"></script>
     <script src="js/google-meet.js"></script>
     <script src="js/supabase.js"></script>
+    <script src="js/device-guard.js"></script>
     <script src="js/validation.js"></script>
     <script src="js/room-manager.js"></script>
 
