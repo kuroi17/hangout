@@ -1,10 +1,10 @@
 const crypto = require("crypto");
 
 const SUPABASE_URL =
-  process.env.SUPABASE_URL || "https://ysfvlehhyhompcsrjjut.supabase.co";
+  process.env.SUPABASE_URL || "https://boduurgfvhvmbqvrfarn.supabase.co";
 const SUPABASE_ANON_KEY =
   process.env.SUPABASE_ANON_KEY ||
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzZnZsZWhoeWhvbXBjc3JqanV0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwMTY5NTYsImV4cCI6MjEwODU5Mjk1Nn0.Tmktd3ZoiN8kqT27GlD3HMM3DwjIFlO9GIBYBNCcmdo";
+  "sb_publishable_0W6eHFVqt6o7q5Lc8z9SIQ_t_08XVcl";
 const BAN_HASH_SALT = process.env.BAN_HASH_SALT || "hngt-ip-ban-salt-v1";
 
 function getClientIp(req) {
