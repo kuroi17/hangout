@@ -2,14 +2,23 @@
 
 Thank you for your interest in contributing to **hngt** ([hangouttt.me](https://hangouttt.me))!
 
-## How to Contribute
+## Getting Started
 
-1. **Fork the repository** and create your branch from `main`.
-2. **Make your changes** following the minimal, retro-inspired UI aesthetic and vanilla HTML/CSS/JS architecture.
-3. **Test locally** using any static server (e.g., `npx serve .` or VS Code Live Server).
-4. **Open a Pull Request** with a clear description of what you changed and why.
+1. **Fork the repository** and create a new branch from `main` (e.g., `fix/room-timer` or `feat/keyboard-shortcuts`).
+2. **Run locally** using any static server:
+   ```bash
+   npx serve .
+   ```
+3. **Keep changes focused:** Follow the existing vanilla HTML/CSS/JS architecture (no heavy frameworks or unnecessary build dependencies) and keep pull requests scoped to one bug fix or improvement.
+4. **Verify your changes** across desktop and mobile viewports before submitting.
 
-## Reporting Bugs & Suggesting Features
+## Guidelines
 
-- Open a GitHub Issue with steps to reproduce any bug, or describe your feature suggestion clearly.
-- Please keep all discussions respectful in accordance with our [Code of Conduct](CODE_OF_CONDUCT.md).
+- **Design & Brand Consistency:** Please preserve the minimal, retro-inspired aesthetic and lowercase copy conventions. Note that brand assets in `assets/` are reserved for official use on `hangouttt.me`.
+- **Security & Privacy:** Never commit secrets, API keys, or private credentials.
+- **Respectful Collaboration:** All contributors are expected to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Submitting Issues & Pull Requests
+
+- Use the provided GitHub Issue templates for bug reports and feature requests.
+- Fill out the Pull Request template with a clear summary of what changed and how you tested it.

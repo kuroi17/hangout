@@ -1,4 +1,18 @@
+# Local tooling & environment
 .playwright-mcp/
 .vercel
+.env
+.env.*
+.DS_Store
+Thumbs.db
+node_modules/
+
+# Internal planning docs & design scratch files
+PRD.md
+PLAN_PHASES.md
+apple-2001.png
+apple-2003.png
 assets/Screenshot*.png
+assets/font-comparison-full.png
+assets/preview.png
 promo-video/
