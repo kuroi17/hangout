@@ -94,7 +94,7 @@
                 id: r.id,
                 title: r.title,
                 category: r.category,
-                description: r.description || "No description provided.",
+                description: (r.description || "").trim(),
                 meetUrl: r.is_locked ? null : r.meet_url,
                 isLocked: Boolean(r.is_locked),
                 createdAt: r.created_at,
@@ -531,7 +531,7 @@
             </div>
           </div>
           <h3 class="meet-card-title">${safeTitle}</h3>
-          <p class="meet-card-desc">${safeDesc}</p>
+          ${safeDesc ? `<p class="meet-card-desc">${safeDesc}</p>` : ""}
           <div class="meet-card-footer">
             <div class="meet-meta-group">
               <span class="meet-time-stamp" title="Posted ${room.postedMinutesAgo}m ago">${CARD_ICONS.clock}<span>${room.postedMinutesAgo}m ago</span></span>
@@ -1866,7 +1866,7 @@
             id: newRecord.id,
             title: newRecord.title,
             category: newRecord.category,
-            description: newRecord.description || "No description provided.",
+            description: (newRecord.description || "").trim(),
             meetUrl: isLocked ? null : newRecord.meet_url,
             isLocked,
             createdAt: newRecord.created_at,
@@ -1910,7 +1910,7 @@
               ...state.rooms[idx],
               title: newRecord.title,
               category: newRecord.category,
-              description: newRecord.description || "No description provided.",
+              description: (newRecord.description || "").trim(),
               meetUrl: isLocked ? null : newRecord.meet_url,
               isLocked,
               joinCount: Number(newRecord.join_count) || 0,
@@ -2015,11 +2015,57 @@
     const acceptBtn = document.getElementById("welcomeRulesAcceptBtn");
     if (!modal || !acceptBtn) return;
 
-    // Show on every visit, new tab, and refresh so users are always informed
-    modal.classList.add("is-open");
+    const WELCOME_KEY = "hngt_welcome_accepted";
+    let alreadyAccepted = false;
+    try {
+      alreadyAccepted = window.localStorage.getItem(WELCOME_KEY) === "1";
+    } catch (err) {
+      alreadyAccepted = false;
+    }
+
+    if (!alreadyAccepted) {
+      modal.classList.add("is-open");
+    }
 
     acceptBtn.addEventListener("click", () => {
+      try {
+        window.localStorage.setItem(WELCOME_KEY, "1");
+      } catch (err) {
+        // Ignore storage errors
+      }
       modal.classList.remove("is-open");
+    });
+  }
+
+  function setupModalFocusTrap() {
+    const FOCUSABLE =
+      'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab") return;
+      const openModals = document.querySelectorAll(".modal-backdrop.is-open");
+      if (!openModals.length) return;
+
+      const activeModal = openModals[openModals.length - 1];
+      const focusables = Array.from(activeModal.querySelectorAll(FOCUSABLE)).filter(
+        (el) => el.offsetParent !== null,
+      );
+      if (!focusables.length) return;
+
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+
+      if (e.shiftKey) {
+        if (document.activeElement === first || !activeModal.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else {
+        if (document.activeElement === last || !activeModal.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     });
   }
 
@@ -2034,6 +2080,7 @@
     applyInitialCategoryParam();
     setupSearch();
     setupModal();
+    setupModalFocusTrap();
     setupWelcomeRulesModal();
     loadActiveRooms().then(highlightSharedRoomParam);
     checkManagementParam();

@@ -453,13 +453,15 @@
   justify-content: center;
   z-index: 1000;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.15s ease;
+  transition: opacity 0.15s ease, visibility 0.15s ease;
   padding: 16px;
 }
 
 .modal-backdrop.is-open {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
 }
 
@@ -1166,16 +1168,23 @@
   }
 
   .modal-backdrop {
-    padding: 10px;
+    padding: 16px 12px 24px;
+  }
+
+  .modal-window {
+    max-height: calc(100vh - 40px);
+    display: flex;
+    flex-direction: column;
   }
 
   .modal-body {
     padding: 14px;
-    max-height: 75vh;
+    max-height: 66vh;
+    overflow-y: auto;
   }
 
   .modal-footer {
-    padding: 10px 14px;
+    padding: 12px 14px 14px;
     flex-wrap: wrap;
     gap: 8px;
   }
