@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>lobby — hngt</title>
+    <meta
+      name="description"
+      content="hang out in the hngt black-and-white lobby — pick or draw your own doodle avatar, chat, and jump into live zero-account video rooms."
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://hangouttt.me/lobby" />
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+
+    <!-- Apple Aqua Stylesheets -->
+    <link rel="stylesheet" href="css/aqua-system.css" />
+    <link rel="stylesheet" href="css/layout.css" />
+    <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/lobby.css" />
+  </head>
+  <body>
+    <!-- Top Apple Pinstripe Header Area -->
+    <header class="pinstripe-header">
+      <div class="page-wrapper">
+        <div class="site-header">
+          <nav class="apple-tab-bar" aria-label="Main Navigation">
+            <a href="hangout.html" class="apple-tab-logo" title="hngt">hngt</a>
+            <ul class="apple-tab-links">
+              <li class="apple-tab-item active">
+                <a href="lobby.html" class="apple-tab-link">Lobby</a>
+              </li>
+              <li class="apple-tab-item">
+                <a href="index.html" class="apple-tab-link">Directory</a>
+              </li>
+              <li class="apple-tab-item">
+                <a href="about.html" class="apple-tab-link">About</a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+      <div class="visitor-counter-badge" aria-label="Total visitors">
+        <span class="visitor-counter-label">Visitors:</span>
+        <span class="visitor-counter-value" id="visitorCountValue">--</span>
+      </div>
+    </header>
+
+    <main class="page-wrapper">
+      <section class="lobby-section" aria-label="Interactive Lobby">
+        <div class="lobby-window">
+          <div class="lobby-titlebar">
+            <div class="lobby-titlebar-left">
+              <div class="window-dots" aria-hidden="true">
+                <span class="window-dot window-dot-red"></span>
+                <span class="window-dot window-dot-yellow"></span>
+                <span class="window-dot window-dot-green"></span>
+              </div>
+              <span class="lobby-window-title">lobby</span>
+            </div>
+            <div class="lobby-titlebar-right">
+              <span class="lobby-live-pill" aria-label="People in lobby">
+                <span class="lobby-live-dot"></span>
+                <span id="lobbyCountText">1 in lobby</span>
+              </span>
+              <button
+                type="button"
+                class="aqua-button aqua-button-platinum lobby-edit-btn"
+                id="editAvatarBtn"
+              >
+                edit avatar
+              </button>
+            </div>
+          </div>
+
+          <div class="lobby-stage-wrap">
+            <div
+              class="lobby-stage"
+              id="lobbyStage"
+              role="region"
+              aria-label="Click anywhere to walk, or click furniture to browse live rooms"
+            >
+              <!-- 4 Interactive Furniture Zones + Doorway -->
+              <button
+                type="button"
+                class="lobby-zone lobby-zone-study"
+                data-zone-category="Study Together"
+                aria-label="Study Together rooms"
+              >
+                <span class="lobby-zone-tag">study together</span>
+              </button>
+
+              <button
+                type="button"
+                class="lobby-zone lobby-zone-coding"
+                data-zone-category="Coding Buddies"
+                aria-label="Coding Buddies rooms"
+              >
+                <span class="lobby-zone-tag">coding buddies</span>
+              </button>
+
+              <button
+                type="button"
+                class="lobby-zone lobby-zone-casual"
+                data-zone-category="Casual Conversations"
+                aria-label="Casual Conversations rooms"
+              >
+                <span class="lobby-zone-tag">casual chat</span>
+              </button>
+
+              <button
+                type="button"
+                class="lobby-zone lobby-zone-gaming"
+                data-zone-category="Gaming"
+                aria-label="Gaming rooms"
+              >
+                <span class="lobby-zone-tag">gaming</span>
+              </button>
+
+              <button
+                type="button"
+                class="lobby-zone lobby-zone-door"
+                data-zone-category="Meet New People"
+                aria-label="Meet New People rooms"
+              >
+                <span class="lobby-zone-tag">meet new people</span>
+              </button>
+
+              <!-- Dynamic Live Avatars -->
+              <div class="lobby-avatars-layer" id="lobbyAvatarsLayer"></div>
+
+              <!-- Per-Avatar Anti-Troll Menu -->
+              <div
+                class="avatar-action-menu"
+                id="avatarActionMenu"
+                role="menu"
+                hidden
+              >
+                <div class="avatar-action-header" id="avatarActionName"></div>
+                <button
+                  type="button"
+                  class="avatar-action-btn"
+                  id="avatarHideDoodleBtn"
+                  role="menuitem"
+                >
+                  hide doodle
+                </button>
+                <button
+                  type="button"
+                  class="avatar-action-btn"
+                  id="avatarMuteBtn"
+                  role="menuitem"
+                >
+                  mute chat
+                </button>
+              </div>
+            </div>
+
+            <!-- Category Live Rooms Popover -->
+            <div
+              class="zone-popover"
+              id="zonePopover"
+              role="dialog"
+              aria-labelledby="zonePopoverTitle"
+              hidden
+            >
+              <div class="zone-popover-head">
+                <span class="zone-popover-title" id="zonePopoverTitle"
+                  >rooms</span
+                >
+                <button
+                  type="button"
+                  class="zone-popover-close"
+                  id="zonePopoverClose"
+                  aria-label="Close room list"
+                >
+                  &times;
+                </button>
+              </div>
+              <div class="zone-popover-list" id="zonePopoverList"></div>
+              <div class="zone-popover-foot">
+                <a
+                  href="index.html"
+                  class="zone-popover-link"
+                  id="zoneBrowseAllLink"
+                  >browse all</a
+                >
+                <a
+                  href="index.html#createmeetModal"
+                  class="zone-popover-link"
+                  >+ create meet</a
+                >
+              </div>
+            </div>
+          </div>
+
+          <form class="lobby-chatbar" id="lobbyChatForm" autocomplete="off">
+            <input
+              type="text"
+              id="lobbyChatInput"
+              class="lobby-chat-input"
+              maxlength="80"
+              placeholder="say hi, or tap the floor to walk..."
+              aria-label="Lobby chat message"
+            />
+            <button
+              type="submit"
+              class="aqua-button aqua-button-blue lobby-chat-send"
+              id="lobbyChatSendBtn"
+            >
+              send
+            </button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <!-- Pick or Draw Yourself Modal -->
+    <div
+      class="modal-backdrop"
+      id="avatarSetupModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="avatarSetupTitle"
+    >
+      <div class="modal-window" style="max-width: 500px">
+        <div class="modal-titlebar">
+          <div class="window-dots">
+            <button
+              type="button"
+              class="modal-close-trigger window-dot window-dot-red"
+              id="avatarCloseDot"
+              aria-label="Close dialog"
+            ></button>
+            <span class="window-dot window-dot-yellow"></span>
+            <span class="window-dot window-dot-green"></span>
+          </div>
+          <span class="modal-title" id="avatarSetupTitle"
+            >pick or draw yourself</span
+          >
+        </div>
+
+        <form id="avatarSetupForm" novalidate>
+          <div class="modal-body">
+            <div class="avatar-modal-grid">
+              <div class="avatar-presets-col">
+                <div class="avatar-presets-row">
+                  <button
+                    type="button"
+                    class="avatar-preset-btn is-selected"
+                    data-preset="preset:bean"
+                    aria-label="Choose cozy sweater buddy"
+                  >
+                    <img
+                      src="assets/avatar-bean.png"
+                      alt="Cozy sweater buddy"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    class="avatar-preset-btn"
+                    data-preset="preset:headphones"
+                    aria-label="Choose headphones buddy"
+                  >
+                    <img
+                      src="assets/avatar-headphones.png"
+                      alt="Headphones buddy"
+                    />
+                  </button>
+                </div>
+
+                <div class="form-group">
+                  <label for="avatarNameInput" class="form-label">
+                    nickname <span class="form-label-optional">(optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="avatarNameInput"
+                    class="form-input"
+                    maxlength="14"
+                    placeholder="guest-418"
+                  />
+                </div>
+              </div>
+
+              <div class="avatar-draw-col">
+                <div class="sketchpad-frame" id="sketchpadFrame">
+                  <canvas
+                    id="sketchpadCanvas"
+                    class="sketchpad-canvas"
+                    width="192"
+                    height="192"
+                  ></canvas>
+                  <span class="sketchpad-placeholder" id="sketchpadPlaceholder"
+                    >draw yourself</span
+                  >
+                </div>
+                <div class="sketchpad-tools">
+                  <button
+                    type="button"
+                    class="aqua-button aqua-button-platinum sketchpad-tool-btn is-active"
+                    id="toolDrawBtn"
+                  >
+                    draw
+                  </button>
+                  <button
+                    type="button"
+                    class="aqua-button aqua-button-platinum sketchpad-tool-btn"
+                    id="toolEraseBtn"
+                  >
+                    erase
+                  </button>
+                  <button
+                    type="button"
+                    class="aqua-button aqua-button-platinum sketchpad-tool-btn"
+                    id="toolClearBtn"
+                  >
+                    clear
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="modal-footer"
+            style="display: flex; justify-content: space-between; align-items: center"
+          >
+            <button
+              type="button"
+              class="aqua-button aqua-button-platinum"
+              id="avatarCancelBtn"
+            >
+              cancel
+            </button>
+            <button
+              type="submit"
+              class="aqua-button aqua-button-blue"
+              id="avatarEnterBtn"
+            >
+              enter lobby
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="page-wrapper">
+        <p class="footer-legal">
+          Copyright &copy; 2001–2003 hngt. All rights reserved.
+        </p>
+        <p class="footer-links">
+          <a href="privacy.html">Privacy Policy</a> &middot;
+          <a href="index.html">Directory</a> &middot;
+          <a href="about.html">About</a>
+        </p>
+      </div>
+    </footer>
+
+    <!-- Supabase JS v2 SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/config.js"></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/device-guard.js"></script>
+    <script src="js/validation.js"></script>
+    <script src="js/footer-modals.js"></script>
+    <script src="js/lobby.js"></script>
+  </body>
+</html>

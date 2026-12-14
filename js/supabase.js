@@ -24,6 +24,7 @@
   }
 
   const DBService = {
+    getClient,
     /**
      * Fetch all active rooms that have not expired.
      * Uses the public active_rooms view (management token hash excluded).
