@@ -169,6 +169,38 @@
   transform: translateY(0);
 }
 
+/* Live occupancy pill on furniture zones (only shown when > 0 live) */
+.lobby-zone-live {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #1f7a32;
+  background: linear-gradient(180deg, #f4fff4 0%, #e1f6e3 100%);
+  border: 1px solid #8ecf96;
+  border-radius: 999px;
+  padding: 1px 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.lobby-zone-live[hidden] {
+  display: none;
+}
+
+.lobby-zone-live-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #2f9e44;
+}
+
 .lobby-zone-study {
   left: 7%;
   top: 9%;
@@ -282,6 +314,11 @@
   display: block;
   pointer-events: none;
   image-rendering: auto;
+  transition: transform 0.12s ease;
+}
+
+.lobby-avatar.is-facing-left .lobby-avatar-img {
+  transform: scaleX(-1);
 }
 
 .lobby-avatar-name {
@@ -361,6 +398,7 @@
 
 /* Right-Side Ephemeral Chat Panel */
 .lobby-chat-panel {
+  position: relative;
   border-left: 1px solid #d4d4d8;
   background: #fbfbfc;
   display: flex;
@@ -387,10 +425,35 @@
   padding: 12px 6px;
 }
 
+.lobby-chat-empty[hidden] {
+  display: none;
+}
+
 .lobby-chat-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
   font-size: 11.5px;
   line-height: 1.38;
   color: #222222;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: background-color 0.12s ease, opacity 0.35s ease;
+}
+
+.lobby-chat-row:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.lobby-chat-row.is-vanishing {
+  opacity: 0;
+}
+
+.lobby-chat-text-wrap {
+  min-width: 0;
+  flex: 1;
   word-break: break-word;
   overflow-wrap: break-word;
 }
@@ -405,13 +468,204 @@
   color: #1c52a4;
 }
 
+/* Hover-only report/flag icon on other users' messages */
+.lobby-chat-flag-btn {
+  opacity: 0;
+  pointer-events: none;
+  border: none;
+  background: transparent;
+  color: #888890;
+  padding: 2px;
+  margin-top: 1px;
+  border-radius: 3px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: opacity 0.12s ease, color 0.12s ease, background-color 0.12s ease;
+}
+
+.lobby-chat-row:hover .lobby-chat-flag-btn,
+.lobby-chat-row:focus-within .lobby-chat-flag-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.lobby-chat-flag-btn:hover {
+  color: #c92a2a;
+  background: #fff1f0;
+}
+
+/* Quiet system join line */
+.lobby-chat-system {
+  font-size: 10.5px;
+  color: #888892;
+  padding: 1px 4px;
+  transition: opacity 0.35s ease;
+}
+
+.lobby-chat-system.is-vanishing {
+  opacity: 0;
+}
+
+/* 1-Click Video Room Invite Card in Chat Panel */
+.lobby-invite-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background: #ffffff;
+  border: 1px solid #b5ccec;
+  border-radius: 5px;
+  box-shadow: 0 1px 2px rgba(28, 82, 164, 0.06);
+  transition: opacity 0.35s ease;
+}
+
+.lobby-invite-card.is-vanishing {
+  opacity: 0;
+}
+
+.lobby-invite-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.lobby-invite-who {
+  font-size: 10px;
+  color: #5b6777;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lobby-invite-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #111111;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lobby-invite-join {
+  padding: 2px 9px;
+  font-size: 10.5px;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+/* Inline Room Invite Picker Popover (above chatbar) */
+.invite-popover {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 48px;
+  background: #ffffff;
+  border: 1px solid #a8a8ad;
+  border-radius: 6px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
+  z-index: 32;
+  overflow: hidden;
+}
+
+.invite-popover[hidden] {
+  display: none;
+}
+
+.invite-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 9px;
+  background: linear-gradient(180deg, #f5f5f6 0%, #e4e4e7 100%);
+  border-bottom: 1px solid #c6c6ca;
+  font-size: 11px;
+  font-weight: 700;
+  color: #111111;
+}
+
+.invite-popover-body {
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 190px;
+  overflow-y: auto;
+}
+
+.invite-instant-btn {
+  width: 100%;
+  padding: 5px 10px;
+  font-size: 11px;
+  text-align: center;
+}
+
+.invite-divider {
+  font-size: 10px;
+  color: #888890;
+  margin-top: 2px;
+}
+
+.invite-pick-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 7px;
+  border: 1px solid #e2e2e6;
+  border-radius: 4px;
+  background: #fafafa;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: #111111;
+  cursor: pointer;
+  text-align: left;
+}
+
+.invite-pick-btn:hover {
+  border-color: #9cc0ef;
+  background: #f2f7fe;
+}
+
+.invite-pick-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.invite-pick-cat {
+  font-size: 9.5px;
+  color: #66666e;
+  flex-shrink: 0;
+}
+
 .lobby-chatbar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   padding: 8px;
   background: linear-gradient(180deg, #fafafa 0%, #efefef 100%);
   border-top: 1px solid #d4d4d8;
+}
+
+.lobby-invite-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  flex-shrink: 0;
+  color: #333333;
+}
+
+.lobby-invite-btn.is-active {
+  border-color: #2c76df;
+  color: #1c52a4;
 }
 
 .lobby-chat-input {
@@ -426,6 +680,12 @@
   border: 1px solid #b8b8bc;
   border-radius: 4px;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: border-color 0.12s ease;
+}
+
+.lobby-chat-input.is-rejected {
+  border-color: #d93838;
+  box-shadow: 0 0 0 2px rgba(217, 56, 56, 0.16);
 }
 
 .lobby-chat-input:focus {
@@ -435,9 +695,28 @@
 }
 
 .lobby-chat-send {
-  padding: 3px 11px;
+  padding: 3px 10px;
   font-size: 11px;
   flex-shrink: 0;
+}
+
+.zone-room-live-tag {
+  display: inline-block;
+  margin-left: 5px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #1f7a32;
+}
+
+.lobby-report-quote {
+  font-size: 11.5px;
+  color: #333333;
+  background: #f6f6f8;
+  border: 1px solid #dedee2;
+  border-radius: 4px;
+  padding: 7px 9px;
+  margin-bottom: 10px;
+  word-break: break-word;
 }
 
 /* Per-Avatar Anti-Troll Popover Menu */

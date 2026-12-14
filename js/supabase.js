@@ -299,6 +299,54 @@
     },
 
     /**
+     * Read-only listener for live video room occupancy counts (no postgres_changes or duplicate presence tracking).
+     */
+    subscribeToRoomCounts(onRoomCountsChange) {
+      const db = getClient();
+      if (!db || typeof onRoomCountsChange !== "function") return null;
+      try {
+        const channel = db.channel("public:rooms:feed");
+        channel.on("presence", { event: "sync" }, () => {
+          const state = channel.presenceState() || {};
+          const roomCounts = {};
+          Object.keys(state).forEach((k) => {
+            const metas = state[k];
+            if (!Array.isArray(metas)) return;
+            const seen = new Set();
+            metas.forEach((m) => {
+              if (m && m.room_id && !seen.has(m.room_id)) {
+                seen.add(m.room_id);
+                roomCounts[m.room_id] = (roomCounts[m.room_id] || 0) + 1;
+              }
+            });
+          });
+          onRoomCountsChange(roomCounts);
+        });
+        channel.subscribe();
+        return channel;
+      } catch (err) {
+        return null;
+      }
+    },
+
+    /**
+     * Submit a lightweight lobby abuse report into public.feedback (zero new DB tables).
+     */
+    async reportLobbyMessage({ targetId, targetName, reason, messageSnippet }) {
+      const db = getClient();
+      if (!db) return { data: null, error: "Supabase client not initialized" };
+      const summary = `[lobby report] user:${targetId} (${targetName || "guest"}) | reason:${reason} | msg:"${(messageSnippet || "").slice(0, 80)}"`;
+      const { data, error } = await db.from("feedback").insert([
+        {
+          name: "lobby moderation",
+          message: summary,
+          rating: null,
+        },
+      ]);
+      return { data, error };
+    },
+
+    /**
      * Unsubscribe from an active Realtime channel to conserve connection slots.
      */
     unsubscribeFromRooms(channel) {

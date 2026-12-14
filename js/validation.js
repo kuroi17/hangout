@@ -24,34 +24,131 @@
     /^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}(\?.*)?$/i;
   const TALKY_URL_REGEX = /^https:\/\/talky\.io\/[a-z0-9][a-z0-9_-]{1,64}\/?(\?.*)?$/i;
 
-  // Word-boundary profanity / NSFW filter (English + Tagalog) -> auto-asterisks cleanly
+  // Word-boundary profanity / NSFW filter (English + Tagalog + Bisaya) -> auto-asterisks cleanly
   const PROFANITY_WORDS = [
-    // English profanity & NSFW
-    "fuck", "fucking", "fucker", "fucked", "fck", "fuk", "motherfucker",
-    "shit", "shitty", "bullshit", "bitch", "bitches", "asshole", "bastard",
-    "cunt", "dick", "cock", "pussy", "whore", "slut", "porn", "porno",
+    // English profanity, slurs & NSFW
+    "fuck", "fucking", "fucker", "fucked", "fck", "fuk", "fvck", "fuxk",
+    "motherfucker", "mofo", "shit", "shitty", "bullshit", "sht", "bitch",
+    "bitches", "btch", "asshole", "arsehole", "bastard", "cunt", "dick",
+    "dck", "cock", "pussy", "whore", "slut", "hoe", "porn", "porno",
     "hentai", "nude", "nudes", "nsfw", "horny", "sexting", "blowjob",
     "handjob", "cum", "jizz", "rape", "rapist", "nigger", "nigga",
-    "faggot", "retard", "kys",
-    // Tagalog / PH profanity & NSFW
-    "putangina", "putang", "tangina", "tanginamo", "ptangina", "pota", "puta",
-    "gago", "gagu", "tanga", "ulol", "bobo", "bubu", "tarantado", "pakyu",
-    "kupal", "punyeta", "hayop", "kantot", "kantutan", "jakol", "jabol",
-    "tite", "titi", "puke", "puki", "pekpek", "burat", "bayag", "chupa",
-    "tsupa", "bold", "libog", "malibog", "pokpok", "hindot", "iyot", "bastos"
+    "faggot", "fag", "retard", "retarded", "kys", "stfu", "gtfo",
+    "milf", "dildo", "boobs", "tits", "penis", "vagina", "orgasm",
+    // Tagalog / Bisaya / PH profanity & NSFW
+    "putangina", "putang", "tangina", "tanginamo", "ptangina", "pota",
+    "puta", "putragis", "pucha", "puchang", "gago", "gagu", "gaga",
+    "tanga", "ulol", "ulul", "bobo", "bubu", "vovo", "tarantado",
+    "pakyu", "pakyo", "kupal", "punyeta", "hayop", "hayup", "lintik",
+    "leche", "letse", "inutil", "bwisit", "bwiset", "buwisit", "kingina",
+    "taena", "taenamo", "yawa", "piste", "pisti", "giatay", "atay",
+    "buang", "boang", "kantot", "kantutan", "jakol", "jabol",
+    "tite", "titi", "etits", "oten", "utin", "puke", "puki", "pekpek",
+    "pepe", "bilat", "burat", "bayag", "chupa", "tsupa", "bold", "libog",
+    "malibog", "pokpok", "hindot", "iyot", "bastos", "suso", "dede",
+    "kangkang", "tirahin", "katol", "shabu"
   ];
 
-  const PROFANITY_REGEX = new RegExp(
-    `\\b(${PROFANITY_WORDS.join("|")})\\b`,
-    "gi"
-  );
+  const PROFANITY_SET = new Set(PROFANITY_WORDS);
+
+  const LEET_MAP = {
+    "0": "o",
+    "1": "i",
+    "3": "e",
+    "4": "a",
+    "5": "s",
+    "7": "t",
+    "8": "b",
+    "@": "a",
+    "$": "s",
+    "!": "i",
+  };
+
+  function normalizeForProfanityCheck(token) {
+    const mapped = token
+      .toLowerCase()
+      .replace(/[0134578@$!]/g, (ch) => LEET_MAP[ch] || ch)
+      .replace(/[^a-z]/g, "");
+    // Collapse elongated letters ("fuuuuck" -> "fuck", "gagooo" -> "gago")
+    const collapsed1 = mapped.replace(/(.)\1+/g, "$1");
+    const collapsed2 = mapped.replace(/(.)\1{2,}/g, "$1$1");
+    return { mapped, collapsed1, collapsed2 };
+  }
+
+  function maskToken(token) {
+    if (token.length <= 2) return "*".repeat(token.length);
+    return token[0] + "*".repeat(token.length - 1);
+  }
 
   function censorProfanity(text) {
     if (typeof text !== "string" || !text) return text || "";
-    return text.replace(PROFANITY_REGEX, (match) => {
-      if (match.length <= 2) return "*".repeat(match.length);
-      return match[0] + "*".repeat(match.length - 1);
+    return text.replace(/[a-zA-Z0-9@$!*._-]+/g, (token) => {
+      if (token.length < 3) return token;
+      const { mapped, collapsed1, collapsed2 } = normalizeForProfanityCheck(token);
+      if (
+        PROFANITY_SET.has(mapped) ||
+        PROFANITY_SET.has(collapsed2) ||
+        PROFANITY_SET.has(collapsed1)
+      ) {
+        return maskToken(token);
+      }
+      // Catch obfuscated roots embedded inside short attached tokens (e.g. "tanginaka", "putanginamo", "fuckyou")
+      if (
+        /(putangina|tangina|motherfuck|fuck|bitch|nigger|nigga|kantot|jakol|pakyu|kupal|punyeta|tarantado)/.test(
+          collapsed1
+        )
+      ) {
+        return maskToken(token);
+      }
+      return token;
     });
+  }
+
+  function collapseRepeats(text) {
+    if (typeof text !== "string" || !text) return "";
+    // Limit any repeated single character run to max 3 (e.g. "aaaaaaaa" -> "aaa")
+    return text.replace(/(.)\1{3,}/g, "$1$1$1").replace(/\s{2,}/g, " ");
+  }
+
+  function isGibberishSpam(text) {
+    if (typeof text !== "string") return false;
+    const cleaned = text.trim();
+    if (!cleaned) return false;
+
+    const words = cleaned.split(/\s+/);
+    for (const rawWord of words) {
+      // Ignore URLs
+      if (/^https?:\/\//i.test(rawWord)) continue;
+      const alnum = rawWord.replace(/[^a-z0-9]/gi, "");
+      if (alnum.length < 10) continue;
+
+      const lettersOnly = alnum.replace(/[^a-z]/gi, "");
+      const hasDigits = /\d/.test(alnum);
+      const vowelCount = (lettersOnly.match(/[aeiouy]/gi) || []).length;
+      const vowelRatio = lettersOnly.length ? vowelCount / lettersOnly.length : 0;
+
+      // 1. 6+ consecutive consonants (catches "skfnksdfnksdfsasdlk2322", "asdfghjkl")
+      if (/[bcdfghjklmnpqrstvwxz]{6,}/i.test(lettersOnly)) {
+        return true;
+      }
+      // 2. Long mixed letter+digit keyboard mash with very low vowel ratio
+      if (hasDigits && lettersOnly.length >= 8 && vowelRatio < 0.16) {
+        return true;
+      }
+      // 3. Very long unbroken word with almost no vowels
+      if (lettersOnly.length >= 14 && vowelRatio < 0.14) {
+        return true;
+      }
+      // 4. Long repeating chunk mash (allow harmless laughs like hahaha/hehehe)
+      if (
+        alnum.length >= 15 &&
+        !/^(?:ha|he|hi|ho|lo|wk)+h?$/i.test(lettersOnly) &&
+        /(.{2,4})\1{3,}/i.test(alnum)
+      ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   function normalizeRoomUrl(url) {
@@ -79,6 +176,8 @@
     normalizeRoomUrl,
     isValidRoomUrl,
     censorProfanity,
+    collapseRepeats,
+    isGibberishSpam,
 
     /**
      * Validate room publication submission.

@@ -1,7 +1,7 @@
 /**
  * hngt — Interactive 2D B&W Lobby Controller
- * Zero-DB ephemeral presence + click/WASD movement + right chat panel + Mac OS Web Audio SFX.
- * Isolated on dedicated Realtime channel ("public:lobby:v1") to optimize Supabase free tier.
+ * Zero-DB ephemeral presence + click/WASD movement + right chat panel + 1-click video room invites
+ * + live furniture occupancy badges + hover-to-flag moderation + 3-min chat auto-vanish + Mac OS SFX.
  */
 
 (function () {
@@ -14,11 +14,14 @@
   const MOVE_COOLDOWN_MS = 380;
   const PRESENCE_SYNC_DEBOUNCE_MS = 2800;
   const CHAT_COOLDOWN_MS = 2000;
+  const INVITE_COOLDOWN_MS = 6000;
   const BUBBLE_DURATION_MS = 7500;
+  const CHAT_VANISH_MS = 3 * 60 * 1000; // 3 minutes auto-vanish in chat panel
+  const MAX_CHAT_CHARS = 55;
   const MAX_CUSTOM_AVATAR_BYTES = 3800;
   const ROOMS_CACHE_TTL_MS = 30000;
   const MAX_CHAT_HISTORY = 40;
-  const KEY_WALK_SPEED = 27; // % of stage per second
+  const KEY_WALK_SPEED = 27;
 
   const PRESET_SOURCES = {
     "preset:bean": "assets/avatar-bean.png",
@@ -41,6 +44,8 @@
     "chill & chat": "study break — yap or unwind",
   };
 
+  const FLAG_ICON_SVG = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg>`;
+
   // DOM References
   const stageEl = document.getElementById("lobbyStage");
   const avatarsLayer = document.getElementById("lobbyAvatarsLayer");
@@ -53,6 +58,12 @@
   const chatEmptyEl = document.getElementById("lobbyChatEmpty");
   const chatForm = document.getElementById("lobbyChatForm");
   const chatInput = document.getElementById("lobbyChatInput");
+
+  const inviteBtn = document.getElementById("lobbyInviteBtn");
+  const invitePopover = document.getElementById("invitePopover");
+  const invitePopoverClose = document.getElementById("invitePopoverClose");
+  const inviteInstantRoomBtn = document.getElementById("inviteInstantRoomBtn");
+  const inviteActiveList = document.getElementById("inviteActiveList");
 
   const zonePopover = document.getElementById("zonePopover");
   const zonePopoverTitle = document.getElementById("zonePopoverTitle");
@@ -77,6 +88,14 @@
   const toolDrawBtn = document.getElementById("toolDrawBtn");
   const toolEraseBtn = document.getElementById("toolEraseBtn");
   const toolClearBtn = document.getElementById("toolClearBtn");
+
+  const reportModal = document.getElementById("lobbyReportModal");
+  const reportForm = document.getElementById("lobbyReportForm");
+  const reportQuote = document.getElementById("lobbyReportQuote");
+  const reportReason = document.getElementById("lobbyReportReason");
+  const reportCloseDot = document.getElementById("lobbyReportCloseDot");
+  const reportCancelBtn = document.getElementById("lobbyReportCancelBtn");
+  const reportSubmitBtn = document.getElementById("lobbyReportSubmitBtn");
 
   // =========================================================================
   // Classic Mac OS Vibes Web Audio Micro-SFX (0 KB assets, zero network calls)
@@ -136,11 +155,9 @@
           // Ignore storage failure
         }
       },
-      // Crisp Mac OS Platinum/Aqua tactile tick
       click() {
         playTone(940, 560, 0.022, 0.055, "triangle");
       },
-      // Gentle cozy paper/wood step tap while walking
       step() {
         const now = performance.now();
         if (now - lastStepAt < 260) return;
@@ -148,14 +165,18 @@
         const jitter = 0.94 + Math.random() * 0.12;
         playTone(230 * jitter, 115 * jitter, 0.032, 0.032, "sine");
       },
-      // Classic Mac iChat / Tink warm bubble send pop
       send() {
         playTone(620, 740, 0.055, 0.055, "sine", 0);
         playTone(880, 932, 0.07, 0.05, "sine", 0.045);
       },
-      // Softer warm iChat incoming message blip
       receive() {
         playTone(720, 587, 0.065, 0.045, "sine", 0);
+      },
+      arrive() {
+        playTone(523, 659, 0.07, 0.038, "sine", 0);
+      },
+      reject() {
+        playTone(210, 165, 0.06, 0.05, "triangle", 0);
       },
     };
   })();
@@ -163,17 +184,22 @@
   // Runtime State
   const state = {
     selfId: "",
-    profile: null, // { name, avatar }
+    profile: null,
     selfPos: { x: 50, y: 58 },
-    users: new Map(), // id -> { id, name, avatar, x, y, el, imgEl, nameEl, walkTimer, stepInterval, bubbleEl, bubbleTimer }
+    users: new Map(),
     hiddenDoodles: new Set(),
     mutedUsers: new Set(),
     selectedActionUserId: null,
+    pendingReport: null, // { userId, userName, text }
     channel: null,
     channelReady: false,
+    hasSyncedPresence: false,
+    roomCountsChannel: null,
+    roomPresenceCounts: {}, // slug -> live count
     supabaseClient: null,
     lastMoveSentAt: 0,
     lastChatSentAt: 0,
+    lastInviteSentAt: 0,
     presenceSyncTimer: null,
     roomsCache: { fetchedAt: 0, rooms: [] },
     activeZoneCategory: null,
@@ -186,7 +212,7 @@
   // Sketchpad State
   const sketch = {
     ctx: sketchpadCanvas ? sketchpadCanvas.getContext("2d") : null,
-    mode: "draw", // "draw" | "erase"
+    mode: "draw",
     isDrawing: false,
     hasStrokes: false,
     selectedSource: "preset:bean",
@@ -194,7 +220,7 @@
   };
 
   // =========================================================================
-  // Utilities
+  // Utilities & Content Guardrails
   // =========================================================================
 
   function clamp(val, min, max) {
@@ -208,8 +234,28 @@
     return div.innerHTML;
   }
 
+  function collapseRepeats(str) {
+    if (
+      window.OpenRoomValidation &&
+      typeof window.OpenRoomValidation.collapseRepeats === "function"
+    ) {
+      return window.OpenRoomValidation.collapseRepeats(str);
+    }
+    return String(str || "").replace(/(.)\1{3,}/g, "$1$1$1").replace(/\s{2,}/g, " ");
+  }
+
+  function isGibberishSpam(str) {
+    if (
+      window.OpenRoomValidation &&
+      typeof window.OpenRoomValidation.isGibberishSpam === "function"
+    ) {
+      return window.OpenRoomValidation.isGibberishSpam(str);
+    }
+    return false;
+  }
+
   function censorText(str) {
-    const raw = (str || "").trim();
+    const raw = collapseRepeats(String(str || "")).trim();
     if (
       window.OpenRoomValidation &&
       typeof window.OpenRoomValidation.censorProfanity === "function"
@@ -229,6 +275,19 @@
       x: Math.round(38 + Math.random() * 24),
       y: Math.round(46 + Math.random() * 24),
     };
+  }
+
+  function generateInstantSlug() {
+    const bytes = new Uint8Array(8);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    const hex = Array.from(bytes)
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    return `hngt-${hex}`;
   }
 
   function isValidAvatarValue(val) {
@@ -562,6 +621,12 @@
   }
 
   function setupAvatarModal() {
+    if (avatarNameInput) {
+      avatarNameInput.addEventListener("input", () => {
+        const next = collapseRepeats(avatarNameInput.value);
+        if (next !== avatarNameInput.value) avatarNameInput.value = next;
+      });
+    }
     if (avatarCloseDot) {
       avatarCloseDot.addEventListener("click", () => {
         MacSfx.click();
@@ -596,7 +661,8 @@
           (state.profile && state.profile.name) ||
           (avatarNameInput && avatarNameInput.placeholder) ||
           randomGuestName();
-        const finalName = (censorText(rawName) || fallbackName).slice(0, 14);
+        const cleanedName = isGibberishSpam(rawName) ? "" : censorText(rawName);
+        const finalName = (cleanedName || fallbackName).slice(0, 14);
 
         let finalAvatar = "preset:bean";
         if (sketch.selectedSource === "custom") {
@@ -630,22 +696,59 @@
   }
 
   // =========================================================================
-  // Avatars DOM + Speech Bubbles + Chat Panel Feed + Anti-Troll Menu
+  // Chat Panel (3-min Auto-Vanish + Hover Flag Icon + System Join + Invite Card)
   // =========================================================================
 
-  function updateLobbyCountBadge() {
-    if (!lobbyCountText) return;
-    const count = Math.max(1, state.users.size);
-    lobbyCountText.textContent = `${count} in lobby`;
+  function syncChatEmptyState() {
+    if (!chatMessagesEl || !chatEmptyEl) return;
+    const hasEntries = Boolean(
+      chatMessagesEl.querySelector(".lobby-chat-row, .lobby-chat-system, .lobby-invite-card")
+    );
+    chatEmptyEl.hidden = hasEntries;
+  }
+
+  function scheduleChatEntryVanish(entryEl) {
+    setTimeout(() => {
+      if (!entryEl || !entryEl.parentNode) return;
+      entryEl.classList.add("is-vanishing");
+      setTimeout(() => {
+        if (entryEl.parentNode) entryEl.parentNode.removeChild(entryEl);
+        syncChatEmptyState();
+      }, 360);
+    }, CHAT_VANISH_MS);
+  }
+
+  function trimChatHistory() {
+    if (!chatMessagesEl) return;
+    const entries = chatMessagesEl.querySelectorAll(
+      ".lobby-chat-row, .lobby-chat-system, .lobby-invite-card"
+    );
+    if (entries.length > MAX_CHAT_HISTORY) {
+      entries[0].remove();
+    }
+    chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+  }
+
+  function appendSystemLine(text) {
+    if (!chatMessagesEl || !text) return;
+    const line = document.createElement("div");
+    line.className = "lobby-chat-system";
+    line.textContent = text;
+    chatMessagesEl.appendChild(line);
+    syncChatEmptyState();
+    trimChatHistory();
+    scheduleChatEntryVanish(line);
   }
 
   function appendChatPanelMessage(userId, authorName, text) {
     if (!chatMessagesEl || state.mutedUsers.has(userId)) return;
-    if (chatEmptyEl) chatEmptyEl.hidden = true;
 
     const row = document.createElement("div");
     row.className = "lobby-chat-row";
     row.dataset.userId = userId;
+
+    const textWrap = document.createElement("div");
+    textWrap.className = "lobby-chat-text-wrap";
 
     const nameSpan = document.createElement("span");
     nameSpan.className =
@@ -655,16 +758,174 @@
     const msgSpan = document.createElement("span");
     msgSpan.textContent = text;
 
-    row.appendChild(nameSpan);
-    row.appendChild(msgSpan);
-    chatMessagesEl.appendChild(row);
+    textWrap.appendChild(nameSpan);
+    textWrap.appendChild(msgSpan);
+    row.appendChild(textWrap);
 
-    // Cap ephemeral chat history in memory (no DB bloat)
-    const rows = chatMessagesEl.querySelectorAll(".lobby-chat-row");
-    if (rows.length > MAX_CHAT_HISTORY) {
-      rows[0].remove();
+    // Hover-only flag/report icon strictly on OTHER users' messages
+    if (userId !== state.selfId) {
+      const flagBtn = document.createElement("button");
+      flagBtn.type = "button";
+      flagBtn.className = "lobby-chat-flag-btn";
+      flagBtn.title = "flag message";
+      flagBtn.setAttribute("aria-label", `Flag message from ${authorName}`);
+      flagBtn.innerHTML = FLAG_ICON_SVG;
+      flagBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        MacSfx.click();
+        openLobbyReportModal(userId, authorName, text);
+      });
+      row.appendChild(flagBtn);
     }
-    chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+
+    chatMessagesEl.appendChild(row);
+    syncChatEmptyState();
+    trimChatHistory();
+    scheduleChatEntryVanish(row);
+  }
+
+  function appendInviteCard(userId, authorName, roomTitle, roomHref) {
+    if (!chatMessagesEl || state.mutedUsers.has(userId)) return;
+    if (!roomHref || !roomTitle) return;
+
+    const card = document.createElement("div");
+    card.className = "lobby-invite-card";
+    card.dataset.userId = userId;
+
+    const copy = document.createElement("div");
+    copy.className = "lobby-invite-copy";
+
+    const who = document.createElement("div");
+    who.className = "lobby-invite-who";
+    who.textContent = `${authorName} invited to video room`;
+
+    const title = document.createElement("div");
+    title.className = "lobby-invite-title";
+    title.textContent = roomTitle;
+
+    copy.appendChild(who);
+    copy.appendChild(title);
+
+    const joinLink = document.createElement("a");
+    joinLink.className = "aqua-button aqua-button-blue lobby-invite-join";
+    joinLink.href = roomHref;
+    joinLink.target = "_blank";
+    joinLink.rel = "noopener noreferrer";
+    joinLink.textContent = "join";
+    joinLink.addEventListener("click", () => MacSfx.click());
+
+    card.appendChild(copy);
+    card.appendChild(joinLink);
+    chatMessagesEl.appendChild(card);
+
+    syncChatEmptyState();
+    trimChatHistory();
+    scheduleChatEntryVanish(card);
+  }
+
+  // =========================================================================
+  // Hover Flag / Report Modal Controller
+  // =========================================================================
+
+  function openLobbyReportModal(userId, userName, text) {
+    if (!reportModal) return;
+    stopKeyboardWalk();
+    state.pendingReport = { userId, userName, text };
+    if (reportQuote) {
+      reportQuote.textContent = `${userName}: "${text}"`;
+    }
+    if (reportSubmitBtn) {
+      reportSubmitBtn.disabled = false;
+      reportSubmitBtn.textContent = "flag & mute";
+    }
+    reportModal.classList.add("is-open");
+  }
+
+  function closeLobbyReportModal() {
+    if (!reportModal) return;
+    reportModal.classList.remove("is-open");
+    state.pendingReport = null;
+  }
+
+  function setupReportModal() {
+    if (reportCloseDot) {
+      reportCloseDot.addEventListener("click", () => {
+        MacSfx.click();
+        closeLobbyReportModal();
+      });
+    }
+    if (reportCancelBtn) {
+      reportCancelBtn.addEventListener("click", () => {
+        MacSfx.click();
+        closeLobbyReportModal();
+      });
+    }
+    if (reportModal) {
+      reportModal.addEventListener("click", (e) => {
+        if (e.target === reportModal) closeLobbyReportModal();
+      });
+    }
+    if (reportForm) {
+      reportForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!state.pendingReport) return;
+        const { userId, userName, text } = state.pendingReport;
+        const reason = reportReason ? reportReason.value : "Other";
+
+        if (reportSubmitBtn) {
+          reportSubmitBtn.disabled = true;
+          reportSubmitBtn.textContent = "flagging...";
+        }
+
+        // Mute user & hide custom doodle immediately on client
+        state.mutedUsers.add(userId);
+        state.hiddenDoodles.add(userId);
+        const target = state.users.get(userId);
+        if (target) {
+          if (target.imgEl) target.imgEl.src = resolveAvatarSrc(target);
+          if (target.bubbleEl && target.bubbleEl.parentNode) {
+            target.bubbleEl.parentNode.removeChild(target.bubbleEl);
+            target.bubbleEl = null;
+          }
+        }
+        if (chatMessagesEl) {
+          chatMessagesEl
+            .querySelectorAll(`[data-user-id="${CSS.escape(userId)}"]`)
+            .forEach((el) => el.remove());
+          syncChatEmptyState();
+        }
+
+        if (
+          window.OpenRoomDB &&
+          typeof window.OpenRoomDB.reportLobbyMessage === "function"
+        ) {
+          try {
+            await window.OpenRoomDB.reportLobbyMessage({
+              targetId: userId,
+              targetName: userName,
+              reason,
+              messageSnippet: text,
+            });
+          } catch (err) {
+            // Keep local mute active even if network fails
+          }
+        }
+
+        MacSfx.click();
+        closeLobbyReportModal();
+        appendSystemLine(`flagged & muted ${userName}`);
+      });
+    }
+  }
+
+  // =========================================================================
+  // Avatars DOM + Facing Flip + Speech Bubbles + Anti-Troll Menu
+  // =========================================================================
+
+  function updateLobbyCountBadge() {
+    if (!lobbyCountText) return;
+    const count = Math.max(1, state.users.size);
+    lobbyCountText.textContent = `${count} in lobby`;
   }
 
   function upsertAvatar(id, name, avatar, x, y, animateMove, playSteps = false) {
@@ -698,7 +959,6 @@
       el.appendChild(spriteWrap);
       el.appendChild(label);
 
-      // Clicking other avatars opens hide/mute menu; self-avatar click is intentionally disabled
       if (id !== state.selfId) {
         el.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -740,6 +1000,13 @@
 
     const dx = clampedX - user.x;
     const dy = clampedY - user.y;
+    // Flip avatar horizontally to face left/right movement direction
+    if (dx < -0.15) {
+      user.el.classList.add("is-facing-left");
+    } else if (dx > 0.15) {
+      user.el.classList.remove("is-facing-left");
+    }
+
     const dist = Math.hypot(dx, dy);
     if (dist > 0.05) {
       user.x = clampedX;
@@ -785,8 +1052,8 @@
     if (state.mutedUsers.has(userId)) return;
     const user = state.users.get(userId);
     if (!user || !user.el) return;
-    const text = censorText(String(rawText || "")).slice(0, 80);
-    if (!text) return;
+    const text = censorText(String(rawText || "")).slice(0, MAX_CHAT_CHARS);
+    if (!text || isGibberishSpam(text)) return;
 
     if (addToPanel) {
       appendChatPanelMessage(userId, user.name, text);
@@ -891,7 +1158,7 @@
   }
 
   // =========================================================================
-  // Supabase Realtime ("public:lobby:v1" — Ephemeral Presence + Broadcast)
+  // Supabase Realtime ("public:lobby:v1") + Live Room Occupancy Badges
   // =========================================================================
 
   function trackSelfPresence() {
@@ -956,7 +1223,9 @@
         if (!meta || !meta.id) return;
         activeIds.add(meta.id);
         if (meta.id === state.selfId) return;
+
         const existing = state.users.get(meta.id);
+        const isNewArrival = !existing && state.hasSyncedPresence;
         upsertAvatar(
           meta.id,
           meta.name,
@@ -965,6 +1234,12 @@
           existing ? existing.y : meta.y,
           false
         );
+
+        if (isNewArrival && !state.mutedUsers.has(meta.id)) {
+          const safeName = censorText(String(meta.name || "guest")).slice(0, 14) || "guest";
+          appendSystemLine(`${safeName} walked in`);
+          MacSfx.arrive();
+        }
       });
 
       Array.from(state.users.keys()).forEach((uid) => {
@@ -972,6 +1247,8 @@
           removeAvatar(uid);
         }
       });
+
+      state.hasSyncedPresence = true;
       updateLobbyCountBadge();
     });
 
@@ -997,6 +1274,24 @@
       showSpeechBubble(payload.id, payload.text, true);
     });
 
+    channel.on("broadcast", { event: "invite" }, ({ payload }) => {
+      if (!payload || !payload.id || payload.id === state.selfId) return;
+      if (state.mutedUsers.has(payload.id)) return;
+      const slug =
+        typeof payload.slug === "string" && /^[a-z0-9][a-z0-9_-]{2,64}$/i.test(payload.slug)
+          ? payload.slug.toLowerCase()
+          : "";
+      if (!slug) return;
+      const safeTitle = censorText(String(payload.title || "live room")).slice(0, 26) || "live room";
+      const safeCat = String(payload.category || "Casual Conversations").slice(0, 24);
+      const href = `room.html?r=${encodeURIComponent(slug)}&t=${encodeURIComponent(safeTitle)}&c=${encodeURIComponent(safeCat)}`;
+      const sender = state.users.get(payload.id);
+      const senderName = (sender && sender.name) || censorText(String(payload.name || "guest")).slice(0, 14) || "guest";
+      MacSfx.receive();
+      appendInviteCard(payload.id, senderName, safeTitle, href);
+      showSpeechBubble(payload.id, `join ${safeTitle}!`, false);
+    });
+
     channel.subscribe((status) => {
       if (status === "SUBSCRIBED") {
         state.channelReady = true;
@@ -1011,6 +1306,7 @@
 
   function disconnectLobbyRealtime() {
     state.channelReady = false;
+    state.hasSyncedPresence = false;
     if (state.presenceSyncTimer) {
       clearTimeout(state.presenceSyncTimer);
       state.presenceSyncTimer = null;
@@ -1025,8 +1321,183 @@
     state.channel = null;
   }
 
+  function connectRoomCountsListener() {
+    if (
+      state.roomCountsChannel ||
+      !window.OpenRoomDB ||
+      typeof window.OpenRoomDB.subscribeToRoomCounts !== "function"
+    ) {
+      return;
+    }
+    state.roomCountsChannel = window.OpenRoomDB.subscribeToRoomCounts((counts) => {
+      state.roomPresenceCounts = counts || {};
+      updateFurnitureLiveBadges();
+    });
+  }
+
+  function disconnectRoomCountsListener() {
+    if (
+      state.roomCountsChannel &&
+      window.OpenRoomDB &&
+      typeof window.OpenRoomDB.unsubscribeFromRooms === "function"
+    ) {
+      window.OpenRoomDB.unsubscribeFromRooms(state.roomCountsChannel);
+    }
+    state.roomCountsChannel = null;
+  }
+
+  function updateFurnitureLiveBadges() {
+    const rooms = state.roomsCache.rooms || [];
+    const countsByCategory = {};
+    rooms.forEach((room) => {
+      const slug = getEmbeddedRoomSlug(room.meet_url);
+      if (!slug) return;
+      const live = Math.max(0, Number(state.roomPresenceCounts[slug]) || 0);
+      if (live > 0 && room.category) {
+        countsByCategory[room.category] = (countsByCategory[room.category] || 0) + live;
+      }
+    });
+
+    document.querySelectorAll("[data-zone-live]").forEach((badge) => {
+      const cat = badge.getAttribute("data-zone-live");
+      const count = countsByCategory[cat] || 0;
+      if (count > 0) {
+        badge.innerHTML = `<span class="lobby-zone-live-dot"></span>${count} live`;
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+    });
+  }
+
   // =========================================================================
-  // Stage Click-to-Walk, WASD / Arrow Keys, & Chat Submission
+  // 1-Click Video Room Invite Picker (Lobby -> Video Room Bridge)
+  // =========================================================================
+
+  function closeInvitePopover() {
+    if (invitePopover) invitePopover.hidden = true;
+    if (inviteBtn) inviteBtn.classList.remove("is-active");
+  }
+
+  function sendRoomInvite(slug, title, category) {
+    if (!state.profile || !slug) return;
+    const now = Date.now();
+    if (now - state.lastInviteSentAt < INVITE_COOLDOWN_MS) {
+      MacSfx.reject();
+      return;
+    }
+    state.lastInviteSentAt = now;
+    const safeTitle = censorText(String(title || "lobby hangout")).slice(0, 26) || "lobby hangout";
+    const safeCat = String(category || "Casual Conversations");
+    const href = `room.html?r=${encodeURIComponent(slug)}&t=${encodeURIComponent(safeTitle)}&c=${encodeURIComponent(safeCat)}`;
+
+    MacSfx.send();
+    closeInvitePopover();
+    appendInviteCard(state.selfId, state.profile.name, safeTitle, href);
+    showSpeechBubble(state.selfId, `join ${safeTitle}!`, false);
+
+    if (state.channel && state.channelReady) {
+      state.channel.send({
+        type: "broadcast",
+        event: "invite",
+        payload: {
+          id: state.selfId,
+          name: state.profile.name,
+          slug,
+          title: safeTitle,
+          category: safeCat,
+        },
+      });
+    }
+  }
+
+  async function openInvitePopover() {
+    if (!invitePopover || !inviteActiveList) return;
+    if (!state.profile) {
+      openAvatarModal();
+      return;
+    }
+    closeZonePopover();
+    closeAvatarActionMenu();
+
+    invitePopover.hidden = false;
+    if (inviteBtn) inviteBtn.classList.add("is-active");
+    inviteActiveList.innerHTML = `<div class="zone-room-sub">loading...</div>`;
+
+    const allRooms = await fetchCachedRooms();
+    const visible = allRooms
+      .filter((r) => {
+        if (r.is_locked) return false;
+        const slug = getEmbeddedRoomSlug(r.meet_url);
+        if (!slug) return false;
+        const lowerTitle = (r.title || "").trim().toLowerCase();
+        const live = Number(state.roomPresenceCounts[slug]) || 0;
+        if (!r.description && SECONDARY_EVERGREEN_TITLES.has(lowerTitle) && live === 0) {
+          return false;
+        }
+        return true;
+      })
+      .slice(0, 5);
+
+    if (!visible.length) {
+      inviteActiveList.innerHTML = `<div class="zone-room-sub">no public rooms yet</div>`;
+      return;
+    }
+
+    inviteActiveList.innerHTML = "";
+    visible.forEach((room) => {
+      const slug = getEmbeddedRoomSlug(room.meet_url);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "invite-pick-btn";
+      const live = Number(state.roomPresenceCounts[slug]) || 0;
+      const catShort = live > 0 ? `${live} live` : (room.category || "").toLowerCase();
+      btn.innerHTML = `<span class="invite-pick-title">${escapeHTML(room.title || "room")}</span><span class="invite-pick-cat">${escapeHTML(catShort)}</span>`;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        sendRoomInvite(slug, room.title || "live room", room.category || "Casual Conversations");
+      });
+      inviteActiveList.appendChild(btn);
+    });
+  }
+
+  function setupInvitePicker() {
+    if (inviteBtn) {
+      inviteBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        MacSfx.click();
+        if (invitePopover && !invitePopover.hidden) {
+          closeInvitePopover();
+        } else {
+          openInvitePopover();
+        }
+      });
+    }
+    if (invitePopoverClose) {
+      invitePopoverClose.addEventListener("click", (e) => {
+        e.stopPropagation();
+        MacSfx.click();
+        closeInvitePopover();
+      });
+    }
+    if (inviteInstantRoomBtn) {
+      inviteInstantRoomBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!state.profile) {
+          openAvatarModal();
+          return;
+        }
+        const slug = generateInstantSlug();
+        const roomTitle = `${state.profile.name}'s room`.slice(0, 24);
+        sendRoomInvite(slug, roomTitle, "Casual Conversations");
+        const href = `room.html?r=${encodeURIComponent(slug)}&t=${encodeURIComponent(roomTitle)}&c=${encodeURIComponent("Casual Conversations")}`;
+        window.open(href, "_blank", "noopener,noreferrer");
+      });
+    }
+  }
+
+  // =========================================================================
+  // Stage Click-to-Walk, WASD / Arrow Keys, & Chat Submission (Anti-Spam)
   // =========================================================================
 
   const MOVE_KEY_MAP = {
@@ -1122,12 +1593,18 @@
   function setupKeyboardWalking() {
     window.addEventListener("keydown", (e) => {
       if (isTypingInField()) return;
-      if (setupModal && setupModal.classList.contains("is-open")) return;
+      if (
+        (setupModal && setupModal.classList.contains("is-open")) ||
+        (reportModal && reportModal.classList.contains("is-open"))
+      ) {
+        return;
+      }
       if (!state.profile) return;
       const dir = MOVE_KEY_MAP[String(e.key || "").toLowerCase()];
       if (!dir) return;
       e.preventDefault();
       closeZonePopover();
+      closeInvitePopover();
       closeAvatarActionMenu();
       state.heldKeys.add(dir);
       if (!state.keyRafId) {
@@ -1150,11 +1627,19 @@
     });
   }
 
+  function flashChatInputRejected() {
+    if (!chatInput) return;
+    MacSfx.reject();
+    chatInput.classList.add("is-rejected");
+    setTimeout(() => chatInput.classList.remove("is-rejected"), 450);
+  }
+
   function setupStageInteraction() {
     if (!stageEl) return;
 
     stageEl.addEventListener("click", (e) => {
       closeAvatarActionMenu();
+      closeInvitePopover();
       if (e.target.closest(".lobby-zone") || e.target.closest(".lobby-avatar")) {
         return;
       }
@@ -1182,6 +1667,16 @@
       broadcastSelfMove(false);
     });
 
+    // Live repeat-key guard: holding 'a' caps cleanly at "aaa" while typing
+    if (chatInput) {
+      chatInput.addEventListener("input", () => {
+        const next = collapseRepeats(chatInput.value).slice(0, MAX_CHAT_CHARS);
+        if (next !== chatInput.value) {
+          chatInput.value = next;
+        }
+      });
+    }
+
     if (chatForm && chatInput) {
       chatForm.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -1192,7 +1687,16 @@
         const now = Date.now();
         if (now - state.lastChatSentAt < CHAT_COOLDOWN_MS) return;
 
-        const cleaned = censorText(chatInput.value).slice(0, 80);
+        const collapsed = collapseRepeats(chatInput.value).trim().slice(0, MAX_CHAT_CHARS);
+        if (!collapsed) return;
+
+        // Block random keyboard mash gibberish (e.g. "skfnksdfnksdfsasdlk2322")
+        if (isGibberishSpam(collapsed)) {
+          flashChatInputRejected();
+          return;
+        }
+
+        const cleaned = censorText(collapsed).slice(0, MAX_CHAT_CHARS);
         if (!cleaned) return;
 
         state.lastChatSentAt = now;
@@ -1245,6 +1749,7 @@
     const { data } = await window.OpenRoomDB.fetchActiveRooms("all");
     const rows = Array.isArray(data) ? data : [];
     state.roomsCache = { fetchedAt: now, rooms: rows };
+    updateFurnitureLiveBadges();
     return rows;
   }
 
@@ -1259,6 +1764,7 @@
   async function openZonePopover(category, zoneBtn) {
     if (!zonePopover || !zonePopoverList || !zonePopoverTitle) return;
     closeAvatarActionMenu();
+    closeInvitePopover();
 
     document.querySelectorAll(".lobby-zone.is-active").forEach((z) => {
       z.classList.remove("is-active");
@@ -1277,11 +1783,20 @@
     const matching = allRooms
       .filter((r) => {
         if (r.category !== category) return false;
+        const slug = getEmbeddedRoomSlug(r.meet_url);
+        const live = slug ? Number(state.roomPresenceCounts[slug]) || 0 : 0;
         const lowerTitle = (r.title || "").trim().toLowerCase();
-        if (!r.description && SECONDARY_EVERGREEN_TITLES.has(lowerTitle)) {
+        if (!r.description && SECONDARY_EVERGREEN_TITLES.has(lowerTitle) && live === 0) {
           return false;
         }
         return true;
+      })
+      .sort((a, b) => {
+        const slugA = getEmbeddedRoomSlug(a.meet_url);
+        const slugB = getEmbeddedRoomSlug(b.meet_url);
+        const liveA = slugA ? Number(state.roomPresenceCounts[slugA]) || 0 : 0;
+        const liveB = slugB ? Number(state.roomPresenceCounts[slugB]) || 0 : 0;
+        return liveB - liveA;
       })
       .slice(0, 4);
 
@@ -1297,12 +1812,15 @@
         const desc = escapeHTML(
           room.description || EVERGREEN_VIBE_PROMPTS[lowerTitle] || "open room"
         );
+        const slug = getEmbeddedRoomSlug(room.meet_url);
+        const live = slug ? Number(state.roomPresenceCounts[slug]) || 0 : 0;
+        const liveBadge = live > 0 ? `<span class="zone-room-live-tag">${live} live</span>` : "";
         const href = escapeHTML(getRoomHref(room));
         const targetAttr = room.is_locked ? "" : ` target="_blank" rel="noopener noreferrer"`;
         return `
           <div class="zone-room-row">
             <div class="zone-room-info">
-              <div class="zone-room-title">${title}</div>
+              <div class="zone-room-title">${title}${liveBadge}</div>
               <div class="zone-room-sub">${desc}</div>
             </div>
             <a href="${href}"${targetAttr} class="aqua-button aqua-button-blue zone-room-join">join</a>
@@ -1337,7 +1855,9 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         closeZonePopover();
+        closeInvitePopover();
         closeAvatarActionMenu();
+        closeLobbyReportModal();
         if (setupModal && setupModal.classList.contains("is-open") && state.hasEnteredLobby) {
           closeAvatarModal(false);
         }
@@ -1361,7 +1881,9 @@
     setupSfxToggle();
     setupSketchpad();
     setupAvatarModal();
+    setupReportModal();
     setupAvatarActionMenu();
+    setupInvitePicker();
     setupStageInteraction();
     setupKeyboardWalking();
     setupZones();
@@ -1382,22 +1904,31 @@
       );
       if (!document.hidden) {
         connectLobbyRealtime();
+        connectRoomCountsListener();
       }
     } else {
       openAvatarModal();
+      if (!document.hidden) {
+        connectRoomCountsListener();
+      }
     }
 
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         stopKeyboardWalk();
         disconnectLobbyRealtime();
-      } else if (state.hasEnteredLobby && state.profile) {
-        connectLobbyRealtime();
+        disconnectRoomCountsListener();
+      } else {
+        connectRoomCountsListener();
+        if (state.hasEnteredLobby && state.profile) {
+          connectLobbyRealtime();
+        }
       }
     });
 
     window.addEventListener("beforeunload", () => {
       disconnectLobbyRealtime();
+      disconnectRoomCountsListener();
     });
   }
 

@@ -134,6 +134,7 @@
                   data-zone-category="Study Together"
                   aria-label="Study Together rooms"
                 >
+                  <span class="lobby-zone-live" data-zone-live="Study Together" hidden></span>
                   <span class="lobby-zone-tag">study together</span>
                 </button>
 
@@ -143,6 +144,7 @@
                   data-zone-category="Coding Buddies"
                   aria-label="Coding Buddies rooms"
                 >
+                  <span class="lobby-zone-live" data-zone-live="Coding Buddies" hidden></span>
                   <span class="lobby-zone-tag">coding buddies</span>
                 </button>
 
@@ -152,6 +154,7 @@
                   data-zone-category="Casual Conversations"
                   aria-label="Casual Conversations rooms"
                 >
+                  <span class="lobby-zone-live" data-zone-live="Casual Conversations" hidden></span>
                   <span class="lobby-zone-tag">casual chat</span>
                 </button>
 
@@ -161,6 +164,7 @@
                   data-zone-category="Gaming"
                   aria-label="Gaming rooms"
                 >
+                  <span class="lobby-zone-live" data-zone-live="Gaming" hidden></span>
                   <span class="lobby-zone-tag">gaming</span>
                 </button>
 
@@ -170,6 +174,7 @@
                   data-zone-category="Meet New People"
                   aria-label="Meet New People rooms"
                 >
+                  <span class="lobby-zone-live" data-zone-live="Meet New People" hidden></span>
                   <span class="lobby-zone-tag">meet new people</span>
                 </button>
 
@@ -252,12 +257,63 @@
                   chat shows up here
                 </div>
               </div>
+
+              <!-- 1-Click Room Invite Picker -->
+              <div class="invite-popover" id="invitePopover" hidden>
+                <div class="invite-popover-head">
+                  <span>invite lobby to video room</span>
+                  <button
+                    type="button"
+                    class="zone-popover-close"
+                    id="invitePopoverClose"
+                    aria-label="Close invite picker"
+                  >
+                    &times;
+                  </button>
+                </div>
+                <div class="invite-popover-body">
+                  <button
+                    type="button"
+                    class="aqua-button aqua-button-blue invite-instant-btn"
+                    id="inviteInstantRoomBtn"
+                  >
+                    + start instant video room
+                  </button>
+                  <div class="invite-divider">or pick an active room</div>
+                  <div id="inviteActiveList"></div>
+                </div>
+              </div>
+
               <form class="lobby-chatbar" id="lobbyChatForm" autocomplete="off">
+                <button
+                  type="button"
+                  class="aqua-button aqua-button-platinum lobby-invite-btn"
+                  id="lobbyInviteBtn"
+                  title="invite to video room"
+                  aria-label="Invite lobby to a video room"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"
+                    />
+                    <rect x="2" y="6" width="14" height="12" rx="2" />
+                  </svg>
+                </button>
                 <input
                   type="text"
                   id="lobbyChatInput"
                   class="lobby-chat-input"
-                  maxlength="80"
+                  maxlength="55"
                   placeholder="say hi..."
                   aria-label="Lobby chat message"
                 />
@@ -450,6 +506,68 @@
               id="avatarEnterBtn"
             >
               enter lobby
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Report & Ban Flag Modal (for flagged lobby chat messages) -->
+    <div
+      class="modal-backdrop"
+      id="lobbyReportModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lobbyReportTitle"
+    >
+      <div class="modal-window" style="max-width: 390px">
+        <div class="modal-titlebar">
+          <div class="window-dots">
+            <button
+              type="button"
+              class="window-dot window-dot-red"
+              id="lobbyReportCloseDot"
+              aria-label="Close dialog"
+              style="padding: 0; cursor: pointer"
+            ></button>
+            <span class="window-dot window-dot-yellow"></span>
+            <span class="window-dot window-dot-green"></span>
+          </div>
+          <span class="modal-title" id="lobbyReportTitle">flag message</span>
+        </div>
+
+        <form id="lobbyReportForm" novalidate>
+          <div class="modal-body">
+            <div class="lobby-report-quote" id="lobbyReportQuote"></div>
+            <div class="form-group">
+              <label for="lobbyReportReason" class="form-label">reason</label>
+              <select id="lobbyReportReason" class="form-select" required>
+                <option value="Harassment or Abuse">harassment or abuse</option>
+                <option value="Spam or Flooding">spam or flooding</option>
+                <option value="Inappropriate Content">
+                  inappropriate content
+                </option>
+                <option value="Other">other</option>
+              </select>
+            </div>
+          </div>
+          <div
+            class="modal-footer"
+            style="display: flex; justify-content: space-between; align-items: center"
+          >
+            <button
+              type="button"
+              class="aqua-button aqua-button-platinum"
+              id="lobbyReportCancelBtn"
+            >
+              cancel
+            </button>
+            <button
+              type="submit"
+              class="aqua-button aqua-button-blue"
+              id="lobbyReportSubmitBtn"
+            >
+              flag &amp; mute
             </button>
           </div>
         </form>
