@@ -59,6 +59,38 @@
   box-shadow: 0 0 0 2px rgba(44, 118, 223, 0.25);
 }
 
+.meet-card.is-live-room {
+  border-color: #95d59c;
+  box-shadow: 0 1px 3px rgba(47, 158, 68, 0.12);
+}
+
+.meet-card.is-live-room:hover {
+  border-color: #5db96a;
+  box-shadow: 0 2px 6px rgba(47, 158, 68, 0.16);
+}
+
+.form-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.prompt-suggest-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  color: #1c52a4;
+  cursor: pointer;
+}
+
+.prompt-suggest-btn:hover {
+  text-decoration: underline;
+}
+
 .joined-count-stamp {
   display: inline-flex;
   align-items: center;

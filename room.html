@@ -112,6 +112,38 @@
         background: #2f9e44;
       }
 
+      .room-solo-hint {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 5px 14px;
+        background: #f5f7fa;
+        border-bottom: 1px solid #d0d7e2;
+        font-size: 11.5px;
+        color: #3f4a59;
+      }
+
+      .room-solo-hint[hidden] {
+        display: none;
+      }
+
+      .room-solo-dismiss {
+        border: none;
+        background: none;
+        color: #6b7685;
+        font-size: 14px;
+        line-height: 1;
+        cursor: pointer;
+        padding: 0 4px;
+        flex-shrink: 0;
+      }
+
+      .room-solo-dismiss:hover {
+        color: #111111;
+      }
+
       .room-frame-wrap {
         flex: 1;
         position: relative;
@@ -200,6 +232,16 @@
           </button>
         </div>
       </header>
+
+      <div class="room-solo-hint" id="roomSoloHint" role="status" hidden>
+        <span>you're first here — this room is now live at the top of the directory. hang tight or copy link.</span>
+        <button
+          type="button"
+          class="room-solo-dismiss"
+          id="roomSoloDismissBtn"
+          aria-label="Dismiss tip"
+        >&times;</button>
+      </div>
 
       <main class="room-frame-wrap" id="roomFrameWrap">
         <!-- Video room iframe injected cleanly by script -->
@@ -404,6 +446,16 @@
         const leaveBtn = document.getElementById("roomLeaveBtn");
         const brandLink = document.getElementById("roomBrandLink");
         const openDirectBtn = document.getElementById("roomOpenDirectBtn");
+        const soloHintEl = document.getElementById("roomSoloHint");
+        const soloDismissBtn = document.getElementById("roomSoloDismissBtn");
+        let soloHintDismissed = false;
+
+        if (soloDismissBtn && soloHintEl) {
+          soloDismissBtn.addEventListener("click", () => {
+            soloHintDismissed = true;
+            soloHintEl.hidden = true;
+          });
+        }
 
         const postCallModal = document.getElementById("postCallModal");
         const postCallForm = document.getElementById("postCallForm");
@@ -519,11 +571,15 @@
               if (liveTextEl) {
                 liveTextEl.textContent = `${Math.min(count, 8)}/8 live`;
               }
+              if (soloHintEl) {
+                soloHintEl.hidden = soloHintDismissed || count >= 2;
+              }
             },
           );
         }
 
         function teardownRoomSession() {
+          if (soloHintEl) soloHintEl.hidden = true;
           if (
             presenceChannel &&
             window.OpenRoomDB &&

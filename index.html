@@ -401,9 +401,18 @@
             </div>
 
             <div class="form-group">
-              <label for="meetDescInput" class="form-label">
-                Description <span class="form-label-optional">(Optional)</span>
-              </label>
+              <div class="form-label-row">
+                <label for="meetDescInput" class="form-label">
+                  Description <span class="form-label-optional">(Optional)</span>
+                </label>
+                <button
+                  type="button"
+                  class="prompt-suggest-btn"
+                  id="suggestPromptBtn"
+                >
+                  suggest prompt
+                </button>
+              </div>
               <textarea
                 id="meetDescInput"
                 class="form-textarea"

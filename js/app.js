@@ -18,6 +18,53 @@
     isLoading: true,
   };
 
+  // Consolidate empty duplicate evergreen rooms (10 -> 5) to concentrate live traffic
+  const SECONDARY_EVERGREEN_TITLES = new Set([
+    "late night cram",
+    "ship & chill",
+    "random talk",
+    "co-op lobby",
+    "coffee & chat",
+  ]);
+
+  // Concise 1-line vibe prompts for the 5 primary evergreen rooms
+  const EVERGREEN_VIBE_PROMPTS = {
+    "quiet study": "mic off, cam optional — lock in",
+    "coding sesh": "building or debugging — drop in",
+    "say hi": "drop in & say hi — no pressure",
+    "chill gaming": "looking for a duo or quick squad",
+    "chill & chat": "study break — yap or unwind",
+  };
+
+  // Category-aware 1-click prompt suggestions (all <= 30 chars)
+  const CATEGORY_PROMPTS = {
+    "Study Together": [
+      "mic off, cam optional, lock in",
+      "pomodoro 50/10 — silent study",
+      "cramming deadlines together",
+    ],
+    "Coding Buddies": [
+      "building & debugging together",
+      "ship projects, chill vibes",
+      "stuck on a bug? drop in",
+    ],
+    "Meet New People": [
+      "what's on your mind today?",
+      "unpopular opinions welcome",
+      "drop in, say hi, no pressure",
+    ],
+    Gaming: [
+      "looking for a duo right now",
+      "casual co-op, chill comms",
+      "quick match — anyone down?",
+    ],
+    "Casual Conversations": [
+      "study break — come yap",
+      "rant, unwind, or just vibe",
+      "late night thoughts & chill",
+    ],
+  };
+
   // DOM Elements
   const meetGrid = document.getElementById("meetGrid");
   const meetCountBadge = document.getElementById("meetCountBadge");
@@ -387,11 +434,19 @@
   function renderRooms() {
     if (!meetGrid) return;
 
-    // Filter by Category
+    // Filter by Category & hide empty duplicate evergreen rooms to concentrate traffic
     let filtered = state.rooms.filter((room) => {
       if (
         state.selectedCategory !== "all" &&
         room.category !== state.selectedCategory
+      ) {
+        return false;
+      }
+      const lowerTitle = (room.title || "").trim().toLowerCase();
+      if (
+        !room.description &&
+        SECONDARY_EVERGREEN_TITLES.has(lowerTitle) &&
+        getRoomCapacity(room).count === 0
       ) {
         return false;
       }
@@ -402,19 +457,26 @@
     if (state.searchQuery.trim().length > 0) {
       const q = state.searchQuery.toLowerCase();
       filtered = filtered.filter((room) => {
+        const lowerTitle = (room.title || "").trim().toLowerCase();
+        const displayDesc =
+          room.description || EVERGREEN_VIBE_PROMPTS[lowerTitle] || "";
         const titleMatch = room.title.toLowerCase().includes(q);
-        const descMatch = (room.description || "").toLowerCase().includes(q);
+        const descMatch = displayDesc.toLowerCase().includes(q);
         const categoryMatch = room.category.toLowerCase().includes(q);
         return titleMatch || descMatch || categoryMatch;
       });
     }
 
-    // Sort Filtered Rooms
+    // Sort Filtered Rooms (float live-occupied rooms to the top by default)
     filtered = filtered.slice().sort((a, b) => {
+      const capA = getRoomCapacity(a);
+      const capB = getRoomCapacity(b);
+      const liveA = capA.isEmbedded ? capA.count : 0;
+      const liveB = capB.isEmbedded ? capB.count : 0;
       switch (state.sortBy) {
         case "most_joined":
           return (
-            getRoomCapacity(b).count - getRoomCapacity(a).count ||
+            capB.count - capA.count ||
             (b.joinCount || 0) - (a.joinCount || 0) ||
             new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
           );
@@ -429,6 +491,7 @@
         case "newest":
         default:
           return (
+            liveB - liveA ||
             new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
           );
       }
@@ -486,15 +549,19 @@
     const cardsHTML = filtered
       .map((room) => {
         const safeTitle = escapeHTML(room.title);
-        const safeDesc = escapeHTML(room.description);
+        const lowerTitle = (room.title || "").trim().toLowerCase();
+        const displayDesc =
+          room.description || EVERGREEN_VIBE_PROMPTS[lowerTitle] || "";
+        const safeDesc = escapeHTML(displayDesc);
         const safeCat = escapeHTML(room.category);
         const safeUrl = escapeHTML(getRoomLaunchHref(room));
         const freshnessTag = getFreshnessLabel(room.freshness);
         const cap = getRoomCapacity(room);
+        const isLiveRoom = cap.isEmbedded && cap.count > 0;
         let joinedBadge = "";
         if (room.isLocked) {
           joinedBadge = `<span class="joined-count-stamp is-private" title="Passcode required">${CARD_ICONS.lock}PRIVATE</span>`;
-        } else if (cap.isEmbedded && cap.count > 0) {
+        } else if (isLiveRoom) {
           joinedBadge = `<span class="joined-count-stamp is-live${cap.isFull ? " is-full" : ""}" title="${cap.count} live inside right now"><span class="live-stamp-dot"></span>${cap.count}/${cap.max} LIVE</span>`;
         } else if (!cap.isEmbedded && cap.count > 0) {
           joinedBadge = `<span class="joined-count-stamp is-visits" title="Total join clicks">${cap.count} ${cap.count === 1 ? "VISIT" : "VISITS"}</span>`;
@@ -522,7 +589,7 @@
               </a>`;
 
         return `
-        <article class="meet-card" data-meet-id="${room.id}">
+        <article class="meet-card${isLiveRoom ? " is-live-room" : ""}" data-meet-id="${room.id}">
           <div class="meet-card-header">
             <span class="micro-tab-badge">${safeCat}</span>
             <div class="meet-card-badges">
@@ -1487,6 +1554,24 @@
     });
 
     // Form Submission: Embedded, Google Meet Auto, or Manual Link Publishing
+    const suggestPromptBtn = document.getElementById("suggestPromptBtn");
+    if (suggestPromptBtn) {
+      let promptCycleIdx = 0;
+      suggestPromptBtn.addEventListener("click", () => {
+        const catEl = document.getElementById("meetCategorySelect");
+        const descEl = document.getElementById("meetDescInput");
+        if (!descEl) return;
+        const cat = catEl ? catEl.value : "";
+        const pool =
+          CATEGORY_PROMPTS[cat] ||
+          Object.values(CATEGORY_PROMPTS).flat();
+        const nextPrompt = pool[promptCycleIdx % pool.length];
+        promptCycleIdx += 1;
+        descEl.value = nextPrompt;
+        descEl.focus();
+      });
+    }
+
     if (createmeetForm) {
       createmeetForm.addEventListener("submit", async (e) => {
         e.preventDefault();
