@@ -997,14 +997,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .sketchpad-tool-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
+  width: 30px;
   height: 26px;
   padding: 0;
   color: #333333;
@@ -1014,6 +1014,75 @@
   border-color: #2c76df;
   color: #1c52a4;
   box-shadow: inset 0 1px 2px rgba(44, 118, 223, 0.18);
+}
+
+.sketchpad-color-wheel {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  padding: 2px;
+  background: conic-gradient(
+    #e03131,
+    #f08c00,
+    #ffd43b,
+    #2f9e44,
+    #1c7ed6,
+    #7048e8,
+    #e03131
+  );
+  border: 1px solid #a8a8ad;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sketchpad-color-wheel input[type="color"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+}
+
+.sketchpad-color-dot {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #111111;
+  border: 1.5px solid #ffffff;
+  pointer-events: none;
+}
+
+.sketchpad-swatches {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.sketch-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid #c4c4c8;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.1s ease;
+}
+
+.sketch-swatch:hover {
+  transform: scale(1.12);
+}
+
+.sketch-swatch.is-selected {
+  border-color: #1c52a4;
+  box-shadow: 0 0 0 1.5px rgba(44, 118, 223, 0.35);
 }
 
 @media (hover: none) {

@@ -18,7 +18,7 @@
   const BUBBLE_DURATION_MS = 7500;
   const CHAT_VANISH_MS = 3 * 60 * 1000; // 3 minutes auto-vanish in chat panel
   const MAX_CHAT_CHARS = 55;
-  const MAX_CUSTOM_AVATAR_BYTES = 3800;
+  const MAX_CUSTOM_AVATAR_BYTES = 5600;
   const ROOMS_CACHE_TTL_MS = 30000;
   const MAX_CHAT_HISTORY = 40;
   const KEY_WALK_SPEED = 27;
@@ -86,8 +86,12 @@
   const sketchpadCanvas = document.getElementById("sketchpadCanvas");
   const sketchpadPlaceholder = document.getElementById("sketchpadPlaceholder");
   const toolDrawBtn = document.getElementById("toolDrawBtn");
+  const toolFillBtn = document.getElementById("toolFillBtn");
   const toolEraseBtn = document.getElementById("toolEraseBtn");
   const toolClearBtn = document.getElementById("toolClearBtn");
+  const sketchColorPicker = document.getElementById("sketchColorPicker");
+  const sketchColorDot = document.getElementById("sketchColorDot");
+  const sketchSwatchBtns = Array.from(document.querySelectorAll(".sketch-swatch"));
 
   const reportModal = document.getElementById("lobbyReportModal");
   const reportForm = document.getElementById("lobbyReportForm");
@@ -212,7 +216,8 @@
   // Sketchpad State
   const sketch = {
     ctx: sketchpadCanvas ? sketchpadCanvas.getContext("2d") : null,
-    mode: "draw",
+    mode: "draw", // "draw" | "fill" | "erase"
+    color: "#111111",
     isDrawing: false,
     hasStrokes: false,
     selectedSource: "preset:bean",
@@ -427,7 +432,113 @@
   function setSketchTool(mode) {
     sketch.mode = mode;
     if (toolDrawBtn) toolDrawBtn.classList.toggle("is-active", mode === "draw");
+    if (toolFillBtn) toolFillBtn.classList.toggle("is-active", mode === "fill");
     if (toolEraseBtn) toolEraseBtn.classList.toggle("is-active", mode === "erase");
+  }
+
+  function setSketchColor(hex) {
+    if (!/^#[0-9a-f]{6}$/i.test(hex || "")) return;
+    sketch.color = hex.toLowerCase();
+    if (sketchColorPicker && sketchColorPicker.value.toLowerCase() !== sketch.color) {
+      sketchColorPicker.value = sketch.color;
+    }
+    if (sketchColorDot) {
+      sketchColorDot.style.background = sketch.color;
+    }
+    sketchSwatchBtns.forEach((btn) => {
+      btn.classList.toggle(
+        "is-selected",
+        (btn.dataset.color || "").toLowerCase() === sketch.color
+      );
+    });
+    if (sketch.mode === "erase") {
+      setSketchTool("draw");
+    }
+  }
+
+  function hexToRgba(hex) {
+    const clean = (hex || "#111111").replace("#", "");
+    return [
+      parseInt(clean.slice(0, 2), 16) || 0,
+      parseInt(clean.slice(2, 4), 16) || 0,
+      parseInt(clean.slice(4, 6), 16) || 0,
+      255,
+    ];
+  }
+
+  function floodFillCanvas(startX, startY, fillHex) {
+    if (!sketch.ctx || !sketchpadCanvas) return false;
+    const w = sketchpadCanvas.width;
+    const h = sketchpadCanvas.height;
+    const sx = clamp(Math.floor(startX), 0, w - 1);
+    const sy = clamp(Math.floor(startY), 0, h - 1);
+    const imgData = sketch.ctx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+    const startOffset = (sy * w + sx) * 4;
+    const tr = d[startOffset];
+    const tg = d[startOffset + 1];
+    const tb = d[startOffset + 2];
+    const ta = d[startOffset + 3];
+    const [fr, fg, fb, fa] = hexToRgba(fillHex);
+
+    if (ta > 200 && Math.abs(tr - fr) < 8 && Math.abs(tg - fg) < 8 && Math.abs(tb - fb) < 8) {
+      return false;
+    }
+
+    const tol = 52;
+    const isTransparentTarget = ta < 40;
+    const visited = new Uint8Array(w * h);
+    const filledIndices = [];
+    const stack = [sx + sy * w];
+    let hitOuterEdge = false;
+
+    while (stack.length) {
+      const idx = stack.pop();
+      if (visited[idx]) continue;
+      visited[idx] = 1;
+      const x = idx % w;
+      const y = (idx - x) / w;
+      const off = idx * 4;
+      const a = d[off + 3];
+
+      let matches = false;
+      if (isTransparentTarget) {
+        matches = a < 90;
+      } else {
+        matches =
+          Math.abs(d[off] - tr) <= tol &&
+          Math.abs(d[off + 1] - tg) <= tol &&
+          Math.abs(d[off + 2] - tb) <= tol &&
+          Math.abs(a - ta) <= tol;
+      }
+      if (!matches) continue;
+
+      if (x === 0 || x === w - 1 || y === 0 || y === h - 1) {
+        hitOuterEdge = true;
+        if (isTransparentTarget) {
+          // Do not flood the exterior transparent canvas background
+          return false;
+        }
+      }
+
+      filledIndices.push(off);
+      if (x > 0 && !visited[idx - 1]) stack.push(idx - 1);
+      if (x + 1 < w && !visited[idx + 1]) stack.push(idx + 1);
+      if (y > 0 && !visited[idx - w]) stack.push(idx - w);
+      if (y + 1 < h && !visited[idx + w]) stack.push(idx + w);
+    }
+
+    if (!filledIndices.length || (isTransparentTarget && hitOuterEdge)) return false;
+
+    for (let i = 0; i < filledIndices.length; i++) {
+      const off = filledIndices[i];
+      d[off] = fr;
+      d[off + 1] = fg;
+      d[off + 2] = fb;
+      d[off + 3] = fa;
+    }
+    sketch.ctx.putImageData(imgData, 0, 0);
+    return true;
   }
 
   function clearSketchpad() {
@@ -474,11 +585,7 @@
       const d = imgData.data;
       let inkPixels = 0;
       for (let i = 0; i < d.length; i += 4) {
-        if (d[i + 3] > 60) {
-          d[i] = 17;
-          d[i + 1] = 17;
-          d[i + 2] = 17;
-          d[i + 3] = 255;
+        if (d[i + 3] > 32) {
           inkPixels += 1;
         } else {
           d[i + 3] = 0;
@@ -487,9 +594,11 @@
       if (inkPixels < 6) return null;
       tctx.putImageData(imgData, 0, 0);
 
-      const webpUrl = tmp.toDataURL("image/webp", 0.72);
-      if (webpUrl.startsWith("data:image/webp") && webpUrl.length <= MAX_CUSTOM_AVATAR_BYTES) {
-        return webpUrl;
+      for (const q of [0.8, 0.62, 0.45]) {
+        const webpUrl = tmp.toDataURL("image/webp", q);
+        if (webpUrl.startsWith("data:image/webp") && webpUrl.length <= MAX_CUSTOM_AVATAR_BYTES) {
+          return webpUrl;
+        }
       }
       const pngUrl = tmp.toDataURL("image/png");
       if (pngUrl.length <= MAX_CUSTOM_AVATAR_BYTES) {
@@ -508,15 +617,30 @@
 
     sketchpadCanvas.addEventListener("pointerdown", (e) => {
       e.preventDefault();
+      const pt = getCanvasPoint(e);
+
+      if (sketch.mode === "fill") {
+        const filled = floodFillCanvas(pt.x, pt.y, sketch.color);
+        if (filled) {
+          MacSfx.click();
+          sketch.hasStrokes = true;
+          if (sketchpadPlaceholder) sketchpadPlaceholder.hidden = true;
+          setSketchSelection("custom");
+        } else {
+          MacSfx.reject();
+        }
+        return;
+      }
+
       sketchpadCanvas.setPointerCapture(e.pointerId);
       sketch.isDrawing = true;
-      sketch.lastPt = getCanvasPoint(e);
+      sketch.lastPt = pt;
       if (sketch.mode === "draw") {
         sketch.hasStrokes = true;
         if (sketchpadPlaceholder) sketchpadPlaceholder.hidden = true;
         setSketchSelection("custom");
         ctx.globalCompositeOperation = "source-over";
-        ctx.fillStyle = "#111111";
+        ctx.fillStyle = sketch.color;
         ctx.beginPath();
         ctx.arc(sketch.lastPt.x, sketch.lastPt.y, 3.2, 0, Math.PI * 2);
         ctx.fill();
@@ -537,7 +661,7 @@
       ctx.lineTo(pt.x, pt.y);
       if (sketch.mode === "draw") {
         ctx.globalCompositeOperation = "source-over";
-        ctx.strokeStyle = "#111111";
+        ctx.strokeStyle = sketch.color;
         ctx.lineWidth = 6.5;
       } else {
         ctx.globalCompositeOperation = "destination-out";
@@ -568,6 +692,12 @@
         setSketchTool("draw");
       });
     }
+    if (toolFillBtn) {
+      toolFillBtn.addEventListener("click", () => {
+        MacSfx.click();
+        setSketchTool("fill");
+      });
+    }
     if (toolEraseBtn) {
       toolEraseBtn.addEventListener("click", () => {
         MacSfx.click();
@@ -583,6 +713,17 @@
         }
       });
     }
+    if (sketchColorPicker) {
+      sketchColorPicker.addEventListener("input", () => {
+        setSketchColor(sketchColorPicker.value);
+      });
+    }
+    sketchSwatchBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        MacSfx.click();
+        setSketchColor(btn.dataset.color || "#111111");
+      });
+    });
   }
 
   // =========================================================================

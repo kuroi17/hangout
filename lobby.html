@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="css/aqua-system.css" />
     <link rel="stylesheet" href="css/layout.css" />
     <link rel="stylesheet" href="css/components.css" />
-    <link rel="stylesheet" href="css/lobby.css" />
+    <link rel="stylesheet" href="css/lobby.css?v=4" />
   </head>
   <body>
     <!-- Top Apple Pinstripe Header Area -->
@@ -439,6 +439,34 @@
                   <button
                     type="button"
                     class="aqua-button aqua-button-platinum sketchpad-tool-btn"
+                    id="toolFillBtn"
+                    title="fill bucket"
+                    aria-label="Paint bucket fill tool"
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"
+                      />
+                      <path d="m5 2 5 5" />
+                      <path d="M2 13h15" />
+                      <path
+                        d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="aqua-button aqua-button-platinum sketchpad-tool-btn"
                     id="toolEraseBtn"
                     title="erase"
                     aria-label="Eraser tool"
@@ -484,6 +512,26 @@
                       <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
                     </svg>
                   </button>
+                  <label
+                    class="sketchpad-color-wheel"
+                    title="color wheel"
+                    aria-label="Pick custom color"
+                  >
+                    <input
+                      type="color"
+                      id="sketchColorPicker"
+                      value="#111111"
+                    />
+                    <span class="sketchpad-color-dot" id="sketchColorDot"></span>
+                  </label>
+                </div>
+                <div class="sketchpad-swatches" id="sketchSwatches" aria-label="Quick colors">
+                  <button type="button" class="sketch-swatch is-selected" data-color="#111111" style="background:#111111" aria-label="Black"></button>
+                  <button type="button" class="sketch-swatch" data-color="#e03131" style="background:#e03131" aria-label="Red"></button>
+                  <button type="button" class="sketch-swatch" data-color="#1c7ed6" style="background:#1c7ed6" aria-label="Blue"></button>
+                  <button type="button" class="sketch-swatch" data-color="#2f9e44" style="background:#2f9e44" aria-label="Green"></button>
+                  <button type="button" class="sketch-swatch" data-color="#f08c00" style="background:#f08c00" aria-label="Orange"></button>
+                  <button type="button" class="sketch-swatch" data-color="#ffffff" style="background:#ffffff" aria-label="White"></button>
                 </div>
               </div>
             </div>
@@ -574,27 +622,13 @@
       </div>
     </div>
 
-    <!-- Footer -->
-    <footer class="site-footer">
-      <div class="page-wrapper">
-        <p class="footer-legal">
-          Copyright &copy; 2001–2003 hngt. All rights reserved.
-        </p>
-        <p class="footer-links">
-          <a href="privacy.html">Privacy Policy</a> &middot;
-          <a href="index.html">Directory</a> &middot;
-          <a href="about.html">About</a>
-        </p>
-      </div>
-    </footer>
-
     <!-- Supabase JS v2 SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/config.js"></script>
-    <script src="js/supabase.js"></script>
+    <script src="js/supabase.js?v=4"></script>
     <script src="js/device-guard.js"></script>
-    <script src="js/validation.js"></script>
+    <script src="js/validation.js?v=4"></script>
     <script src="js/footer-modals.js"></script>
-    <script src="js/lobby.js"></script>
+    <script src="js/lobby.js?v=4"></script>
   </body>
 </html>

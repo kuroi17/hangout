@@ -120,31 +120,40 @@
       // Ignore URLs
       if (/^https?:\/\//i.test(rawWord)) continue;
       const alnum = rawWord.replace(/[^a-z0-9]/gi, "");
-      if (alnum.length < 10) continue;
+      if (alnum.length < 9) continue;
 
       const lettersOnly = alnum.replace(/[^a-z]/gi, "");
+      const lowerLetters = lettersOnly.toLowerCase();
+      const isHarmlessLaugh = /^(?:ha|he|hi|ho|lo|wk|ja|ah)+h?$/.test(lowerLetters);
+      if (isHarmlessLaugh) continue;
+
       const hasDigits = /\d/.test(alnum);
       const vowelCount = (lettersOnly.match(/[aeiouy]/gi) || []).length;
       const vowelRatio = lettersOnly.length ? vowelCount / lettersOnly.length : 0;
+      const uniqueLetters = new Set(lowerLetters).size;
 
-      // 1. 6+ consecutive consonants (catches "skfnksdfnksdfsasdlk2322", "asdfghjkl")
+      // 1. 6+ consecutive consonants (catches "skfnksdfnksdfsasdlk2322", "asdfghjkl", "fdsfsdfdsfsf")
       if (/[bcdfghjklmnpqrstvwxz]{6,}/i.test(lettersOnly)) {
         return true;
       }
-      // 2. Long mixed letter+digit keyboard mash with very low vowel ratio
+      // 2. Low unique-letter keyboard mash (catches "sdsadasdsadadsd", "asdasdasda", "qweqweqwe")
+      if (lowerLetters.length >= 9 && uniqueLetters <= 4) {
+        return true;
+      }
+      // 3. Left-hand keyboard mash (e.g. "asdfsadgfasd")
+      if (lowerLetters.length >= 10 && uniqueLetters <= 5 && /^[asdfgqwerzxc]+$/.test(lowerLetters)) {
+        return true;
+      }
+      // 4. Long mixed letter+digit keyboard mash with very low vowel ratio
       if (hasDigits && lettersOnly.length >= 8 && vowelRatio < 0.16) {
         return true;
       }
-      // 3. Very long unbroken word with almost no vowels
+      // 5. Very long unbroken word with almost no vowels
       if (lettersOnly.length >= 14 && vowelRatio < 0.14) {
         return true;
       }
-      // 4. Long repeating chunk mash (allow harmless laughs like hahaha/hehehe)
-      if (
-        alnum.length >= 15 &&
-        !/^(?:ha|he|hi|ho|lo|wk)+h?$/i.test(lettersOnly) &&
-        /(.{2,4})\1{3,}/i.test(alnum)
-      ) {
+      // 6. Long repeating chunk mash
+      if (alnum.length >= 14 && /(.{2,4})\1{3,}/i.test(alnum)) {
         return true;
       }
     }
