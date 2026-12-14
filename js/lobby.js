@@ -1,6 +1,6 @@
 /**
  * hngt — Interactive 2D B&W Lobby Controller
- * Zero-DB ephemeral presence + click-to-move Broadcast + Notion-style doodle sketchpad.
+ * Zero-DB ephemeral presence + click/WASD movement + right chat panel + Mac OS Web Audio SFX.
  * Isolated on dedicated Realtime channel ("public:lobby:v1") to optimize Supabase free tier.
  */
 
@@ -8,14 +8,17 @@
   "use strict";
 
   const PROFILE_STORAGE_KEY = "hngt_lobby_profile_v1";
+  const SFX_MUTE_KEY = "hngt_lobby_sfx_muted_v1";
   const LOBBY_CHANNEL_NAME = "public:lobby:v1";
   const FLOOR_BOUNDS = { minX: 12, maxX: 88, minY: 24, maxY: 84 };
-  const MOVE_COOLDOWN_MS = 350;
+  const MOVE_COOLDOWN_MS = 380;
   const PRESENCE_SYNC_DEBOUNCE_MS = 2800;
-  const CHAT_COOLDOWN_MS = 2200;
+  const CHAT_COOLDOWN_MS = 2000;
   const BUBBLE_DURATION_MS = 7500;
   const MAX_CUSTOM_AVATAR_BYTES = 3800;
   const ROOMS_CACHE_TTL_MS = 30000;
+  const MAX_CHAT_HISTORY = 40;
+  const KEY_WALK_SPEED = 27; // % of stage per second
 
   const PRESET_SOURCES = {
     "preset:bean": "assets/avatar-bean.png",
@@ -43,6 +46,11 @@
   const avatarsLayer = document.getElementById("lobbyAvatarsLayer");
   const lobbyCountText = document.getElementById("lobbyCountText");
   const editAvatarBtn = document.getElementById("editAvatarBtn");
+  const sfxToggleBtn = document.getElementById("sfxToggleBtn");
+  const sfxIconOn = document.getElementById("sfxIconOn");
+  const sfxIconOff = document.getElementById("sfxIconOff");
+  const chatMessagesEl = document.getElementById("lobbyChatMessages");
+  const chatEmptyEl = document.getElementById("lobbyChatEmpty");
   const chatForm = document.getElementById("lobbyChatForm");
   const chatInput = document.getElementById("lobbyChatInput");
 
@@ -70,12 +78,94 @@
   const toolEraseBtn = document.getElementById("toolEraseBtn");
   const toolClearBtn = document.getElementById("toolClearBtn");
 
+  // =========================================================================
+  // Classic Mac OS Vibes Web Audio Micro-SFX (0 KB assets, zero network calls)
+  // =========================================================================
+
+  const MacSfx = (() => {
+    let ctx = null;
+    let muted = false;
+    let lastStepAt = 0;
+
+    try {
+      muted = localStorage.getItem(SFX_MUTE_KEY) === "1";
+    } catch (e) {
+      muted = false;
+    }
+
+    function ensureContext() {
+      if (muted) return null;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!ctx) ctx = new AudioCtx();
+      if (ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
+      return ctx;
+    }
+
+    function playTone(freqStart, freqEnd, durationSec, peakGain, type, delaySec = 0) {
+      const ac = ensureContext();
+      if (!ac) return;
+      const now = ac.currentTime + delaySec;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = type || "sine";
+      osc.frequency.setValueAtTime(freqStart, now);
+      if (freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + durationSec);
+      }
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peakGain, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + durationSec + 0.01);
+    }
+
+    return {
+      isMuted() {
+        return muted;
+      },
+      setMuted(val) {
+        muted = Boolean(val);
+        try {
+          localStorage.setItem(SFX_MUTE_KEY, muted ? "1" : "0");
+        } catch (e) {
+          // Ignore storage failure
+        }
+      },
+      // Crisp Mac OS Platinum/Aqua tactile tick
+      click() {
+        playTone(940, 560, 0.022, 0.055, "triangle");
+      },
+      // Gentle cozy paper/wood step tap while walking
+      step() {
+        const now = performance.now();
+        if (now - lastStepAt < 260) return;
+        lastStepAt = now;
+        const jitter = 0.94 + Math.random() * 0.12;
+        playTone(230 * jitter, 115 * jitter, 0.032, 0.032, "sine");
+      },
+      // Classic Mac iChat / Tink warm bubble send pop
+      send() {
+        playTone(620, 740, 0.055, 0.055, "sine", 0);
+        playTone(880, 932, 0.07, 0.05, "sine", 0.045);
+      },
+      // Softer warm iChat incoming message blip
+      receive() {
+        playTone(720, 587, 0.065, 0.045, "sine", 0);
+      },
+    };
+  })();
+
   // Runtime State
   const state = {
     selfId: "",
     profile: null, // { name, avatar }
     selfPos: { x: 50, y: 58 },
-    users: new Map(), // id -> { id, name, avatar, x, y, el, walkTimer, bubbleTimer }
+    users: new Map(), // id -> { id, name, avatar, x, y, el, imgEl, nameEl, walkTimer, stepInterval, bubbleEl, bubbleTimer }
     hiddenDoodles: new Set(),
     mutedUsers: new Set(),
     selectedActionUserId: null,
@@ -88,6 +178,9 @@
     roomsCache: { fetchedAt: 0, rooms: [] },
     activeZoneCategory: null,
     hasEnteredLobby: false,
+    heldKeys: new Set(),
+    keyRafId: null,
+    keyLastTime: 0,
   };
 
   // Sketchpad State
@@ -96,7 +189,7 @@
     mode: "draw", // "draw" | "erase"
     isDrawing: false,
     hasStrokes: false,
-    selectedSource: "preset:bean", // "preset:bean" | "preset:headphones" | "custom"
+    selectedSource: "preset:bean",
     lastPt: null,
   };
 
@@ -133,8 +226,8 @@
 
   function randomSpawnPos() {
     return {
-      x: Math.round(36 + Math.random() * 28),
-      y: Math.round(46 + Math.random() * 26),
+      x: Math.round(38 + Math.random() * 24),
+      y: Math.round(46 + Math.random() * 24),
     };
   }
 
@@ -232,6 +325,33 @@
   }
 
   // =========================================================================
+  // Sound Toggle Control
+  // =========================================================================
+
+  function renderSfxToggle() {
+    const isMuted = MacSfx.isMuted();
+    if (sfxIconOn) sfxIconOn.hidden = isMuted;
+    if (sfxIconOff) sfxIconOff.hidden = !isMuted;
+    if (sfxToggleBtn) {
+      sfxToggleBtn.classList.toggle("is-muted", isMuted);
+      sfxToggleBtn.setAttribute("aria-pressed", String(!isMuted));
+      sfxToggleBtn.title = isMuted ? "unmute sound" : "mute sound";
+    }
+  }
+
+  function setupSfxToggle() {
+    renderSfxToggle();
+    if (sfxToggleBtn) {
+      sfxToggleBtn.addEventListener("click", () => {
+        const nextMuted = !MacSfx.isMuted();
+        MacSfx.setMuted(nextMuted);
+        renderSfxToggle();
+        if (!nextMuted) MacSfx.click();
+      });
+    }
+  }
+
+  // =========================================================================
   // Sketchpad (1-Bit B&W Draw Yourself)
   // =========================================================================
 
@@ -282,7 +402,6 @@
 
   function exportCompressedDoodle() {
     if (!sketchpadCanvas || !sketch.hasStrokes) return null;
-    // Downscale to crisp 64x64 transparent B&W PNG/WebP (<= 3.8 KB)
     const sizes = [64, 48];
     for (const dim of sizes) {
       const tmp = document.createElement("canvas");
@@ -292,7 +411,6 @@
       if (!tctx) continue;
       tctx.drawImage(sketchpadCanvas, 0, 0, dim, dim);
 
-      // Quantize to pure 1-bit black ink + transparent background for tiny payload
       const imgData = tctx.getImageData(0, 0, dim, dim);
       const d = imgData.data;
       let inkPixels = 0;
@@ -380,14 +498,26 @@
 
     presetBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
+        MacSfx.click();
         setSketchSelection(btn.dataset.preset || "preset:bean");
       });
     });
 
-    if (toolDrawBtn) toolDrawBtn.addEventListener("click", () => setSketchTool("draw"));
-    if (toolEraseBtn) toolEraseBtn.addEventListener("click", () => setSketchTool("erase"));
+    if (toolDrawBtn) {
+      toolDrawBtn.addEventListener("click", () => {
+        MacSfx.click();
+        setSketchTool("draw");
+      });
+    }
+    if (toolEraseBtn) {
+      toolEraseBtn.addEventListener("click", () => {
+        MacSfx.click();
+        setSketchTool("erase");
+      });
+    }
     if (toolClearBtn) {
       toolClearBtn.addEventListener("click", () => {
+        MacSfx.click();
         clearSketchpad();
         if (sketch.selectedSource === "custom") {
           setSketchSelection("preset:bean");
@@ -402,6 +532,7 @@
 
   function openAvatarModal() {
     if (!setupModal) return;
+    stopKeyboardWalk();
     if (state.profile) {
       if (avatarNameInput) {
         avatarNameInput.value = state.profile.name.startsWith("guest-")
@@ -432,13 +563,22 @@
 
   function setupAvatarModal() {
     if (avatarCloseDot) {
-      avatarCloseDot.addEventListener("click", () => closeAvatarModal(true));
+      avatarCloseDot.addEventListener("click", () => {
+        MacSfx.click();
+        closeAvatarModal(true);
+      });
     }
     if (avatarCancelBtn) {
-      avatarCancelBtn.addEventListener("click", () => closeAvatarModal(true));
+      avatarCancelBtn.addEventListener("click", () => {
+        MacSfx.click();
+        closeAvatarModal(true);
+      });
     }
     if (editAvatarBtn) {
-      editAvatarBtn.addEventListener("click", () => openAvatarModal());
+      editAvatarBtn.addEventListener("click", () => {
+        MacSfx.click();
+        openAvatarModal();
+      });
     }
     if (setupModal) {
       setupModal.addEventListener("click", (e) => {
@@ -450,6 +590,7 @@
     if (setupForm) {
       setupForm.addEventListener("submit", (e) => {
         e.preventDefault();
+        MacSfx.click();
         const rawName = avatarNameInput ? avatarNameInput.value.trim() : "";
         const fallbackName =
           (state.profile && state.profile.name) ||
@@ -489,7 +630,7 @@
   }
 
   // =========================================================================
-  // Avatars DOM + Speech Bubbles + Anti-Troll Menu
+  // Avatars DOM + Speech Bubbles + Chat Panel Feed + Anti-Troll Menu
   // =========================================================================
 
   function updateLobbyCountBadge() {
@@ -498,7 +639,35 @@
     lobbyCountText.textContent = `${count} in lobby`;
   }
 
-  function upsertAvatar(id, name, avatar, x, y, animateMove) {
+  function appendChatPanelMessage(userId, authorName, text) {
+    if (!chatMessagesEl || state.mutedUsers.has(userId)) return;
+    if (chatEmptyEl) chatEmptyEl.hidden = true;
+
+    const row = document.createElement("div");
+    row.className = "lobby-chat-row";
+    row.dataset.userId = userId;
+
+    const nameSpan = document.createElement("span");
+    nameSpan.className =
+      "lobby-chat-author" + (userId === state.selfId ? " is-self" : "");
+    nameSpan.textContent = `${authorName}:`;
+
+    const msgSpan = document.createElement("span");
+    msgSpan.textContent = text;
+
+    row.appendChild(nameSpan);
+    row.appendChild(msgSpan);
+    chatMessagesEl.appendChild(row);
+
+    // Cap ephemeral chat history in memory (no DB bloat)
+    const rows = chatMessagesEl.querySelectorAll(".lobby-chat-row");
+    if (rows.length > MAX_CHAT_HISTORY) {
+      rows[0].remove();
+    }
+    chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+  }
+
+  function upsertAvatar(id, name, avatar, x, y, animateMove, playSteps = false) {
     if (!avatarsLayer || !id) return;
     const clampedX = clamp(Number(x) || 50, FLOOR_BOUNDS.minX, FLOOR_BOUNDS.maxX);
     const clampedY = clamp(Number(y) || 58, FLOOR_BOUNDS.minY, FLOOR_BOUNDS.maxY);
@@ -529,14 +698,14 @@
       el.appendChild(spriteWrap);
       el.appendChild(label);
 
-      el.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (id === state.selfId) {
-          openAvatarModal();
-        } else {
-          openAvatarActionMenu(id, el);
-        }
-      });
+      // Clicking other avatars opens hide/mute menu; self-avatar click is intentionally disabled
+      if (id !== state.selfId) {
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          MacSfx.click();
+          openAvatarActionMenu(id);
+        });
+      }
 
       avatarsLayer.appendChild(el);
       user = {
@@ -549,6 +718,7 @@
         imgEl: img,
         nameEl: label,
         walkTimer: null,
+        stepInterval: null,
         bubbleEl: null,
         bubbleTimer: null,
       };
@@ -558,7 +728,6 @@
       return;
     }
 
-    // Update existing user metadata
     user.name = safeName;
     user.avatar = safeAvatar;
     if (user.nameEl) user.nameEl.textContent = safeName;
@@ -569,14 +738,13 @@
       }
     }
 
-    // Move smoothly if position changed
     const dx = clampedX - user.x;
     const dy = clampedY - user.y;
     const dist = Math.hypot(dx, dy);
-    if (dist > 0.5) {
+    if (dist > 0.05) {
       user.x = clampedX;
       user.y = clampedY;
-      const walkMs = animateMove ? Math.round(clamp(dist * 16, 260, 1300)) : 0;
+      const walkMs = animateMove ? Math.round(clamp(dist * 16, 220, 1250)) : 0;
       user.el.style.setProperty("--walk-ms", `${walkMs}ms`);
       user.el.style.left = `${clampedX}%`;
       user.el.style.top = `${clampedY}%`;
@@ -585,8 +753,17 @@
       if (animateMove && walkMs > 0) {
         user.el.classList.add("is-walking");
         if (user.walkTimer) clearTimeout(user.walkTimer);
+        if (user.stepInterval) clearInterval(user.stepInterval);
+        if (playSteps && id === state.selfId) {
+          MacSfx.step();
+          user.stepInterval = setInterval(() => MacSfx.step(), 270);
+        }
         user.walkTimer = setTimeout(() => {
           user.el.classList.remove("is-walking");
+          if (user.stepInterval) {
+            clearInterval(user.stepInterval);
+            user.stepInterval = null;
+          }
         }, walkMs);
       }
     }
@@ -596,6 +773,7 @@
     const user = state.users.get(id);
     if (!user) return;
     if (user.walkTimer) clearTimeout(user.walkTimer);
+    if (user.stepInterval) clearInterval(user.stepInterval);
     if (user.bubbleTimer) clearTimeout(user.bubbleTimer);
     if (user.el && user.el.parentNode) user.el.parentNode.removeChild(user.el);
     state.users.delete(id);
@@ -603,12 +781,16 @@
     updateLobbyCountBadge();
   }
 
-  function showSpeechBubble(userId, rawText) {
+  function showSpeechBubble(userId, rawText, addToPanel = true) {
     if (state.mutedUsers.has(userId)) return;
     const user = state.users.get(userId);
     if (!user || !user.el) return;
     const text = censorText(String(rawText || "")).slice(0, 80);
     if (!text) return;
+
+    if (addToPanel) {
+      appendChatPanelMessage(userId, user.name, text);
+    }
 
     if (user.bubbleTimer) clearTimeout(user.bubbleTimer);
     if (user.bubbleEl && user.bubbleEl.parentNode) {
@@ -642,7 +824,7 @@
     }, 480);
   }
 
-  function openAvatarActionMenu(userId, targetEl) {
+  function openAvatarActionMenu(userId) {
     if (!avatarActionMenu || !stageEl) return;
     const user = state.users.get(userId);
     if (!user) return;
@@ -674,6 +856,7 @@
     if (avatarHideDoodleBtn) {
       avatarHideDoodleBtn.addEventListener("click", (e) => {
         e.stopPropagation();
+        MacSfx.click();
         const uid = state.selectedActionUserId;
         if (!uid) return;
         if (state.hiddenDoodles.has(uid)) {
@@ -689,6 +872,7 @@
     if (avatarMuteBtn) {
       avatarMuteBtn.addEventListener("click", (e) => {
         e.stopPropagation();
+        MacSfx.click();
         const uid = state.selectedActionUserId;
         if (!uid) return;
         if (state.mutedUsers.has(uid)) {
@@ -711,7 +895,7 @@
   // =========================================================================
 
   function trackSelfPresence() {
-    if (!state.channel || !state.profile) return;
+    if (!state.channel || !state.channelReady || !state.profile) return;
     try {
       state.channel.track({
         id: state.selfId,
@@ -731,6 +915,23 @@
       state.presenceSyncTimer = null;
       trackSelfPresence();
     }, PRESENCE_SYNC_DEBOUNCE_MS);
+  }
+
+  function broadcastSelfMove(force = false) {
+    if (!state.channel || !state.channelReady) return;
+    const now = Date.now();
+    if (!force && now - state.lastMoveSentAt < MOVE_COOLDOWN_MS) return;
+    state.lastMoveSentAt = now;
+    state.channel.send({
+      type: "broadcast",
+      event: "move",
+      payload: {
+        id: state.selfId,
+        x: Math.round(state.selfPos.x),
+        y: Math.round(state.selfPos.y),
+      },
+    });
+    schedulePresencePositionSync();
   }
 
   function connectLobbyRealtime() {
@@ -766,7 +967,6 @@
         );
       });
 
-      // Remove departed avatars
       Array.from(state.users.keys()).forEach((uid) => {
         if (!activeIds.has(uid)) {
           removeAvatar(uid);
@@ -791,7 +991,10 @@
 
     channel.on("broadcast", { event: "chat" }, ({ payload }) => {
       if (!payload || !payload.id || payload.id === state.selfId) return;
-      showSpeechBubble(payload.id, payload.text);
+      if (!state.mutedUsers.has(payload.id)) {
+        MacSfx.receive();
+      }
+      showSpeechBubble(payload.id, payload.text, true);
     });
 
     channel.subscribe((status) => {
@@ -823,8 +1026,129 @@
   }
 
   // =========================================================================
-  // Stage Click-to-Walk & Chat Submission
+  // Stage Click-to-Walk, WASD / Arrow Keys, & Chat Submission
   // =========================================================================
+
+  const MOVE_KEY_MAP = {
+    w: "up",
+    arrowup: "up",
+    s: "down",
+    arrowdown: "down",
+    a: "left",
+    arrowleft: "left",
+    d: "right",
+    arrowright: "right",
+  };
+
+  function isTypingInField() {
+    const el = document.activeElement;
+    if (!el) return false;
+    const tag = el.tagName;
+    return tag === "INPUT" || tag === "TEXTAREA" || el.isContentEditable;
+  }
+
+  function stopKeyboardWalk() {
+    const wasMoving = state.heldKeys.size > 0;
+    state.heldKeys.clear();
+    if (state.keyRafId) {
+      cancelAnimationFrame(state.keyRafId);
+      state.keyRafId = null;
+    }
+    const selfUser = state.users.get(state.selfId);
+    if (selfUser && selfUser.el) {
+      selfUser.el.classList.remove("is-walking");
+    }
+    if (wasMoving) {
+      broadcastSelfMove(true);
+    }
+  }
+
+  function runKeyboardWalkFrame(ts) {
+    if (!state.heldKeys.size || !state.profile) {
+      stopKeyboardWalk();
+      return;
+    }
+    const dt = state.keyLastTime ? Math.min(0.05, (ts - state.keyLastTime) / 1000) : 0.016;
+    state.keyLastTime = ts;
+
+    let vx = 0;
+    let vy = 0;
+    if (state.heldKeys.has("left")) vx -= 1;
+    if (state.heldKeys.has("right")) vx += 1;
+    if (state.heldKeys.has("up")) vy -= 1;
+    if (state.heldKeys.has("down")) vy += 1;
+
+    if (vx !== 0 || vy !== 0) {
+      const len = Math.hypot(vx, vy);
+      vx /= len;
+      vy /= len;
+      const nextX = clamp(
+        state.selfPos.x + vx * KEY_WALK_SPEED * dt,
+        FLOOR_BOUNDS.minX,
+        FLOOR_BOUNDS.maxX
+      );
+      const nextY = clamp(
+        state.selfPos.y + vy * KEY_WALK_SPEED * 1.35 * dt,
+        FLOOR_BOUNDS.minY,
+        FLOOR_BOUNDS.maxY
+      );
+      if (Math.abs(nextX - state.selfPos.x) > 0.01 || Math.abs(nextY - state.selfPos.y) > 0.01) {
+        state.selfPos = { x: nextX, y: nextY };
+        const selfUser = state.users.get(state.selfId);
+        if (selfUser) {
+          if (selfUser.walkTimer) clearTimeout(selfUser.walkTimer);
+          if (selfUser.stepInterval) {
+            clearInterval(selfUser.stepInterval);
+            selfUser.stepInterval = null;
+          }
+          selfUser.el.classList.add("is-walking");
+        }
+        upsertAvatar(
+          state.selfId,
+          state.profile.name,
+          state.profile.avatar,
+          nextX,
+          nextY,
+          false
+        );
+        MacSfx.step();
+        broadcastSelfMove(false);
+      }
+    }
+
+    state.keyRafId = requestAnimationFrame(runKeyboardWalkFrame);
+  }
+
+  function setupKeyboardWalking() {
+    window.addEventListener("keydown", (e) => {
+      if (isTypingInField()) return;
+      if (setupModal && setupModal.classList.contains("is-open")) return;
+      if (!state.profile) return;
+      const dir = MOVE_KEY_MAP[String(e.key || "").toLowerCase()];
+      if (!dir) return;
+      e.preventDefault();
+      closeZonePopover();
+      closeAvatarActionMenu();
+      state.heldKeys.add(dir);
+      if (!state.keyRafId) {
+        state.keyLastTime = performance.now();
+        state.keyRafId = requestAnimationFrame(runKeyboardWalkFrame);
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      const dir = MOVE_KEY_MAP[String(e.key || "").toLowerCase()];
+      if (!dir) return;
+      state.heldKeys.delete(dir);
+      if (!state.heldKeys.size) {
+        stopKeyboardWalk();
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      stopKeyboardWalk();
+    });
+  }
 
   function setupStageInteraction() {
     if (!stageEl) return;
@@ -852,24 +1176,10 @@
         state.profile.avatar,
         xPct,
         yPct,
+        true,
         true
       );
-
-      // Throttled broadcast (max 1 msg per 350ms -> protects Supabase Realtime free tier)
-      const now = Date.now();
-      if (state.channel && state.channelReady && now - state.lastMoveSentAt >= MOVE_COOLDOWN_MS) {
-        state.lastMoveSentAt = now;
-        state.channel.send({
-          type: "broadcast",
-          event: "move",
-          payload: {
-            id: state.selfId,
-            x: Math.round(xPct),
-            y: Math.round(yPct),
-          },
-        });
-        schedulePresencePositionSync();
-      }
+      broadcastSelfMove(false);
     });
 
     if (chatForm && chatInput) {
@@ -887,7 +1197,8 @@
 
         state.lastChatSentAt = now;
         chatInput.value = "";
-        showSpeechBubble(state.selfId, cleaned);
+        MacSfx.send();
+        showSpeechBubble(state.selfId, cleaned, true);
 
         if (state.channel && state.channelReady) {
           state.channel.send({
@@ -1005,6 +1316,7 @@
     document.querySelectorAll(".lobby-zone").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
+        MacSfx.click();
         const cat = btn.dataset.zoneCategory || "Study Together";
         if (state.activeZoneCategory === cat && zonePopover && !zonePopover.hidden) {
           closeZonePopover();
@@ -1017,6 +1329,7 @@
     if (zonePopoverClose) {
       zonePopoverClose.addEventListener("click", (e) => {
         e.stopPropagation();
+        MacSfx.click();
         closeZonePopover();
       });
     }
@@ -1045,13 +1358,14 @@
     state.selfId = await resolveSelfId();
     state.selfPos = randomSpawnPos();
 
+    setupSfxToggle();
     setupSketchpad();
     setupAvatarModal();
     setupAvatarActionMenu();
     setupStageInteraction();
+    setupKeyboardWalking();
     setupZones();
 
-    // Warm up room cache silently (single lightweight REST query)
     fetchCachedRooms();
 
     const saved = loadSavedProfile();
@@ -1073,9 +1387,9 @@
       openAvatarModal();
     }
 
-    // Conserve Supabase Realtime free-tier connections when tab is backgrounded
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
+        stopKeyboardWalk();
         disconnectLobbyRealtime();
       } else if (state.hasEnteredLobby && state.profile) {
         connectLobbyRealtime();

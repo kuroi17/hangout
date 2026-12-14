@@ -5,7 +5,7 @@
 
 .lobby-section {
   margin-top: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 .lobby-window {
@@ -35,17 +35,10 @@
   min-width: 0;
 }
 
-.lobby-window-title {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #111111;
-  letter-spacing: -0.01em;
-}
-
 .lobby-titlebar-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
@@ -76,6 +69,32 @@
   font-size: 11px;
 }
 
+.lobby-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  color: #333333;
+}
+
+.lobby-icon-btn svg[hidden] {
+  display: none;
+}
+
+.lobby-icon-btn.is-muted {
+  color: #888888;
+}
+
+/* Split Main Body: B&W Room (Left) + Ephemeral Chat Panel (Right) */
+.lobby-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 256px;
+  align-items: stretch;
+  background: #ffffff;
+}
+
 /* B&W Interactive Room Stage */
 .lobby-stage-wrap {
   position: relative;
@@ -84,14 +103,15 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 8px 12px;
+  padding: 6px 8px;
   overflow: hidden;
+  min-width: 0;
 }
 
 .lobby-stage {
   position: relative;
   width: 100%;
-  max-width: min(760px, calc((100vh - 205px) * 1.493));
+  max-width: min(760px, calc((100vh - 155px) * 1.493));
   min-width: 280px;
   aspect-ratio: 1120 / 750;
   background: #ffffff url("../assets/lobby-room.webp") center / 100% 100% no-repeat;
@@ -230,16 +250,20 @@
   transition: left var(--walk-ms, 650ms) linear, top var(--walk-ms, 650ms) linear;
 }
 
+.lobby-avatar.is-self {
+  cursor: default;
+}
+
 .lobby-avatar-sprite-wrap {
-  width: clamp(44px, 6.8vw, 62px);
-  height: clamp(44px, 6.8vw, 62px);
+  width: clamp(44px, 6.4vw, 60px);
+  height: clamp(44px, 6.4vw, 60px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
 }
 
 .lobby-avatar.is-walking .lobby-avatar-sprite-wrap {
-  animation: avatarStepBounce 0.28s ease-in-out infinite alternate;
+  animation: avatarStepBounce 0.26s ease-in-out infinite alternate;
 }
 
 @keyframes avatarStepBounce {
@@ -282,14 +306,15 @@
   background: rgba(244, 249, 255, 0.96);
 }
 
-/* Ephemeral Comic Speech Bubble */
+/* Ephemeral Comic Speech Bubble (horizontal wrap, never vertical 1-char tower) */
 .lobby-bubble {
   position: absolute;
-  bottom: calc(100% + 4px);
+  bottom: calc(100% + 5px);
   left: 50%;
   transform: translateX(-50%);
-  max-width: 175px;
-  min-width: 36px;
+  width: max-content;
+  min-width: 32px;
+  max-width: 180px;
   padding: 5px 9px;
   background: #ffffff;
   border: 1.5px solid #111111;
@@ -298,8 +323,9 @@
   line-height: 1.3;
   color: #111111;
   text-align: center;
-  word-wrap: break-word;
-  overflow-wrap: anywhere;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: break-word;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
   pointer-events: none;
   animation: bubblePop 0.16s ease-out;
@@ -331,6 +357,87 @@
     opacity: 1;
     transform: translateX(-50%) translateY(0) scale(1);
   }
+}
+
+/* Right-Side Ephemeral Chat Panel */
+.lobby-chat-panel {
+  border-left: 1px solid #d4d4d8;
+  background: #fbfbfc;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.lobby-chat-messages {
+  flex: 1 1 0;
+  min-height: 140px;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lobby-chat-empty {
+  margin: auto;
+  font-size: 11px;
+  color: #8c8c94;
+  text-align: center;
+  padding: 12px 6px;
+}
+
+.lobby-chat-row {
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: #222222;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.lobby-chat-author {
+  font-weight: 700;
+  color: #111111;
+  margin-right: 4px;
+}
+
+.lobby-chat-author.is-self {
+  color: #1c52a4;
+}
+
+.lobby-chatbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  background: linear-gradient(180deg, #fafafa 0%, #efefef 100%);
+  border-top: 1px solid #d4d4d8;
+}
+
+.lobby-chat-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  color: #111111;
+  background: #ffffff;
+  border: 1px solid #b8b8bc;
+  border-radius: 4px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.lobby-chat-input:focus {
+  outline: none;
+  border-color: #2c76df;
+  box-shadow: 0 0 0 2px rgba(44, 118, 223, 0.2);
+}
+
+.lobby-chat-send {
+  padding: 3px 11px;
+  font-size: 11px;
+  flex-shrink: 0;
 }
 
 /* Per-Avatar Anti-Troll Popover Menu */
@@ -384,9 +491,9 @@
 /* Furniture Zone Live Rooms Popover */
 .zone-popover {
   position: absolute;
-  right: 14px;
-  bottom: 14px;
-  width: min(300px, calc(100% - 28px));
+  right: 12px;
+  bottom: 12px;
+  width: min(290px, calc(100% - 24px));
   background: #ffffff;
   border: 1px solid #a8a8ad;
   border-radius: 6px;
@@ -434,7 +541,7 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  max-height: 210px;
+  max-height: 200px;
   overflow-y: auto;
 }
 
@@ -499,42 +606,6 @@
 
 .zone-popover-link:hover {
   text-decoration: underline;
-}
-
-/* Slim Bottom Lobby Chat Bar */
-.lobby-chatbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: linear-gradient(180deg, #fafafa 0%, #efefef 100%);
-  border-top: 1px solid #c6c6ca;
-}
-
-.lobby-chat-input {
-  flex: 1;
-  min-width: 0;
-  height: 30px;
-  padding: 0 10px;
-  font-family: var(--font-sans);
-  font-size: 12px;
-  color: #111111;
-  background: #ffffff;
-  border: 1px solid #b8b8bc;
-  border-radius: 4px;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
-}
-
-.lobby-chat-input:focus {
-  outline: none;
-  border-color: #2c76df;
-  box-shadow: 0 0 0 2px rgba(44, 118, 223, 0.2);
-}
-
-.lobby-chat-send {
-  padding: 4px 14px;
-  font-size: 11.5px;
-  flex-shrink: 0;
 }
 
 /* Pick or Draw Yourself Modal */
@@ -651,8 +722,13 @@
 }
 
 .sketchpad-tool-btn {
-  padding: 3px 10px;
-  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 26px;
+  padding: 0;
+  color: #333333;
 }
 
 .sketchpad-tool-btn.is-active {
@@ -670,9 +746,24 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
+  .lobby-body {
+    grid-template-columns: 1fr;
+  }
+
   .lobby-stage-wrap {
     padding: 4px;
+  }
+
+  .lobby-chat-panel {
+    border-left: none;
+    border-top: 1px solid #d4d4d8;
+  }
+
+  .lobby-chat-messages {
+    min-height: 76px;
+    max-height: 120px;
+    padding: 8px;
   }
 
   .lobby-titlebar {
@@ -691,9 +782,5 @@
   .sketchpad-frame {
     max-width: 210px;
     margin: 0 auto;
-  }
-
-  .lobby-chatbar {
-    padding: 8px;
   }
 }
