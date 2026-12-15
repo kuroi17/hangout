@@ -28,6 +28,30 @@
     "preset:headphones": "assets/avatar-headphones.png",
   };
 
+  const REACTION_SOURCES = {
+    wave: "assets/emoji-wave.png",
+    heart: "assets/emoji-heart.png",
+    music: "assets/emoji-music.png",
+    zzz: "assets/emoji-zzz.png",
+  };
+
+  const REACTION_KEYS = {
+    "1": "wave",
+    "2": "heart",
+    "3": "music",
+    "4": "zzz",
+  };
+
+  const REACTION_COOLDOWN_MS = 1400;
+
+  // Cozy furniture seating spots -> gentle snap + 1-word status pill
+  const SEAT_SPOTS = [
+    { x: 22, y: 36, status: "studying", radius: 11 },
+    { x: 78, y: 36, status: "coding", radius: 11 },
+    { x: 24, y: 68, status: "chilling", radius: 11 },
+    { x: 77, y: 69, status: "gaming", radius: 11 },
+  ];
+
   const SECONDARY_EVERGREEN_TITLES = new Set([
     "late night cram",
     "ship & chill",
@@ -50,10 +74,12 @@
   const stageEl = document.getElementById("lobbyStage");
   const avatarsLayer = document.getElementById("lobbyAvatarsLayer");
   const lobbyCountText = document.getElementById("lobbyCountText");
+  const shareDoodleBtn = document.getElementById("shareDoodleBtn");
   const editAvatarBtn = document.getElementById("editAvatarBtn");
   const sfxToggleBtn = document.getElementById("sfxToggleBtn");
   const sfxIconOn = document.getElementById("sfxIconOn");
   const sfxIconOff = document.getElementById("sfxIconOff");
+  const reactionBarEl = document.getElementById("lobbyReactionBar");
   const chatMessagesEl = document.getElementById("lobbyChatMessages");
   const chatEmptyEl = document.getElementById("lobbyChatEmpty");
   const chatForm = document.getElementById("lobbyChatForm");
@@ -70,11 +96,6 @@
   const zonePopoverList = document.getElementById("zonePopoverList");
   const zonePopoverClose = document.getElementById("zonePopoverClose");
   const zoneBrowseAllLink = document.getElementById("zoneBrowseAllLink");
-
-  const avatarActionMenu = document.getElementById("avatarActionMenu");
-  const avatarActionName = document.getElementById("avatarActionName");
-  const avatarHideDoodleBtn = document.getElementById("avatarHideDoodleBtn");
-  const avatarMuteBtn = document.getElementById("avatarMuteBtn");
 
   const setupModal = document.getElementById("avatarSetupModal");
   const setupForm = document.getElementById("avatarSetupForm");
@@ -190,10 +211,10 @@
     selfId: "",
     profile: null,
     selfPos: { x: 50, y: 58 },
+    selfStatus: "",
     users: new Map(),
     hiddenDoodles: new Set(),
     mutedUsers: new Set(),
-    selectedActionUserId: null,
     pendingReport: null, // { userId, userName, text }
     channel: null,
     channelReady: false,
@@ -204,6 +225,7 @@
     lastMoveSentAt: 0,
     lastChatSentAt: 0,
     lastInviteSentAt: 0,
+    lastReactionSentAt: 0,
     presenceSyncTimer: null,
     roomsCache: { fetchedAt: 0, rooms: [] },
     activeZoneCategory: null,
@@ -485,12 +507,12 @@
       return false;
     }
 
-    const tol = 52;
+    const tol = 56;
     const isTransparentTarget = ta < 40;
+    const maxFillPixels = Math.floor(w * h * 0.72);
     const visited = new Uint8Array(w * h);
     const filledIndices = [];
     const stack = [sx + sy * w];
-    let hitOuterEdge = false;
 
     while (stack.length) {
       const idx = stack.pop();
@@ -503,7 +525,7 @@
 
       let matches = false;
       if (isTransparentTarget) {
-        matches = a < 90;
+        matches = a < 110;
       } else {
         matches =
           Math.abs(d[off] - tr) <= tol &&
@@ -513,22 +535,19 @@
       }
       if (!matches) continue;
 
-      if (x === 0 || x === w - 1 || y === 0 || y === h - 1) {
-        hitOuterEdge = true;
-        if (isTransparentTarget) {
-          // Do not flood the exterior transparent canvas background
-          return false;
-        }
+      filledIndices.push(off);
+      // Only block flooding an empty unenclosed canvas (>72% area); allow shapes touching canvas edge!
+      if (isTransparentTarget && filledIndices.length > maxFillPixels) {
+        return false;
       }
 
-      filledIndices.push(off);
       if (x > 0 && !visited[idx - 1]) stack.push(idx - 1);
       if (x + 1 < w && !visited[idx + 1]) stack.push(idx + 1);
       if (y > 0 && !visited[idx - w]) stack.push(idx - w);
       if (y + 1 < h && !visited[idx + w]) stack.push(idx + w);
     }
 
-    if (!filledIndices.length || (isTransparentTarget && hitOuterEdge)) return false;
+    if (!filledIndices.length) return false;
 
     for (let i = 0; i < filledIndices.length; i++) {
       const off = filledIndices[i];
@@ -1069,12 +1088,13 @@
     lobbyCountText.textContent = `${count} in lobby`;
   }
 
-  function upsertAvatar(id, name, avatar, x, y, animateMove, playSteps = false) {
+  function upsertAvatar(id, name, avatar, x, y, animateMove, playSteps = false, status = undefined) {
     if (!avatarsLayer || !id) return;
     const clampedX = clamp(Number(x) || 50, FLOOR_BOUNDS.minX, FLOOR_BOUNDS.maxX);
     const clampedY = clamp(Number(y) || 58, FLOOR_BOUNDS.minY, FLOOR_BOUNDS.maxY);
     const safeName = censorText(String(name || "guest")).slice(0, 14) || "guest";
     const safeAvatar = isValidAvatarValue(avatar) ? avatar : "preset:bean";
+    const safeStatus = typeof status === "string" ? status.trim().slice(0, 14) : undefined;
 
     let user = state.users.get(id);
     if (!user) {
@@ -1096,28 +1116,31 @@
       label.className = "lobby-avatar-name";
       label.textContent = safeName;
 
+      const statusEl = document.createElement("span");
+      statusEl.className = "lobby-avatar-status";
+      if (safeStatus) {
+        statusEl.textContent = safeStatus;
+      } else {
+        statusEl.hidden = true;
+      }
+
       spriteWrap.appendChild(img);
       el.appendChild(spriteWrap);
       el.appendChild(label);
-
-      if (id !== state.selfId) {
-        el.addEventListener("click", (e) => {
-          e.stopPropagation();
-          MacSfx.click();
-          openAvatarActionMenu(id);
-        });
-      }
+      el.appendChild(statusEl);
 
       avatarsLayer.appendChild(el);
       user = {
         id,
         name: safeName,
         avatar: safeAvatar,
+        status: safeStatus || "",
         x: clampedX,
         y: clampedY,
         el,
         imgEl: img,
         nameEl: label,
+        statusEl,
         walkTimer: null,
         stepInterval: null,
         bubbleEl: null,
@@ -1131,6 +1154,17 @@
 
     user.name = safeName;
     user.avatar = safeAvatar;
+    if (safeStatus !== undefined) {
+      user.status = safeStatus;
+      if (user.statusEl) {
+        if (safeStatus) {
+          user.statusEl.textContent = safeStatus;
+          user.statusEl.hidden = false;
+        } else {
+          user.statusEl.hidden = true;
+        }
+      }
+    }
     if (user.nameEl) user.nameEl.textContent = safeName;
     if (user.imgEl) {
       const nextSrc = resolveAvatarSrc(user);
@@ -1185,8 +1219,225 @@
     if (user.bubbleTimer) clearTimeout(user.bubbleTimer);
     if (user.el && user.el.parentNode) user.el.parentNode.removeChild(user.el);
     state.users.delete(id);
-    if (state.selectedActionUserId === id) closeAvatarActionMenu();
     updateLobbyCountBadge();
+  }
+
+  function resolveSeatSnap(xPct, yPct, snapToSeat) {
+    for (const seat of SEAT_SPOTS) {
+      if (Math.hypot(xPct - seat.x, yPct - seat.y) <= seat.radius) {
+        return {
+          x: snapToSeat ? seat.x : xPct,
+          y: snapToSeat ? seat.y : yPct,
+          status: seat.status,
+        };
+      }
+    }
+    return { x: xPct, y: yPct, status: "" };
+  }
+
+  function showReactionFloat(userId, reactionKey) {
+    if (state.mutedUsers.has(userId)) return;
+    const src = REACTION_SOURCES[reactionKey];
+    const user = state.users.get(userId);
+    if (!src || !user || !user.el) return;
+
+    const img = document.createElement("img");
+    img.className = "lobby-reaction-float";
+    img.src = src;
+    img.alt = reactionKey;
+    user.el.appendChild(img);
+    setTimeout(() => {
+      if (img.parentNode) img.parentNode.removeChild(img);
+    }, 2150);
+  }
+
+  function triggerSelfReaction(reactionKey) {
+    if (!REACTION_SOURCES[reactionKey] || !state.profile) return;
+    const now = Date.now();
+    if (now - state.lastReactionSentAt < REACTION_COOLDOWN_MS) return;
+    state.lastReactionSentAt = now;
+
+    MacSfx.arrive();
+    showReactionFloat(state.selfId, reactionKey);
+
+    if (state.channel && state.channelReady) {
+      state.channel.send({
+        type: "broadcast",
+        event: "reaction",
+        payload: { id: state.selfId, reaction: reactionKey },
+      });
+    }
+  }
+
+  function setupReactions() {
+    if (reactionBarEl) {
+      reactionBarEl.addEventListener("click", (e) => {
+        const btn = e.target.closest(".lobby-reaction-btn");
+        if (!btn) return;
+        e.stopPropagation();
+        if (!state.profile) {
+          openAvatarModal();
+          return;
+        }
+        triggerSelfReaction(btn.dataset.reaction || "wave");
+      });
+    }
+  }
+
+  // =========================================================================
+  // 1-Click "Share My Doodle" Retro Mac Square Card (1080x1080 PNG)
+  // =========================================================================
+
+  function downloadDoodleCard() {
+    if (!state.profile) {
+      openAvatarModal();
+      return;
+    }
+    MacSfx.click();
+    const avatarSrc = resolveAvatarSrc({
+      id: state.selfId,
+      avatar: state.profile.avatar,
+    });
+    const avatarImg = new Image();
+    avatarImg.crossOrigin = "anonymous";
+    avatarImg.onload = () => {
+      const size = 1080;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      // 1. Classic 2001 Mac OS X Pinstripe Background
+      ctx.fillStyle = "#f4f4f4";
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = "#e8e8e8";
+      for (let y = 0; y < size; y += 6) {
+        ctx.fillRect(0, y, size, 2);
+      }
+
+      function roundRectPath(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      // 2. Centered Mac Window
+      const wx = 110;
+      const wy = 110;
+      const ww = 860;
+      const wh = 860;
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.16)";
+      ctx.shadowBlur = 38;
+      ctx.shadowOffsetY = 16;
+      roundRectPath(wx, wy, ww, wh, 18);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.restore();
+
+      roundRectPath(wx, wy, ww, wh, 18);
+      ctx.strokeStyle = "#b0b0b6";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Titlebar
+      ctx.save();
+      roundRectPath(wx, wy, ww, wh, 18);
+      ctx.clip();
+      const grad = ctx.createLinearGradient(0, wy, 0, wy + 72);
+      grad.addColorStop(0, "#f4f4f5");
+      grad.addColorStop(1, "#dcdcdf");
+      ctx.fillStyle = grad;
+      ctx.fillRect(wx, wy, ww, 72);
+      ctx.strokeStyle = "#b0b0b6";
+      ctx.beginPath();
+      ctx.moveTo(wx, wy + 72);
+      ctx.lineTo(wx + ww, wy + 72);
+      ctx.stroke();
+      ctx.restore();
+
+      // Traffic-light dots
+      const dots = [
+        { x: wx + 36, c: "#ff5f56" },
+        { x: wx + 68, c: "#ffbd2e" },
+        { x: wx + 100, c: "#27c93f" },
+      ];
+      dots.forEach((d) => {
+        ctx.beginPath();
+        ctx.arc(d.x, wy + 36, 10, 0, Math.PI * 2);
+        ctx.fillStyle = d.c;
+        ctx.fill();
+      });
+
+      // Title text
+      ctx.fillStyle = "#111111";
+      ctx.font = "700 24px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("hngt — lobby", size / 2, wy + 37);
+
+      // Hand-drawn Notion-style minimal rug oval
+      ctx.save();
+      roundRectPath(240, 390, 600, 310, 120);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.strokeStyle = "#111111";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.restore();
+
+      // Drawn / Selected Avatar big & crisp on the rug
+      const avSize = 310;
+      ctx.drawImage(
+        avatarImg,
+        (size - avSize) / 2,
+        305,
+        avSize,
+        avSize
+      );
+
+      // Nickname Aqua pill
+      const nameText = state.profile.name || "guest";
+      ctx.font = "700 32px -apple-system, BlinkMacSystemFont, sans-serif";
+      const textW = ctx.measureText(nameText).width;
+      const pillW = Math.max(170, textW + 56);
+      const pillX = (size - pillW) / 2;
+      const pillY = 640;
+      roundRectPath(pillX, pillY, pillW, 56, 28);
+      ctx.fillStyle = "#f4f9ff";
+      ctx.fill();
+      ctx.strokeStyle = "#9cc0ef";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = "#1c52a4";
+      ctx.fillText(nameText, size / 2, pillY + 29);
+
+      // Clean lowercase footer inside window
+      ctx.fillStyle = "#66666e";
+      ctx.font = "600 26px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.fillText("hangouttt.me/lobby", size / 2, wy + wh - 56);
+
+      const link = document.createElement("a");
+      link.download = `hngt-${nameText.replace(/[^a-z0-9_-]/gi, "") || "doodle"}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    };
+    avatarImg.src = avatarSrc;
+  }
+
+  function setupShareDoodleBtn() {
+    if (shareDoodleBtn) {
+      shareDoodleBtn.addEventListener("click", () => downloadDoodleCard());
+    }
   }
 
   function showSpeechBubble(userId, rawText, addToPanel = true) {
@@ -1232,72 +1483,6 @@
     }, 480);
   }
 
-  function openAvatarActionMenu(userId) {
-    if (!avatarActionMenu || !stageEl) return;
-    const user = state.users.get(userId);
-    if (!user) return;
-    state.selectedActionUserId = userId;
-    if (avatarActionName) avatarActionName.textContent = user.name;
-    if (avatarHideDoodleBtn) {
-      avatarHideDoodleBtn.textContent = state.hiddenDoodles.has(userId)
-        ? "show doodle"
-        : "hide doodle";
-    }
-    if (avatarMuteBtn) {
-      avatarMuteBtn.textContent = state.mutedUsers.has(userId)
-        ? "unmute chat"
-        : "mute chat";
-    }
-    const leftPct = clamp(user.x, 12, 74);
-    const topPct = clamp(user.y - 16, 8, 72);
-    avatarActionMenu.style.left = `${leftPct}%`;
-    avatarActionMenu.style.top = `${topPct}%`;
-    avatarActionMenu.hidden = false;
-  }
-
-  function closeAvatarActionMenu() {
-    if (avatarActionMenu) avatarActionMenu.hidden = true;
-    state.selectedActionUserId = null;
-  }
-
-  function setupAvatarActionMenu() {
-    if (avatarHideDoodleBtn) {
-      avatarHideDoodleBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        MacSfx.click();
-        const uid = state.selectedActionUserId;
-        if (!uid) return;
-        if (state.hiddenDoodles.has(uid)) {
-          state.hiddenDoodles.delete(uid);
-        } else {
-          state.hiddenDoodles.add(uid);
-        }
-        const user = state.users.get(uid);
-        if (user && user.imgEl) user.imgEl.src = resolveAvatarSrc(user);
-        closeAvatarActionMenu();
-      });
-    }
-    if (avatarMuteBtn) {
-      avatarMuteBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        MacSfx.click();
-        const uid = state.selectedActionUserId;
-        if (!uid) return;
-        if (state.mutedUsers.has(uid)) {
-          state.mutedUsers.delete(uid);
-        } else {
-          state.mutedUsers.add(uid);
-          const user = state.users.get(uid);
-          if (user && user.bubbleEl && user.bubbleEl.parentNode) {
-            user.bubbleEl.parentNode.removeChild(user.bubbleEl);
-            user.bubbleEl = null;
-          }
-        }
-        closeAvatarActionMenu();
-      });
-    }
-  }
-
   // =========================================================================
   // Supabase Realtime ("public:lobby:v1") + Live Room Occupancy Badges
   // =========================================================================
@@ -1311,6 +1496,7 @@
         avatar: state.profile.avatar,
         x: Math.round(state.selfPos.x),
         y: Math.round(state.selfPos.y),
+        status: state.selfStatus || "",
       });
     } catch (e) {
       // Ignore transient track error
@@ -1337,6 +1523,7 @@
         id: state.selfId,
         x: Math.round(state.selfPos.x),
         y: Math.round(state.selfPos.y),
+        status: state.selfStatus || "",
       },
     });
     schedulePresencePositionSync();
@@ -1373,7 +1560,9 @@
           meta.avatar,
           existing ? existing.x : meta.x,
           existing ? existing.y : meta.y,
-          false
+          false,
+          false,
+          typeof meta.status === "string" ? meta.status : ""
         );
 
         if (isNewArrival && !state.mutedUsers.has(meta.id)) {
@@ -1403,8 +1592,18 @@
         existing.avatar,
         payload.x,
         payload.y,
-        true
+        true,
+        false,
+        typeof payload.status === "string" ? payload.status : ""
       );
+    });
+
+    channel.on("broadcast", { event: "reaction" }, ({ payload }) => {
+      if (!payload || !payload.id || payload.id === state.selfId) return;
+      if (state.mutedUsers.has(payload.id)) return;
+      if (!REACTION_SOURCES[payload.reaction]) return;
+      MacSfx.arrive();
+      showReactionFloat(payload.id, payload.reaction);
     });
 
     channel.on("broadcast", { event: "chat" }, ({ payload }) => {
@@ -1559,7 +1758,6 @@
       return;
     }
     closeZonePopover();
-    closeAvatarActionMenu();
 
     invitePopover.hidden = false;
     if (inviteBtn) inviteBtn.classList.add("is-active");
@@ -1706,6 +1904,8 @@
       );
       if (Math.abs(nextX - state.selfPos.x) > 0.01 || Math.abs(nextY - state.selfPos.y) > 0.01) {
         state.selfPos = { x: nextX, y: nextY };
+        const seatCheck = resolveSeatSnap(nextX, nextY, false);
+        state.selfStatus = seatCheck.status;
         const selfUser = state.users.get(state.selfId);
         if (selfUser) {
           if (selfUser.walkTimer) clearTimeout(selfUser.walkTimer);
@@ -1721,7 +1921,9 @@
           state.profile.avatar,
           nextX,
           nextY,
-          false
+          false,
+          false,
+          state.selfStatus
         );
         MacSfx.step();
         broadcastSelfMove(false);
@@ -1741,12 +1943,20 @@
         return;
       }
       if (!state.profile) return;
+
+      // 1-4 hotkeys for colored iOS micro reactions
+      const reactionKey = REACTION_KEYS[e.key];
+      if (reactionKey) {
+        e.preventDefault();
+        triggerSelfReaction(reactionKey);
+        return;
+      }
+
       const dir = MOVE_KEY_MAP[String(e.key || "").toLowerCase()];
       if (!dir) return;
       e.preventDefault();
       closeZonePopover();
       closeInvitePopover();
-      closeAvatarActionMenu();
       state.heldKeys.add(dir);
       if (!state.keyRafId) {
         state.keyLastTime = performance.now();
@@ -1779,9 +1989,8 @@
     if (!stageEl) return;
 
     stageEl.addEventListener("click", (e) => {
-      closeAvatarActionMenu();
       closeInvitePopover();
-      if (e.target.closest(".lobby-zone") || e.target.closest(".lobby-avatar")) {
+      if (e.target.closest(".lobby-zone")) {
         return;
       }
       closeZonePopover();
@@ -1791,19 +2000,22 @@
       }
 
       const rect = stageEl.getBoundingClientRect();
-      const xPct = clamp(((e.clientX - rect.left) / rect.width) * 100, FLOOR_BOUNDS.minX, FLOOR_BOUNDS.maxX);
-      const yPct = clamp(((e.clientY - rect.top) / rect.height) * 100, FLOOR_BOUNDS.minY, FLOOR_BOUNDS.maxY);
+      const rawX = clamp(((e.clientX - rect.left) / rect.width) * 100, FLOOR_BOUNDS.minX, FLOOR_BOUNDS.maxX);
+      const rawY = clamp(((e.clientY - rect.top) / rect.height) * 100, FLOOR_BOUNDS.minY, FLOOR_BOUNDS.maxY);
+      const snapped = resolveSeatSnap(rawX, rawY, true);
 
-      state.selfPos = { x: xPct, y: yPct };
-      spawnWalkRipple(xPct, yPct);
+      state.selfPos = { x: snapped.x, y: snapped.y };
+      state.selfStatus = snapped.status;
+      spawnWalkRipple(snapped.x, snapped.y);
       upsertAvatar(
         state.selfId,
         state.profile.name,
         state.profile.avatar,
-        xPct,
-        yPct,
+        snapped.x,
+        snapped.y,
         true,
-        true
+        true,
+        state.selfStatus
       );
       broadcastSelfMove(false);
     });
@@ -1904,7 +2116,6 @@
 
   async function openZonePopover(category, zoneBtn) {
     if (!zonePopover || !zonePopoverList || !zonePopoverTitle) return;
-    closeAvatarActionMenu();
     closeInvitePopover();
 
     document.querySelectorAll(".lobby-zone.is-active").forEach((z) => {
@@ -1997,7 +2208,6 @@
       if (e.key === "Escape") {
         closeZonePopover();
         closeInvitePopover();
-        closeAvatarActionMenu();
         closeLobbyReportModal();
         if (setupModal && setupModal.classList.contains("is-open") && state.hasEnteredLobby) {
           closeAvatarModal(false);
@@ -2020,10 +2230,11 @@
     state.selfPos = randomSpawnPos();
 
     setupSfxToggle();
+    setupShareDoodleBtn();
     setupSketchpad();
     setupAvatarModal();
     setupReportModal();
-    setupAvatarActionMenu();
+    setupReactions();
     setupInvitePicker();
     setupStageInteraction();
     setupKeyboardWalking();

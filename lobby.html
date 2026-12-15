@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="css/aqua-system.css" />
     <link rel="stylesheet" href="css/layout.css" />
     <link rel="stylesheet" href="css/components.css" />
-    <link rel="stylesheet" href="css/lobby.css?v=4" />
+    <link rel="stylesheet" href="css/lobby.css?v=5" />
   </head>
   <body>
     <!-- Top Apple Pinstripe Header Area -->
@@ -62,6 +62,29 @@
               </span>
             </div>
             <div class="lobby-titlebar-right">
+              <button
+                type="button"
+                class="aqua-button aqua-button-platinum lobby-icon-btn"
+                id="shareDoodleBtn"
+                title="save doodle card"
+                aria-label="Download doodle share card"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" x2="12" y1="15" y2="3" />
+                </svg>
+              </button>
               <button
                 type="button"
                 class="aqua-button aqua-button-platinum lobby-icon-btn"
@@ -180,32 +203,51 @@
 
                 <!-- Dynamic Live Avatars -->
                 <div class="lobby-avatars-layer" id="lobbyAvatarsLayer"></div>
+              </div>
 
-                <!-- Per-Avatar Anti-Troll Menu -->
-                <div
-                  class="avatar-action-menu"
-                  id="avatarActionMenu"
-                  role="menu"
-                  hidden
+              <!-- Colored iOS Micro Reactions Pill (1-4 hotkeys) -->
+              <div
+                class="lobby-reaction-bar"
+                id="lobbyReactionBar"
+                role="toolbar"
+                aria-label="Quick reactions"
+              >
+                <button
+                  type="button"
+                  class="lobby-reaction-btn"
+                  data-reaction="wave"
+                  title="wave (1)"
+                  aria-label="Wave reaction"
                 >
-                  <div class="avatar-action-header" id="avatarActionName"></div>
-                  <button
-                    type="button"
-                    class="avatar-action-btn"
-                    id="avatarHideDoodleBtn"
-                    role="menuitem"
-                  >
-                    hide doodle
-                  </button>
-                  <button
-                    type="button"
-                    class="avatar-action-btn"
-                    id="avatarMuteBtn"
-                    role="menuitem"
-                  >
-                    mute chat
-                  </button>
-                </div>
+                  <img src="assets/emoji-wave.png" alt="wave" />
+                </button>
+                <button
+                  type="button"
+                  class="lobby-reaction-btn"
+                  data-reaction="heart"
+                  title="love (2)"
+                  aria-label="Heart reaction"
+                >
+                  <img src="assets/emoji-heart.png" alt="heart" />
+                </button>
+                <button
+                  type="button"
+                  class="lobby-reaction-btn"
+                  data-reaction="music"
+                  title="vibe (3)"
+                  aria-label="Music reaction"
+                >
+                  <img src="assets/emoji-music.png" alt="music" />
+                </button>
+                <button
+                  type="button"
+                  class="lobby-reaction-btn"
+                  data-reaction="zzz"
+                  title="afk (4)"
+                  aria-label="Sleepy reaction"
+                >
+                  <img src="assets/emoji-zzz.png" alt="zzz" />
+                </button>
               </div>
 
               <!-- Category Live Rooms Popover -->
@@ -629,6 +671,6 @@
     <script src="js/device-guard.js"></script>
     <script src="js/validation.js?v=4"></script>
     <script src="js/footer-modals.js"></script>
-    <script src="js/lobby.js?v=4"></script>
+    <script src="js/lobby.js?v=5"></script>
   </body>
 </html>
