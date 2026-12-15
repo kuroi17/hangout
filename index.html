@@ -7,16 +7,32 @@
       name="google-site-verification"
       content="LO-kAIqnjbxQQhnc4I8vdUYivcyQtpCB_O0X_POD4fg"
     />
-    <link rel="icon" type="image/webp" href="/assets/logo.webp?v=2" />
-    <title>
-      hngt — Free Public Video Hangout &amp; Study Rooms (No Account)
-    </title>
+    <title>hngt — Join. Talk. Leave.</title>
     <meta
       name="description"
-      content="hngt is a free, zero-account public directory of live embedded video rooms and Google Meet rooms for studying together, coding buddies, gaming, and casual conversations."
+      content="hang out in the hngt black-and-white lobby — pick or draw your own doodle avatar, chat, and jump into live zero-account video rooms."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://hangouttt.me/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="hngt" />
+    <meta property="og:url" content="https://hangouttt.me/" />
+    <meta property="og:title" content="hngt — Join. Talk. Leave." />
+    <meta
+      property="og:description"
+      content="Draw your doodle avatar, hang out in the retro B&W lobby, and jump into free zero-account public video rooms."
+    />
+    <meta property="og:image" content="https://hangouttt.me/assets/og-image.png" />
+    <meta property="og:image:width" content="1024" />
+    <meta property="og:image:height" content="575" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://hangouttt.me/" />
+    <meta name="twitter:title" content="hngt — Join. Talk. Leave." />
+    <meta
+      name="twitter:description"
+      content="Draw your doodle avatar, hang out in the retro B&W lobby, and jump into free zero-account public video rooms."
+    />
+    <meta name="twitter:image" content="https://hangouttt.me/assets/og-image.png" />
     <link rel="icon" type="image/png" href="assets/favicon.png" />
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
 
@@ -24,1301 +40,660 @@
     <link rel="stylesheet" href="css/aqua-system.css" />
     <link rel="stylesheet" href="css/layout.css" />
     <link rel="stylesheet" href="css/components.css" />
-
-    <!-- Open Graph / Facebook / Messenger Meta Tags -->
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="hngt" />
-    <meta property="og:url" content="https://hangouttt.me/" />
-    <meta property="og:title" content="hngt — Join. Talk. Leave." />
-    <meta
-      property="og:description"
-      content="Free zero-account public video rooms for study sessions, coding buddies, gaming, and casual conversations. Instant rooms, no signups."
-    />
-    <meta
-      property="og:image"
-      content="https://hangouttt.me/assets/og-image.png"
-    />
-    <meta property="og:image:width" content="1024" />
-    <meta property="og:image:height" content="575" />
-    <meta
-      property="og:image:alt"
-      content="hngt — Zero-Account Public Video Room Directory"
-    />
-
-    <!-- Twitter Card Meta Tags -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:url" content="https://hangouttt.me/" />
-    <meta name="twitter:title" content="hngt — Join. Talk. Leave." />
-    <meta
-      name="twitter:description"
-      content="Free zero-account public video rooms for study sessions, coding buddies, gaming, and casual conversations. Instant rooms, no signups."
-    />
-    <meta
-      name="twitter:image"
-      content="https://hangouttt.me/assets/og-image.png"
-    />
-
-    <!-- Structured Data (JSON-LD) -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "hngt",
-        "url": "https://hangouttt.me/",
-        "applicationCategory": "CommunicationApplication",
-        "operatingSystem": "Web",
-        "description": "hngt is a free zero-account public directory of live embedded video rooms and Google Meet rooms for studying together, coding buddies, gaming, and casual conversations.",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        }
-      }
-    </script>
+    <link rel="stylesheet" href="css/lobby.css?v=5" />
   </head>
   <body>
     <!-- Top Apple Pinstripe Header Area -->
     <header class="pinstripe-header">
       <div class="page-wrapper">
         <div class="site-header">
-          <!-- Apple 2001 Style Segmented Tabs -->
           <nav class="apple-tab-bar" aria-label="Main Navigation">
-            <a href="hangout.html" class="apple-tab-logo" title="hngt">hngt </a>
+            <a href="hangout.html" class="apple-tab-logo" title="hngt">hngt</a>
             <ul class="apple-tab-links">
-              <li class="apple-tab-item">
-                <a href="lobby.html" class="apple-tab-link">Lobby</a>
-              </li>
               <li class="apple-tab-item active">
-                <a href="index.html" class="apple-tab-link">Directory</a>
+                <a href="index.html" class="apple-tab-link">Lobby</a>
               </li>
-
+              <li class="apple-tab-item">
+                <a href="directory.html" class="apple-tab-link">Directory</a>
+              </li>
               <li class="apple-tab-item">
                 <a href="about.html" class="apple-tab-link">About</a>
               </li>
             </ul>
           </nav>
-
-          <!-- Sub-Navigation Strip -->
         </div>
       </div>
-      <div class="visitor-counter-badge" aria-label="Live and total visitors">
-        <span
-          class="online-counter-wrap"
-          id="onlineCountWrap"
-          style="display: none"
-        >
-          <span class="online-status-dot"></span>
-          <span class="visitor-counter-label">Online:</span>
-          <span class="visitor-counter-value" id="onlineCountValue">1</span>
-          <span class="counter-divider">&bull;</span>
-        </span>
+      <div class="visitor-counter-badge" aria-label="Total visitors">
         <span class="visitor-counter-label">Visitors:</span>
         <span class="visitor-counter-value" id="visitorCountValue">--</span>
       </div>
     </header>
 
     <main class="page-wrapper">
-      <!-- meet Discovery Section -->
-      <section
-        class="directory-section"
-        id="directorySection"
-        aria-label="Directory Listings"
-      >
-        <div class="directory-header">
-          <div class="directory-toolbar-row">
-            <!-- Predefined Category Segmented Bar -->
-            <nav
-              class="category-segmented-bar"
-              id="categoryFilterBar"
-              aria-label="Category Filters"
-            >
-              <button
-                type="button"
-                class="category-tab active"
-                data-category="all"
-              >
-                All meets
-              </button>
-              <button
-                type="button"
-                class="category-tab"
-                data-category="Study Together"
-              >
-                Study Together
-              </button>
-              <button
-                type="button"
-                class="category-tab"
-                data-category="Coding Buddies"
-              >
-                Coding Buddies
-              </button>
-              <button
-                type="button"
-                class="category-tab"
-                data-category="Meet New People"
-              >
-                Meet New People
-              </button>
-              <button type="button" class="category-tab" data-category="Gaming">
-                Gaming
-              </button>
-              <button
-                type="button"
-                class="category-tab"
-                data-category="Casual Conversations"
-              >
-                Casual Conversations
-              </button>
-            </nav>
-
-            <!-- Unified Primary Blue Split CTA -->
-            <div class="hero-split-wrap" id="heroSplitWrap">
-              <div class="hero-split-group">
-                <button
-                  type="button"
-                  class="aqua-button aqua-button-blue hero-split-main"
-                  id="heroCreatemeetBtn"
-                >
-                  Create a meet
-                </button>
-                <button
-                  type="button"
-                  class="aqua-button aqua-button-blue hero-split-toggle"
-                  id="heroSplitToggleBtn"
-                  aria-haspopup="menu"
-                  aria-expanded="false"
-                  aria-label="More meet options"
-                >
-                  <span class="hero-split-caret" aria-hidden="true"
-                    >&#9662;</span
-                  >
-                </button>
+      <section class="lobby-section" aria-label="Interactive Lobby">
+        <div class="lobby-window">
+          <div class="lobby-titlebar">
+            <div class="lobby-titlebar-left">
+              <div class="window-dots" aria-hidden="true">
+                <span class="window-dot window-dot-red"></span>
+                <span class="window-dot window-dot-yellow"></span>
+                <span class="window-dot window-dot-green"></span>
               </div>
-              <div class="aqua-dropdown-menu" id="heroSplitMenu" role="menu">
-                <button
-                  type="button"
-                  class="aqua-dropdown-item"
-                  id="heroJoinPrivateBtn"
-                  role="menuitem"
+              <span class="lobby-live-pill" aria-label="People in lobby">
+                <span class="lobby-live-dot"></span>
+                <span id="lobbyCountText">1 in lobby</span>
+              </span>
+            </div>
+            <div class="lobby-titlebar-right">
+              <button
+                type="button"
+                class="aqua-button aqua-button-platinum lobby-icon-btn"
+                id="shareDoodleBtn"
+                title="save doodle card"
+                aria-label="Download doodle share card"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
                 >
-                  Join Private meet
-                </button>
-                <button
-                  type="button"
-                  class="aqua-dropdown-item"
-                  id="heroRandomMeetBtn"
-                  role="menuitem"
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" x2="12" y1="15" y2="3" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="aqua-button aqua-button-platinum lobby-icon-btn"
+                id="sfxToggleBtn"
+                title="toggle sound"
+                aria-label="Toggle sound effects"
+                aria-pressed="true"
+              >
+                <svg
+                  id="sfxIconOn"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
                 >
-                  Random meet
-                </button>
-              </div>
+                  <path
+                    d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"
+                  />
+                  <path d="M16 9a5 5 0 0 1 0 6" />
+                  <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />
+                </svg>
+                <svg
+                  id="sfxIconOff"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  hidden
+                >
+                  <path
+                    d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"
+                  />
+                  <line x1="22" x2="16" y1="9" y2="15" />
+                  <line x1="16" x2="22" y1="9" y2="15" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="aqua-button aqua-button-platinum lobby-edit-btn"
+                id="editAvatarBtn"
+              >
+                edit avatar
+              </button>
             </div>
           </div>
 
-          <!-- Search & Sort Bar Row -->
-          <div class="search-bar-row">
-            <input
-              type="search"
-              class="beveled-search-input"
-              id="meetSearchInput"
-              placeholder="Search meets by title, topic, or keyword..."
-              aria-label="Search meets"
-            />
-            <div class="sort-dropdown-wrap" id="sortDropdownWrap">
-              <button
-                type="button"
-                class="aqua-button aqua-button-platinum sort-dropdown-trigger"
-                id="sortDropdownBtn"
-                aria-haspopup="listbox"
-                aria-expanded="false"
-              >
-                <span id="sortDropdownLabel">Sort: Newest</span>
-                <span class="sort-dropdown-caret" aria-hidden="true"
-                  >&#9662;</span
-                >
-              </button>
+          <div class="lobby-body">
+            <!-- Left: Interactive B&W Room -->
+            <div class="lobby-stage-wrap">
               <div
-                class="aqua-dropdown-menu"
-                id="sortDropdownMenu"
-                role="listbox"
-                aria-label="Sort meets"
+                class="lobby-stage"
+                id="lobbyStage"
+                role="region"
+                aria-label="Interactive lobby room"
+              >
+                <!-- 4 Interactive Furniture Zones + Doorway -->
+                <button
+                  type="button"
+                  class="lobby-zone lobby-zone-study"
+                  data-zone-category="Study Together"
+                  aria-label="Study Together rooms"
+                >
+                  <span class="lobby-zone-live" data-zone-live="Study Together" hidden></span>
+                  <span class="lobby-zone-tag">study together</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="lobby-zone lobby-zone-coding"
+                  data-zone-category="Coding Buddies"
+                  aria-label="Coding Buddies rooms"
+                >
+                  <span class="lobby-zone-live" data-zone-live="Coding Buddies" hidden></span>
+                  <span class="lobby-zone-tag">coding buddies</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="lobby-zone lobby-zone-casual"
+                  data-zone-category="Casual Conversations"
+                  aria-label="Casual Conversations rooms"
+                >
+                  <span class="lobby-zone-live" data-zone-live="Casual Conversations" hidden></span>
+                  <span class="lobby-zone-tag">casual chat</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="lobby-zone lobby-zone-gaming"
+                  data-zone-category="Gaming"
+                  aria-label="Gaming rooms"
+                >
+                  <span class="lobby-zone-live" data-zone-live="Gaming" hidden></span>
+                  <span class="lobby-zone-tag">gaming</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="lobby-zone lobby-zone-door"
+                  data-zone-category="Meet New People"
+                  aria-label="Meet New People rooms"
+                >
+                  <span class="lobby-zone-live" data-zone-live="Meet New People" hidden></span>
+                  <span class="lobby-zone-tag">meet new people</span>
+                </button>
+
+                <!-- Dynamic Live Avatars -->
+                <div class="lobby-avatars-layer" id="lobbyAvatarsLayer"></div>
+              </div>
+
+              <!-- Colored iOS Micro Reactions Pill (1-4 hotkeys) -->
+              <div
+                class="lobby-reaction-bar"
+                id="lobbyReactionBar"
+                role="toolbar"
+                aria-label="Quick reactions"
               >
                 <button
                   type="button"
-                  class="aqua-dropdown-item is-selected"
-                  data-sort="newest"
-                  role="option"
-                  aria-selected="true"
+                  class="lobby-reaction-btn"
+                  data-reaction="wave"
+                  title="wave (1)"
+                  aria-label="Wave reaction"
                 >
-                  Newest
+                  <img src="assets/emoji-wave.png" alt="wave" />
                 </button>
                 <button
                   type="button"
-                  class="aqua-dropdown-item"
-                  data-sort="most_joined"
-                  role="option"
-                  aria-selected="false"
+                  class="lobby-reaction-btn"
+                  data-reaction="heart"
+                  title="love (2)"
+                  aria-label="Heart reaction"
                 >
-                  Most Joined
+                  <img src="assets/emoji-heart.png" alt="heart" />
                 </button>
                 <button
                   type="button"
-                  class="aqua-dropdown-item"
-                  data-sort="ending_soon"
-                  role="option"
-                  aria-selected="false"
+                  class="lobby-reaction-btn"
+                  data-reaction="music"
+                  title="vibe (3)"
+                  aria-label="Music reaction"
                 >
-                  Ending Soon
+                  <img src="assets/emoji-music.png" alt="music" />
                 </button>
                 <button
                   type="button"
-                  class="aqua-dropdown-item"
-                  data-sort="longest_left"
-                  role="option"
-                  aria-selected="false"
+                  class="lobby-reaction-btn"
+                  data-reaction="zzz"
+                  title="afk (4)"
+                  aria-label="Sleepy reaction"
                 >
-                  Most Time Left
+                  <img src="assets/emoji-zzz.png" alt="zzz" />
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
 
-        <!-- meet Cards Grid -->
-        <div class="meet-grid" id="meetGrid">
-          <p class="directory-loading-fallback">
-            Loading live public rooms on hngt — open directory for Study
-            Together, Coding Buddies, Meet New People, Gaming, and Casual
-            Conversations. No account or sign-in required.
-          </p>
+              <!-- Category Live Rooms Popover -->
+              <div
+                class="zone-popover"
+                id="zonePopover"
+                role="dialog"
+                aria-labelledby="zonePopoverTitle"
+                hidden
+              >
+                <div class="zone-popover-head">
+                  <span class="zone-popover-title" id="zonePopoverTitle"
+                    >rooms</span
+                  >
+                  <button
+                    type="button"
+                    class="zone-popover-close"
+                    id="zonePopoverClose"
+                    aria-label="Close room list"
+                  >
+                    &times;
+                  </button>
+                </div>
+                <div class="zone-popover-list" id="zonePopoverList"></div>
+                <div class="zone-popover-foot">
+                  <a
+                    href="directory.html"
+                    class="zone-popover-link"
+                    id="zoneBrowseAllLink"
+                    >browse all</a
+                  >
+                  <a
+                    href="directory.html#createmeetModal"
+                    class="zone-popover-link"
+                    >+ create meet</a
+                  >
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Ephemeral Live Chat Panel -->
+            <aside class="lobby-chat-panel" aria-label="Lobby chat">
+              <div
+                class="lobby-chat-messages"
+                id="lobbyChatMessages"
+                aria-live="polite"
+              >
+                <div class="lobby-chat-empty" id="lobbyChatEmpty">
+                  chat shows up here
+                </div>
+              </div>
+
+              <!-- 1-Click Room Invite Picker -->
+              <div class="invite-popover" id="invitePopover" hidden>
+                <div class="invite-popover-head">
+                  <span>invite lobby to video room</span>
+                  <button
+                    type="button"
+                    class="zone-popover-close"
+                    id="invitePopoverClose"
+                    aria-label="Close invite picker"
+                  >
+                    &times;
+                  </button>
+                </div>
+                <div class="invite-popover-body">
+                  <button
+                    type="button"
+                    class="aqua-button aqua-button-blue invite-instant-btn"
+                    id="inviteInstantRoomBtn"
+                  >
+                    + start instant video room
+                  </button>
+                  <div class="invite-divider">or pick an active room</div>
+                  <div id="inviteActiveList"></div>
+                </div>
+              </div>
+
+              <form class="lobby-chatbar" id="lobbyChatForm" autocomplete="off">
+                <button
+                  type="button"
+                  class="aqua-button aqua-button-platinum lobby-invite-btn"
+                  id="lobbyInviteBtn"
+                  title="invite to video room"
+                  aria-label="Invite lobby to a video room"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"
+                    />
+                    <rect x="2" y="6" width="14" height="12" rx="2" />
+                  </svg>
+                </button>
+                <input
+                  type="text"
+                  id="lobbyChatInput"
+                  class="lobby-chat-input"
+                  maxlength="55"
+                  placeholder="say hi..."
+                  aria-label="Lobby chat message"
+                />
+                <button
+                  type="submit"
+                  class="aqua-button aqua-button-blue lobby-chat-send"
+                  id="lobbyChatSendBtn"
+                >
+                  send
+                </button>
+              </form>
+            </aside>
+          </div>
         </div>
       </section>
     </main>
 
-
-    <!-- Create meet Modal Dialog -->
+    <!-- Pick or Draw Yourself Modal -->
     <div
       class="modal-backdrop"
-      id="createmeetModal"
+      id="avatarSetupModal"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="createmeetTitle"
+      aria-labelledby="avatarSetupTitle"
     >
-      <div class="modal-window">
+      <div class="modal-window" style="max-width: 500px">
         <div class="modal-titlebar">
           <div class="window-dots">
             <button
               type="button"
-              class="modal-close-trigger window-dot window-dot-red"
-              id="modalCloseDot"
-              aria-label="Close modal"
-            ></button>
-            <span class="window-dot window-dot-yellow"></span>
-            <span class="window-dot window-dot-green"></span>
-          </div>
-          <span class="modal-title" id="createmeetTitle">Create a Meet</span>
-        </div>
-
-        <form id="createmeetForm" novalidate>
-          <div class="modal-body">
-            <!-- Client Validation Errors Alert -->
-            <div
-              id="publishFormErrors"
-              class="form-error-alert"
-              style="display: none"
-            ></div>
-
-            <!-- Anti-Spam Honeypot Field -->
-            <input
-              type="text"
-              id="meetHoneypot"
-              name="company_website"
-              style="display: none"
-              tabindex="-1"
-              autocomplete="off"
-            />
-
-            <div class="form-group">
-              <label for="meetTitleInput" class="form-label">Meet Title</label>
-              <input
-                type="text"
-                id="meetTitleInput"
-                class="form-input"
-                maxlength="20"
-                required
-                placeholder="quiet study session"
-              />
-            </div>
-
-            <div class="form-group">
-              <label for="meetCategorySelect" class="form-label"
-                >Category</label
-              >
-              <select id="meetCategorySelect" class="form-select" required>
-                <option value="" disabled selected>Select a category...</option>
-                <option value="Study Together">Study Together</option>
-                <option value="Coding Buddies">Coding Buddies</option>
-                <option value="Meet New People">Meet New People</option>
-                <option value="Gaming">Gaming</option>
-                <option value="Casual Conversations">
-                  Casual Conversations
-                </option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <div class="form-label-row">
-                <label for="meetDescInput" class="form-label">
-                  Description <span class="form-label-optional">(Optional)</span>
-                </label>
-                <button
-                  type="button"
-                  class="prompt-suggest-btn"
-                  id="suggestPromptBtn"
-                >
-                  suggest prompt
-                </button>
-              </div>
-              <textarea
-                id="meetDescInput"
-                class="form-textarea"
-                maxlength="30"
-                rows="2"
-                placeholder="mics muted, study together"
-              ></textarea>
-            </div>
-
-            <div class="form-group">
-              <label for="meetPlatformSelect" class="form-label"
-                >Room Platform</label
-              >
-              <select id="meetPlatformSelect" class="form-select" required>
-                <option value="embedded" selected>
-                  hngt Room — Instant Live Room (No Account)
-                </option>
-                <option value="google_auto">
-                  Google Meet — Auto-Create (Google Calendar)
-                </option>
-                <option value="manual">Paste Existing Link (Manual)</option>
-              </select>
-            </div>
-
-            <!-- Option 1: Embedded hngt Room (Default, Zero Account, Real-Time Headcount) -->
-            <div id="platformPanelTalky" class="guidance-box">
-              <div class="guidance-header-row">
-                <span class="guidance-title">Instant hngt Live Room</span>
-                <span class="guidance-tip-badge">Live Count</span>
-              </div>
-              <div class="guidance-desc">
-                Opens a free, ad-free video room directly inside hngt with
-                real-time participant count and zero account required.
-              </div>
-            </div>
-
-            <!-- Option 2: Automated Google Meet (Google Calendar API) -->
-            <div
-              id="platformPanelGoogle"
-              class="guidance-box"
-              style="display: none"
-            >
-              <div class="guidance-header-row">
-                <span class="guidance-title">Automated Google Meet</span>
-                <span class="guidance-tip-badge">Google Calendar</span>
-              </div>
-              <div class="guidance-desc">
-                Optionally connects with Google Calendar to create and open your
-                Google Meet room automatically. Note: Google Meet displays your
-                Google name and profile photo.
-              </div>
-              <div class="guidance-tip-row">
-                <span class="guidance-tip-badge">Host Tip</span>
-                <span class="guidance-tip-text">
-                  Open your meeting's <em>Host Controls</em> and turn
-                  <em>Quick Access</em> ON so participants can join directly.
-                </span>
-              </div>
-            </div>
-
-            <!-- Option 3: Manual Link Paste -->
-            <div
-              id="platformPanelManual"
-              class="form-group"
-              style="display: none"
-            >
-              <label for="meetMeetUrlInput" class="form-label"
-                >Meeting Link</label
-              >
-              <input
-                type="url"
-                id="meetMeetUrlInput"
-                class="form-input"
-                placeholder="https://p2p.mirotalk.com/join/... or https://meet.google.com/..."
-              />
-              <span class="form-hint"
-                >Paste an active hngt, MiroTalk, or Google Meet room URL.</span
-              >
-            </div>
-
-            <!-- Optional Private Room Toggle (applies to selected platform) -->
-            <div class="private-toggle-row">
-              <div class="private-toggle-copy">
-                <label for="meetPrivateToggle" class="private-toggle-label"
-                  >Private</label
-                >
-                <span class="private-toggle-hint"
-                  >Require a passcode to enter this room</span
-                >
-              </div>
-              <label class="aqua-switch" aria-label="Make room private">
-                <input type="checkbox" id="meetPrivateToggle" />
-                <span class="aqua-switch-track">
-                  <span class="aqua-switch-thumb"></span>
-                </span>
-              </label>
-            </div>
-
-            <div
-              id="meetPasscodeGroup"
-              class="form-group"
-              style="display: none; margin-top: 6px"
-            >
-              <label for="meetPasscodeInput" class="form-label"
-                >Room Passcode</label
-              >
-              <input
-                type="text"
-                id="meetPasscodeInput"
-                class="form-input"
-                minlength="4"
-                maxlength="12"
-                autocomplete="off"
-                placeholder="4-12 characters (e.g. study24)"
-              />
-              <span class="form-hint"
-                >Share this passcode with guests. Stored hashed, never shown
-                publicly.</span
-              >
-            </div>
-
-            <div class="form-group" style="margin-top: 6px">
-              <label for="meetDurationSelect" class="form-label"
-                >Expiration Duration</label
-              >
-              <select id="meetDurationSelect" class="form-select" required>
-                <option value="15">15 minutes (quick drop-in)</option>
-                <option value="30" selected>30 minutes (recommended)</option>
-                <option value="45">45 minutes</option>
-              </select>
-              <span class="form-hint"
-                >Meets automatically expire from the directory after this period
-                to avoid dead listings.</span
-              >
-            </div>
-          </div>
-
-          <div class="modal-footer">
-            <button
-              type="button"
-              class="aqua-button aqua-button-platinum"
-              id="modalCancelBtn"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="aqua-button aqua-button-blue"
-              id="modalPublishBtn"
-            >
-              Publish &amp; Launch Room
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- meet Publication Success Dialog (Mac OS X Window Chrome) -->
-    <div
-      class="modal-backdrop"
-      id="publishSuccessModal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="successModalTitle"
-    >
-      <div class="modal-window" style="max-width: 480px">
-        <div class="modal-titlebar">
-          <div class="window-dots">
-            <button
-              type="button"
-              class="modal-close-trigger window-dot window-dot-red"
-              id="successCloseDot"
+              class="window-dot window-dot-red"
+              id="avatarCloseDot"
               aria-label="Close dialog"
             ></button>
             <span class="window-dot window-dot-yellow"></span>
             <span class="window-dot window-dot-green"></span>
           </div>
-          <span class="modal-title" id="successModalTitle"
-            >Meet Published Successfully</span
+          <span class="modal-title" id="avatarSetupTitle"
+            >pick or draw yourself</span
           >
         </div>
 
-        <div class="modal-body">
-          <div class="success-summary-box">
-            <div
-              style="
-                display: flex;
-                justify-content: space-between;
-                align-items: flex-start;
-                gap: 8px;
-              "
-            >
-              <div>
-                <span class="success-meet-title" id="successSummaryTitle"
-                  >Meet Title</span
-                >
-                <div
-                  style="font-size: 11px; color: #666666; margin-top: 2px"
-                  id="successSummaryMeta"
-                >
-                  Category &bull; 60m duration
+        <form id="avatarSetupForm" novalidate>
+          <div class="modal-body">
+            <div class="avatar-modal-grid">
+              <div class="avatar-presets-col">
+                <div class="avatar-presets-row">
+                  <button
+                    type="button"
+                    class="avatar-preset-btn is-selected"
+                    data-preset="preset:bean"
+                    aria-label="Choose cozy sweater buddy"
+                  >
+                    <img
+                      src="assets/avatar-bean.png"
+                      alt="Cozy sweater buddy"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    class="avatar-preset-btn"
+                    data-preset="preset:headphones"
+                    aria-label="Choose headphones buddy"
+                  >
+                    <img
+                      src="assets/avatar-headphones.png"
+                      alt="Headphones buddy"
+                    />
+                  </button>
+                </div>
+
+                <div class="form-group">
+                  <label for="avatarNameInput" class="form-label">
+                    nickname <span class="form-label-optional">(optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="avatarNameInput"
+                    class="form-input"
+                    maxlength="14"
+                    placeholder="guest-418"
+                  />
                 </div>
               </div>
-              <span class="freshness-stamp freshness-new">JUST PUBLISHED</span>
-            </div>
-            <div class="success-meet-link-row">
-              <span class="success-meet-link-label" id="successMeetLinkLabel"
-                >Room Link:</span
-              >
-              <a
-                id="successMeetDirectLink"
-                href="#"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="success-meet-anchor"
-                >hangouttt.me/room...</a
-              >
-            </div>
-            <div
-              class="success-meet-link-row"
-              id="successPasscodeRow"
-              style="display: none"
-            >
-              <span class="success-meet-link-label">Passcode:</span>
-              <strong
-                id="successPasscodeValue"
-                style="
-                  font-family: var(--font-mono, monospace);
-                  font-size: 12px;
-                  color: #111111;
-                "
-              ></strong>
-            </div>
-            <div
-              id="popupBlockedNotice"
-              class="form-hint"
-              style="display: none; color: #873800; font-weight: 600"
-            >
-              Browser blocked auto-launch. Click the launch button below to open
-              your room.
+
+              <div class="avatar-draw-col">
+                <div class="sketchpad-frame" id="sketchpadFrame">
+                  <canvas
+                    id="sketchpadCanvas"
+                    class="sketchpad-canvas"
+                    width="192"
+                    height="192"
+                  ></canvas>
+                  <span class="sketchpad-placeholder" id="sketchpadPlaceholder"
+                    >draw yourself</span
+                  >
+                </div>
+                <div class="sketchpad-tools">
+                  <button
+                    type="button"
+                    class="aqua-button aqua-button-platinum sketchpad-tool-btn is-active"
+                    id="toolDrawBtn"
+                    title="draw"
+                    aria-label="Draw tool"
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                      />
+                      <path d="m15 5 4 4" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="aqua-button aqua-button-platinum sketchpad-tool-btn"
+                    id="toolFillBtn"
+                    title="fill bucket"
+                    aria-label="Paint bucket fill tool"
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"
+                      />
+                      <path d="m5 2 5 5" />
+                      <path d="M2 13h15" />
+                      <path
+                        d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="aqua-button aqua-button-platinum sketchpad-tool-btn"
+                    id="toolEraseBtn"
+                    title="erase"
+                    aria-label="Eraser tool"
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"
+                      />
+                      <path d="M22 21H7" />
+                      <path d="m5 11 9 9" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="aqua-button aqua-button-platinum sketchpad-tool-btn"
+                    id="toolClearBtn"
+                    title="clear"
+                    aria-label="Clear canvas"
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 6h18" />
+                      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                    </svg>
+                  </button>
+                  <label
+                    class="sketchpad-color-wheel"
+                    title="color wheel"
+                    aria-label="Pick custom color"
+                  >
+                    <input
+                      type="color"
+                      id="sketchColorPicker"
+                      value="#111111"
+                    />
+                    <span class="sketchpad-color-dot" id="sketchColorDot"></span>
+                  </label>
+                </div>
+                <div class="sketchpad-swatches" id="sketchSwatches" aria-label="Quick colors">
+                  <button type="button" class="sketch-swatch is-selected" data-color="#111111" style="background:#111111" aria-label="Black"></button>
+                  <button type="button" class="sketch-swatch" data-color="#e03131" style="background:#e03131" aria-label="Red"></button>
+                  <button type="button" class="sketch-swatch" data-color="#1c7ed6" style="background:#1c7ed6" aria-label="Blue"></button>
+                  <button type="button" class="sketch-swatch" data-color="#2f9e44" style="background:#2f9e44" aria-label="Green"></button>
+                  <button type="button" class="sketch-swatch" data-color="#f08c00" style="background:#f08c00" aria-label="Orange"></button>
+                  <button type="button" class="sketch-swatch" data-color="#ffffff" style="background:#ffffff" aria-label="White"></button>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="warning-callout" style="margin-top: 10px">
-            <div class="warning-callout-title">Auto-Expiring Listing</div>
-            <div>
-              hngt requires zero accounts or passwords. Your room is now live in
-              the directory and will automatically expire when its timer ends.
-            </div>
-          </div>
-        </div>
-
-        <div
-          class="modal-footer"
-          style="
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-          "
-        >
-          <button
-            type="button"
-            class="aqua-button aqua-button-platinum"
-            id="successDoneBtn"
+          <div
+            class="modal-footer"
+            style="display: flex; justify-content: space-between; align-items: center"
           >
-            View Directory
-          </button>
-          <a
-            id="successLaunchMeetBtn"
-            href="#"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="aqua-button aqua-button-blue"
-            style="text-decoration: none"
-          >
-            Launch Google Meet
-          </a>
-        </div>
-      </div>
-    </div>
-
-    <!-- Report Room Modal Dialog (Classic Mac OS X Window Chrome) -->
-    <div
-      class="modal-backdrop"
-      id="reportModal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="reportModalTitle"
-    >
-      <div class="modal-window" style="max-width: 440px">
-        <div class="modal-titlebar">
-          <div class="window-dots">
-            <button
-              type="button"
-              class="modal-close-trigger window-dot window-dot-red"
-              id="reportCloseDot"
-              aria-label="Close dialog"
-            ></button>
-            <span class="window-dot window-dot-yellow"></span>
-            <span class="window-dot window-dot-green"></span>
-          </div>
-          <span class="modal-title" id="reportModalTitle">Report Listing</span>
-        </div>
-
-        <form id="reportRoomForm" novalidate>
-          <div class="modal-body">
-            <div class="report-summary-box">
-              <span
-                style="
-                  font-size: 10px;
-                  font-weight: 700;
-                  color: #555555;
-                  text-transform: uppercase;
-                  letter-spacing: 0.04em;
-                "
-                >Report Listing</span
-              >
-              <span
-                id="reportRoomTitleText"
-                style="font-size: 13px; font-weight: 700; color: #111111"
-                >Meeting Title</span
-              >
-            </div>
-
-            <div class="form-group">
-              <label for="reportReasonSelect" class="form-label"
-                >Reason for Report</label
-              >
-              <select id="reportReasonSelect" class="form-select" required>
-                <option value="" disabled selected>Select a reason...</option>
-                <option value="Inappropriate Content">
-                  Inappropriate Content
-                </option>
-                <option value="Spam or Advertising">Spam or Advertising</option>
-                <option value="Harassment or Abuse">Harassment or Abuse</option>
-                <option value="Broken or Invalid Link">
-                  Broken or Invalid Link
-                </option>
-                <option value="Other">Other</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label for="reportDetailsInput" class="form-label">
-                Additional Details
-                <span class="form-label-optional">(Optional)</span>
-              </label>
-              <textarea
-                id="reportDetailsInput"
-                class="form-textarea"
-                maxlength="200"
-                rows="3"
-                placeholder="Briefly describe what happened..."
-              ></textarea>
-            </div>
-
-            <div class="form-group">
-              <label for="reportEvidenceInput" class="form-label">
-                Screenshot
-                <span class="form-label-optional">(Optional)</span>
-              </label>
-              <div class="evidence-upload-row">
-                <label for="reportEvidenceInput" class="evidence-file-label">
-                  attach image
-                </label>
-                <input
-                  type="file"
-                  id="reportEvidenceInput"
-                  class="evidence-file-input"
-                  accept="image/png,image/jpeg,image/webp"
-                />
-                <span
-                  class="evidence-file-name preserve-case"
-                  id="reportEvidenceName"
-                  >no file chosen (max 3mb)</span
-                >
-                <button
-                  type="button"
-                  class="evidence-clear-btn"
-                  id="reportEvidenceClearBtn"
-                  style="display: none"
-                >
-                  remove
-                </button>
-              </div>
-            </div>
-
-            <div
-              id="reportSuccessAlert"
-              class="guidance-box"
-              style="display: none; background: #f6ffed; border-color: #b7eb8f"
-            >
-              <div class="guidance-title" style="color: #237804">
-                Report Submitted
-              </div>
-              <div class="guidance-desc" style="color: #237804">
-                Thank you. This listing has been reported for review.
-              </div>
-            </div>
-          </div>
-
-          <div class="modal-footer">
             <button
               type="button"
               class="aqua-button aqua-button-platinum"
-              id="reportCancelBtn"
+              id="avatarCancelBtn"
             >
-              Cancel
+              cancel
             </button>
             <button
               type="submit"
               class="aqua-button aqua-button-blue"
-              id="reportSubmitBtn"
+              id="avatarEnterBtn"
             >
-              Submit Report
+              enter lobby
             </button>
           </div>
         </form>
       </div>
     </div>
 
-    <!-- Contact / Feedback Modal Dialog -->
+    <!-- Report & Ban Flag Modal (for flagged lobby chat messages) -->
     <div
       class="modal-backdrop"
-      id="contactModal"
+      id="lobbyReportModal"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="contactModalTitle"
-    >
-      <div class="modal-window" style="max-width: 420px">
-        <div class="modal-titlebar">
-          <div class="window-dots">
-            <button
-              type="button"
-              class="modal-close-trigger window-dot window-dot-red"
-              id="contactCloseDot"
-              aria-label="Close dialog"
-            ></button>
-            <span class="window-dot window-dot-yellow"></span>
-            <span class="window-dot window-dot-green"></span>
-          </div>
-          <span class="modal-title" id="contactModalTitle">Contact Us</span>
-        </div>
-
-        <form id="contactFeedbackForm" novalidate>
-          <div class="modal-body">
-            <div
-              id="contactFormError"
-              class="form-error-alert"
-              style="display: none"
-            ></div>
-            <div
-              id="contactFormSuccess"
-              class="guidance-box"
-              style="display: none; background: #f6ffed; border-color: #b7eb8f"
-            >
-              <div class="guidance-title" style="color: #237804">
-                Message Sent
-              </div>
-              <div class="guidance-desc" style="color: #237804">
-                Thanks for sharing your feedback.
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="contactNameInput" class="form-label">
-                Name <span class="form-label-optional">(Optional)</span>
-              </label>
-              <input
-                type="text"
-                id="contactNameInput"
-                class="form-input"
-                maxlength="60"
-                placeholder="Your name or nickname"
-              />
-            </div>
-
-            <div class="form-group">
-              <label for="contactMessageInput" class="form-label"
-                >Message</label
-              >
-              <textarea
-                id="contactMessageInput"
-                class="form-textarea"
-                maxlength="500"
-                rows="3"
-                required
-                placeholder="Share a suggestion, bug, or thought..."
-              ></textarea>
-            </div>
-
-            <div class="form-group">
-              <div class="star-rating-row">
-                <label class="form-label">
-                  Rating <span class="form-label-optional">(Optional)</span>
-                </label>
-                <span class="star-rating-text" id="contactRatingText"></span>
-              </div>
-              <div
-                class="star-rating-group"
-                id="contactStarRating"
-                role="radiogroup"
-                aria-label="Rate hangout from 1 to 5 stars"
-              >
-                <button
-                  type="button"
-                  class="star-rating-btn"
-                  data-rating="1"
-                  aria-label="1 star"
-                >
-                  &#9733;
-                </button>
-                <button
-                  type="button"
-                  class="star-rating-btn"
-                  data-rating="2"
-                  aria-label="2 stars"
-                >
-                  &#9733;
-                </button>
-                <button
-                  type="button"
-                  class="star-rating-btn"
-                  data-rating="3"
-                  aria-label="3 stars"
-                >
-                  &#9733;
-                </button>
-                <button
-                  type="button"
-                  class="star-rating-btn"
-                  data-rating="4"
-                  aria-label="4 stars"
-                >
-                  &#9733;
-                </button>
-                <button
-                  type="button"
-                  class="star-rating-btn"
-                  data-rating="5"
-                  aria-label="5 stars"
-                >
-                  &#9733;
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="modal-footer">
-            <button
-              type="button"
-              class="aqua-button aqua-button-platinum"
-              id="contactCancelBtn"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="aqua-button aqua-button-blue"
-              id="contactSubmitBtn"
-            >
-              Send Message
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- Buy Us a Coffee Modal Dialog -->
-    <div
-      class="modal-backdrop"
-      id="coffeeModal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="coffeeModalTitle"
-    >
-      <div class="modal-window" style="max-width: 400px">
-        <div class="modal-titlebar">
-          <div class="window-dots">
-            <button
-              type="button"
-              class="modal-close-trigger window-dot window-dot-red"
-              id="coffeeCloseDot"
-              aria-label="Close dialog"
-            ></button>
-            <span class="window-dot window-dot-yellow"></span>
-            <span class="window-dot window-dot-green"></span>
-          </div>
-          <span class="modal-title" id="coffeeModalTitle">Buy Us a Coffee</span>
-        </div>
-
-        <div
-          class="modal-body"
-          style="
-            font-size: 12px;
-            line-height: 1.5;
-            color: #222;
-            text-align: center;
-          "
-        >
-          <p style="margin: 0">
-            hngt is free and account-free. If you enjoy using the directory, you
-            can support its upkeep on Buy Me a Coffee.
-          </p>
-          <div style="margin-top: 6px">
-            <a
-              href="https://buymeacoffee.com/painkira517"
-              target="_blank"
-              rel="noopener noreferrer"
-              id="coffeeSupportLink"
-              class="aqua-button aqua-button-blue"
-            >
-              Support on Buy Me a Coffee
-            </a>
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button
-            type="button"
-            class="aqua-button aqua-button-platinum"
-            id="coffeeDoneBtn"
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Share Room Modal Dialog -->
-    <div
-      class="modal-backdrop"
-      id="shareRoomModal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="shareModalTitle"
-    >
-      <div class="modal-window" style="max-width: 380px">
-        <div class="modal-titlebar">
-          <div class="window-dots">
-            <button
-              type="button"
-              class="modal-close-trigger window-dot window-dot-red"
-              id="shareCloseDot"
-              aria-label="Close dialog"
-            ></button>
-            <span class="window-dot window-dot-yellow"></span>
-            <span class="window-dot window-dot-green"></span>
-          </div>
-          <span class="modal-title" id="shareModalTitle">Share Meet</span>
-        </div>
-
-        <div class="modal-body">
-          <div class="report-summary-box">
-            <span
-              id="shareRoomCategoryText"
-              style="
-                font-size: 10px;
-                font-weight: 700;
-                color: #555555;
-                text-transform: uppercase;
-                letter-spacing: 0.04em;
-              "
-              >Category</span
-            >
-            <span
-              id="shareRoomTitleText"
-              style="font-size: 14px; font-weight: 700; color: #111111"
-              >Meeting Title</span
-            >
-          </div>
-        </div>
-
-        <div
-          class="modal-footer"
-          style="display: flex; justify-content: space-between; gap: 8px"
-        >
-          <button
-            type="button"
-            class="aqua-button aqua-button-platinum"
-            id="shareCopyLinkBtn"
-          >
-            Copy Invite Link
-          </button>
-          <button
-            type="button"
-            class="aqua-button aqua-button-blue"
-            id="shareSaveCardBtn"
-          >
-            Save Story Card
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Join Private Meet Modal Dialog -->
-    <div
-      class="modal-backdrop"
-      id="joinPrivateModal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="joinPrivateModalTitle"
-    >
-      <div class="modal-window" style="max-width: 400px">
-        <div class="modal-titlebar">
-          <div class="window-dots">
-            <button
-              type="button"
-              class="modal-close-trigger window-dot window-dot-red"
-              id="joinPrivateCloseDot"
-              aria-label="Close dialog"
-            ></button>
-            <span class="window-dot window-dot-yellow"></span>
-            <span class="window-dot window-dot-green"></span>
-          </div>
-          <span class="modal-title" id="joinPrivateModalTitle"
-            >Join Private Meet</span
-          >
-        </div>
-
-        <form id="joinPrivateForm" novalidate>
-          <div class="modal-body">
-            <div
-              id="privateJoinError"
-              class="form-error-alert"
-              style="display: none"
-            ></div>
-            <div class="form-group">
-              <label for="privateMeetCodeInput" class="form-label"
-                >Room Link or Code</label
-              >
-              <input
-                type="text"
-                id="privateMeetCodeInput"
-                class="form-input"
-                placeholder="hangouttt.me/room?r=..., p2p.mirotalk.com/join/..., or abc-defg-hij"
-                required
-              />
-              <span class="form-hint"
-                >Paste a hngt room link, MiroTalk link, or Google Meet
-                code.</span
-              >
-            </div>
-          </div>
-
-          <div class="modal-footer">
-            <button
-              type="button"
-              class="aqua-button aqua-button-platinum"
-              id="joinPrivateCancelBtn"
-            >
-              Cancel
-            </button>
-            <button type="submit" class="aqua-button aqua-button-blue">
-              Join Meet
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- Unlock Private Room Passcode Modal -->
-    <div
-      class="modal-backdrop"
-      id="unlockRoomModal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="unlockRoomModalTitle"
-    >
-      <div class="modal-window" style="max-width: 360px">
-        <div class="modal-titlebar">
-          <div class="window-dots">
-            <button
-              type="button"
-              class="modal-close-trigger window-dot window-dot-red"
-              id="unlockRoomCloseDot"
-              aria-label="Close dialog"
-            ></button>
-            <span class="window-dot window-dot-yellow"></span>
-            <span class="window-dot window-dot-green"></span>
-          </div>
-          <span class="modal-title" id="unlockRoomModalTitle"
-            >Private Room</span
-          >
-        </div>
-
-        <form id="unlockRoomForm" novalidate>
-          <div class="modal-body">
-            <div class="report-summary-box">
-              <span
-                style="
-                  font-size: 10px;
-                  font-weight: 700;
-                  color: #555555;
-                  text-transform: uppercase;
-                  letter-spacing: 0.04em;
-                "
-                >Passcode Required</span
-              >
-              <span
-                id="unlockRoomTitleText"
-                style="font-size: 13px; font-weight: 700; color: #111111"
-                >Private Room</span
-              >
-            </div>
-
-            <div
-              id="unlockPasscodeError"
-              class="form-error-alert"
-              style="display: none"
-            ></div>
-
-            <div class="form-group">
-              <label for="unlockPasscodeInput" class="form-label"
-                >Passcode</label
-              >
-              <input
-                type="password"
-                id="unlockPasscodeInput"
-                class="form-input"
-                maxlength="12"
-                autocomplete="off"
-                placeholder="Enter room passcode"
-                required
-              />
-            </div>
-
-            <div
-              id="unlockFallbackWrap"
-              style="display: none; text-align: center; margin-top: 6px"
-            >
-              <a
-                id="unlockFallbackLink"
-                href="#"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="aqua-button aqua-button-blue"
-                style="text-decoration: none"
-              >
-                Enter Room
-              </a>
-            </div>
-          </div>
-
-          <div class="modal-footer">
-            <button
-              type="button"
-              class="aqua-button aqua-button-platinum"
-              id="unlockRoomCancelBtn"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="aqua-button aqua-button-blue"
-              id="unlockRoomSubmitBtn"
-            >
-              Unlock &amp; Join
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- First-Time Welcome & Safety Rules Modal -->
-    <div
-      class="modal-backdrop"
-      id="welcomeRulesModal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="welcomeRulesTitle"
+      aria-labelledby="lobbyReportTitle"
     >
       <div class="modal-window" style="max-width: 390px">
         <div class="modal-titlebar">
           <div class="window-dots">
-            <span class="window-dot window-dot-red"></span>
+            <button
+              type="button"
+              class="window-dot window-dot-red"
+              id="lobbyReportCloseDot"
+              aria-label="Close dialog"
+              style="padding: 0; cursor: pointer"
+            ></button>
             <span class="window-dot window-dot-yellow"></span>
             <span class="window-dot window-dot-green"></span>
           </div>
-          <span class="modal-title" id="welcomeRulesTitle"
-            >Welcome to hngt</span
-          >
+          <span class="modal-title" id="lobbyReportTitle">flag message</span>
         </div>
 
-        <div class="modal-body">
-          <ul class="rules-list">
-            <li>
-              <strong>Open drop-in rooms:</strong> No accounts required. Anyone
-              can join public rooms.
-            </li>
-            <li>
-              <strong>Be respectful:</strong> Zero tolerance for trolls —
-              reported rooms are hidden automatically.
-            </li>
-            <li>
-              <strong>Privacy note:</strong> External Google Meet rooms show
-              your Google name and profile photo.
-            </li>
-          </ul>
-        </div>
-
-        <div
-          class="modal-footer"
-          style="
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-          "
-        >
-          <a
-            href="/privacy"
-            style="font-size: 11px; color: #555555; text-decoration: underline"
-            >Privacy Policy</a
+        <form id="lobbyReportForm" novalidate>
+          <div class="modal-body">
+            <div class="lobby-report-quote" id="lobbyReportQuote"></div>
+            <div class="form-group">
+              <label for="lobbyReportReason" class="form-label">reason</label>
+              <select id="lobbyReportReason" class="form-select" required>
+                <option value="Harassment or Abuse">harassment or abuse</option>
+                <option value="Spam or Flooding">spam or flooding</option>
+                <option value="Inappropriate Content">
+                  inappropriate content
+                </option>
+                <option value="Other">other</option>
+              </select>
+            </div>
+          </div>
+          <div
+            class="modal-footer"
+            style="display: flex; justify-content: space-between; align-items: center"
           >
-          <button
-            type="button"
-            class="aqua-button aqua-button-blue"
-            id="welcomeRulesAcceptBtn"
-          >
-            I Agree — Continue
-          </button>
-        </div>
+            <button
+              type="button"
+              class="aqua-button aqua-button-platinum"
+              id="lobbyReportCancelBtn"
+            >
+              cancel
+            </button>
+            <button
+              type="submit"
+              class="aqua-button aqua-button-blue"
+              id="lobbyReportSubmitBtn"
+            >
+              flag &amp; mute
+            </button>
+          </div>
+        </form>
       </div>
     </div>
 
-    <!-- Google Identity Services (GIS) Client for Automated Meet Creation -->
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
-
-    <!-- Supabase CDN Client & Configuration -->
+    <!-- Supabase JS v2 SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/config.js"></script>
-    <script src="js/google-meet.js"></script>
-    <script src="js/supabase.js"></script>
+    <script src="js/supabase.js?v=4"></script>
     <script src="js/device-guard.js"></script>
-    <script src="js/validation.js"></script>
-    <script src="js/room-manager.js"></script>
-
-    <!-- Client-side Application Scripts -->
+    <script src="js/validation.js?v=4"></script>
     <script src="js/footer-modals.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/lobby.js?v=7"></script>
   </body>
 </html>

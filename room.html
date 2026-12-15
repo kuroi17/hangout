@@ -189,7 +189,7 @@
             <span class="window-dot window-dot-yellow"></span>
             <span class="window-dot window-dot-green"></span>
           </div>
-          <a href="index.html" class="room-brand" id="roomBrandLink" title="back to directory"
+          <a href="directory.html" class="room-brand" id="roomBrandLink" title="back to directory"
             >hngt</a
           >
           <span class="room-title-text" id="roomTitleText">live room</span>
@@ -404,7 +404,7 @@
             style="display: flex; justify-content: space-between; align-items: center"
           >
             <a
-              href="index.html"
+              href="directory.html"
               class="aqua-button aqua-button-platinum"
               id="postCallSkipBtn"
               style="text-decoration: none"
@@ -495,7 +495,7 @@
         if (!safeSlug) {
           if (frameWrap) {
             frameWrap.innerHTML =
-              '<div class="room-error-box"><p style="margin:0;font-size:14px;">invalid or missing room link.</p><a href="index.html" class="aqua-button aqua-button-blue" style="text-decoration:none;">back to directory</a></div>';
+              '<div class="room-error-box"><p style="margin:0;font-size:14px;">invalid or missing room link.</p><a href="directory.html" class="aqua-button aqua-button-blue" style="text-decoration:none;">back to directory</a></div>';
           }
           return;
         }
@@ -601,7 +601,7 @@
           if (postCallModal) {
             postCallModal.classList.add("is-open");
           } else {
-            window.location.href = "index.html";
+            window.location.href = "directory.html";
           }
         }
 
@@ -745,7 +745,7 @@
             }
 
             if (!selectedRating && !commentRaw && !isReporting) {
-              window.location.href = "index.html";
+              window.location.href = "directory.html";
               return;
             }
 
@@ -813,7 +813,7 @@
                 }
               }
 
-              window.location.href = "index.html";
+              window.location.href = "directory.html";
             } catch (err) {
               if (postCallError) {
                 postCallError.textContent =

@@ -808,7 +808,7 @@
   function closeAvatarModal(navigateBackIfFirst) {
     if (!setupModal) return;
     if (navigateBackIfFirst && !state.hasEnteredLobby) {
-      window.location.href = "index.html";
+      window.location.href = "directory.html";
       return;
     }
     setupModal.classList.remove("is-open");
@@ -1458,7 +1458,7 @@
       // Clean lowercase footer inside window
       ctx.fillStyle = "#66666e";
       ctx.font = "600 26px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.fillText("hangouttt.me/lobby", size / 2, wy + wh - 56);
+      ctx.fillText("hangouttt.me", size / 2, wy + wh - 56);
 
       const link = document.createElement("a");
       link.download = `hngt-${nameText.replace(/[^a-z0-9_-]/gi, "") || "doodle"}.png`;
@@ -2155,13 +2155,13 @@
 
   function getRoomHref(room) {
     if (room.is_locked) {
-      return `index.html?room=${encodeURIComponent(room.id)}`;
+      return `directory.html?room=${encodeURIComponent(room.id)}`;
     }
     const slug = getEmbeddedRoomSlug(room.meet_url);
     if (slug) {
       return `room.html?r=${encodeURIComponent(slug)}&t=${encodeURIComponent(room.title || "")}&c=${encodeURIComponent(room.category || "")}`;
     }
-    return room.meet_url || "index.html";
+    return room.meet_url || "directory.html";
   }
 
   async function fetchCachedRooms() {
@@ -2199,7 +2199,7 @@
     state.activeZoneCategory = category;
     zonePopoverTitle.textContent = category.toLowerCase();
     if (zoneBrowseAllLink) {
-      zoneBrowseAllLink.href = `index.html?category=${encodeURIComponent(category)}`;
+      zoneBrowseAllLink.href = `directory.html?cat=${encodeURIComponent(category)}`;
     }
     zonePopoverList.innerHTML = `<div class="zone-room-sub">loading rooms...</div>`;
     zonePopover.hidden = false;
@@ -2294,6 +2294,20 @@
   // =========================================================================
 
   async function init() {
+    // Preserve backwards compatibility for shared directory/manage links at /?room= or /?manage=
+    const urlParams = new URLSearchParams(window.location.search);
+    if (
+      urlParams.has("room") ||
+      urlParams.has("manage") ||
+      urlParams.has("cat") ||
+      window.location.hash === "#createmeetModal"
+    ) {
+      window.location.replace(
+        `directory.html${window.location.search}${window.location.hash}`
+      );
+      return;
+    }
+
     if (window.HngtGuard && typeof window.HngtGuard.checkAccess === "function") {
       const access = await window.HngtGuard.checkAccess();
       if (access && access.banned) return;
