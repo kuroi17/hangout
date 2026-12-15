@@ -2295,9 +2295,8 @@
         }
         const slug = generateInstantSlug();
         const roomTitle = `${state.profile.name}'s room`.slice(0, 24);
+        // Stay on the lobby tab with the invite card posted; clicking "join" opens the meeting in a new tab
         sendRoomInvite(slug, roomTitle, "Casual Conversations");
-        const href = `room.html?r=${encodeURIComponent(slug)}&t=${encodeURIComponent(roomTitle)}&c=${encodeURIComponent("Casual Conversations")}`;
-        window.open(href, "_blank", "noopener,noreferrer");
       });
     }
   }
@@ -2635,7 +2634,7 @@
         const live = slug ? Number(state.roomPresenceCounts[slug]) || 0 : 0;
         const liveBadge = live > 0 ? `<span class="zone-room-live-tag">${live} live</span>` : "";
         const href = escapeHTML(getRoomHref(room));
-        const targetAttr = room.is_locked ? "" : ` target="_blank" rel="noopener noreferrer"`;
+        const targetAttr = ` target="_blank" rel="noopener noreferrer"`;
         return `
           <div class="zone-room-row">
             <div class="zone-room-info">
