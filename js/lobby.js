@@ -8,7 +8,9 @@
   "use strict";
 
   const PROFILE_STORAGE_KEY = "hngt_lobby_profile_v1";
+  const SKETCH_HD_STORAGE_KEY = "hngt_lobby_sketch_hd_v1";
   const SFX_MUTE_KEY = "hngt_lobby_sfx_muted_v1";
+  const BGM_MUTE_KEY = "hngt_lobby_bgm_muted_v1";
   const LOBBY_CHANNEL_NAME = "public:lobby:v1";
   const FLOOR_BOUNDS = { minX: 12, maxX: 88, minY: 24, maxY: 84 };
   const MOVE_COOLDOWN_MS = 180;
@@ -24,10 +26,18 @@
   const MAX_CHAT_HISTORY = 40;
   const KEY_WALK_SPEED = 27;
 
-  const PRESET_SOURCES = {
-    "preset:bean": "assets/avatar-bean.png",
-    "preset:headphones": "assets/avatar-headphones.png",
-  };
+  const PRESET_LIST = [
+    { key: "preset:bean", src: "assets/avatar-bean.png", alt: "Sweater buddy" },
+    { key: "preset:headphones", src: "assets/avatar-headphones.png", alt: "Headphones buddy" },
+    { key: "preset:matcha", src: "assets/avatar-matcha.png", alt: "Matcha hoodie buddy" },
+    { key: "preset:beanie", src: "assets/avatar-beanie.png", alt: "Beanie buddy" },
+    { key: "preset:cap", src: "assets/avatar-cap.png", alt: "Night owl buddy" },
+  ];
+
+  const PRESET_SOURCES = PRESET_LIST.reduce((acc, item) => {
+    acc[item.key] = item.src;
+    return acc;
+  }, {});
 
   const REACTION_SOURCES = {
     wave: "assets/emoji-wave.png",
@@ -77,6 +87,9 @@
   const lobbyCountText = document.getElementById("lobbyCountText");
   const shareDoodleBtn = document.getElementById("shareDoodleBtn");
   const editAvatarBtn = document.getElementById("editAvatarBtn");
+  const bgmToggleBtn = document.getElementById("bgmToggleBtn");
+  const bgmIconOn = document.getElementById("bgmIconOn");
+  const bgmIconOff = document.getElementById("bgmIconOff");
   const sfxToggleBtn = document.getElementById("sfxToggleBtn");
   const sfxIconOn = document.getElementById("sfxIconOn");
   const sfxIconOff = document.getElementById("sfxIconOff");
@@ -103,7 +116,12 @@
   const avatarCloseDot = document.getElementById("avatarCloseDot");
   const avatarCancelBtn = document.getElementById("avatarCancelBtn");
   const avatarNameInput = document.getElementById("avatarNameInput");
-  const presetBtns = Array.from(document.querySelectorAll(".avatar-preset-btn"));
+  const avatarCarousel = document.getElementById("avatarCarousel");
+  const carouselPrevBtn = document.getElementById("carouselPrevBtn");
+  const carouselNextBtn = document.getElementById("carouselNextBtn");
+  const avatarCarouselStage = document.getElementById("avatarCarouselStage");
+  const carouselAvatarImg = document.getElementById("carouselAvatarImg");
+  const carouselDots = Array.from(document.querySelectorAll(".carousel-dot"));
   const sketchpadFrame = document.getElementById("sketchpadFrame");
   const sketchpadCanvas = document.getElementById("sketchpadCanvas");
   const sketchpadPlaceholder = document.getElementById("sketchpadPlaceholder");
@@ -182,27 +200,181 @@
         }
       },
       click() {
-        playTone(940, 560, 0.022, 0.055, "triangle");
+        playTone(1040, 620, 0.028, 0.14, "triangle");
+        playTone(1560, 920, 0.018, 0.055, "sine");
       },
       step() {
         const now = performance.now();
-        if (now - lastStepAt < 260) return;
+        if (now - lastStepAt < 250) return;
         lastStepAt = now;
         const jitter = 0.94 + Math.random() * 0.12;
-        playTone(230 * jitter, 115 * jitter, 0.032, 0.032, "sine");
+        playTone(255 * jitter, 120 * jitter, 0.04, 0.13, "triangle");
       },
       send() {
-        playTone(620, 740, 0.055, 0.055, "sine", 0);
-        playTone(880, 932, 0.07, 0.05, "sine", 0.045);
+        playTone(620, 760, 0.065, 0.15, "sine", 0);
+        playTone(932, 1046, 0.085, 0.14, "sine", 0.048);
       },
       receive() {
-        playTone(720, 587, 0.065, 0.045, "sine", 0);
+        playTone(784, 622, 0.08, 0.14, "sine", 0);
+        playTone(587, 523, 0.07, 0.09, "sine", 0.05);
       },
       arrive() {
-        playTone(523, 659, 0.07, 0.038, "sine", 0);
+        playTone(523, 659, 0.085, 0.13, "sine", 0);
+        playTone(784, 880, 0.09, 0.1, "sine", 0.055);
       },
       reject() {
-        playTone(210, 165, 0.06, 0.05, "triangle", 0);
+        playTone(220, 155, 0.08, 0.15, "triangle", 0);
+      },
+    };
+  })();
+
+  // =========================================================================
+  // Calm Lo-Fi Rhodes Ambient Loop (0 KB Web Audio API, independent toggle)
+  // =========================================================================
+
+  const LobbyBgm = (() => {
+    // Cozy mellow chord progression: Cmaj9 -> Am9 -> Fmaj9 -> G6/9
+    const CHORDS = [
+      [130.81, 246.94, 293.66, 329.63, 392.0],
+      [110.0, 246.94, 261.63, 329.63, 392.0],
+      [174.61, 220.0, 261.63, 329.63, 392.0],
+      [196.0, 220.0, 246.94, 293.66, 329.63],
+    ];
+    const CHORD_INTERVAL_MS = 3200;
+    const TARGET_GAIN = 0.055;
+
+    let ctx = null;
+    let masterGain = null;
+    let filterNode = null;
+    let timer = null;
+    let chordIdx = 0;
+    let running = false;
+    let muted = false;
+
+    try {
+      muted = localStorage.getItem(BGM_MUTE_KEY) === "1";
+    } catch (e) {
+      muted = false;
+    }
+
+    function ensureGraph() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!ctx) {
+        ctx = new AudioCtx();
+        filterNode = ctx.createBiquadFilter();
+        filterNode.type = "lowpass";
+        filterNode.frequency.value = 880;
+        filterNode.Q.value = 0.6;
+
+        masterGain = ctx.createGain();
+        masterGain.gain.value = muted ? 0.0001 : TARGET_GAIN;
+
+        filterNode.connect(masterGain);
+        masterGain.connect(ctx.destination);
+      }
+      if (ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
+      return ctx;
+    }
+
+    function playChord() {
+      if (muted || document.hidden || !running) return;
+      const ac = ensureGraph();
+      if (!ac || !filterNode) return;
+
+      const notes = CHORDS[chordIdx % CHORDS.length];
+      chordIdx = (chordIdx + 1) % CHORDS.length;
+      const baseTime = ac.currentTime + 0.04;
+
+      notes.forEach((freq, i) => {
+        const start = baseTime + i * 0.065;
+        const dur = 3.05;
+
+        // Warm electric-piano fundamental + subtle mellow overtone
+        const osc1 = ac.createOscillator();
+        const osc2 = ac.createOscillator();
+        const env = ac.createGain();
+        const overGain = ac.createGain();
+
+        osc1.type = "sine";
+        osc1.frequency.setValueAtTime(freq, start);
+        osc2.type = "triangle";
+        osc2.frequency.setValueAtTime(freq * 2, start);
+        overGain.gain.setValueAtTime(0.14, start);
+
+        const notePeak = i === 0 ? 0.24 : 0.16;
+        env.gain.setValueAtTime(0.0001, start);
+        env.gain.linearRampToValueAtTime(notePeak, start + 0.11);
+        env.gain.exponentialRampToValueAtTime(notePeak * 0.42, start + 1.3);
+        env.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+        osc1.connect(env);
+        osc2.connect(overGain);
+        overGain.connect(env);
+        env.connect(filterNode);
+
+        osc1.start(start);
+        osc2.start(start);
+        osc1.stop(start + dur + 0.05);
+        osc2.stop(start + dur + 0.05);
+      });
+    }
+
+    function startLoop() {
+      if (muted || document.hidden) return;
+      const ac = ensureGraph();
+      if (!ac) return;
+      if (masterGain) {
+        const now = ac.currentTime;
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setTargetAtTime(TARGET_GAIN, now, 0.14);
+      }
+      if (running) return;
+      running = true;
+      playChord();
+      timer = setInterval(playChord, CHORD_INTERVAL_MS);
+    }
+
+    function stopLoop() {
+      running = false;
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+      if (ctx && masterGain) {
+        const now = ctx.currentTime;
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setTargetAtTime(0.0001, now, 0.1);
+      }
+    }
+
+    return {
+      isMuted() {
+        return muted;
+      },
+      unlock() {
+        if (!muted) startLoop();
+      },
+      pause() {
+        stopLoop();
+      },
+      resume() {
+        if (!muted && ctx) startLoop();
+      },
+      setMuted(val) {
+        muted = Boolean(val);
+        try {
+          localStorage.setItem(BGM_MUTE_KEY, muted ? "1" : "0");
+        } catch (e) {
+          // Ignore storage failure
+        }
+        if (muted) {
+          stopLoop();
+        } else {
+          startLoop();
+        }
       },
     };
   })();
@@ -211,6 +383,7 @@
   const state = {
     selfId: "",
     profile: null,
+    selfHdSketch: null,
     selfPos: { x: 50, y: 58 },
     selfStatus: "",
     users: new Map(),
@@ -245,6 +418,7 @@
     color: "#111111",
     isDrawing: false,
     hasStrokes: false,
+    presetIndex: 0,
     selectedSource: "preset:bean",
     lastPt: null,
   };
@@ -368,10 +542,41 @@
     if (PRESET_SOURCES[user.avatar]) {
       return PRESET_SOURCES[user.avatar];
     }
+    if (user.id === state.selfId && state.selfHdSketch) {
+      return state.selfHdSketch;
+    }
     if (isValidAvatarValue(user.avatar)) {
       return user.avatar;
     }
     return PRESET_SOURCES["preset:bean"];
+  }
+
+  function loadSavedHdSketch() {
+    try {
+      const raw = localStorage.getItem(SKETCH_HD_STORAGE_KEY);
+      if (
+        typeof raw === "string" &&
+        raw.startsWith("data:image/png;base64,") &&
+        raw.length <= 180000
+      ) {
+        return raw;
+      }
+    } catch (e) {
+      // Ignore storage failure
+    }
+    return null;
+  }
+
+  function saveHdSketch(dataUrl) {
+    try {
+      if (dataUrl && dataUrl.startsWith("data:image/png;base64,") && dataUrl.length <= 180000) {
+        localStorage.setItem(SKETCH_HD_STORAGE_KEY, dataUrl);
+      } else {
+        localStorage.removeItem(SKETCH_HD_STORAGE_KEY);
+      }
+    } catch (e) {
+      // Ignore storage failure
+    }
   }
 
   function loadSavedProfile() {
@@ -458,8 +663,20 @@
     }
   }
 
+  function renderBgmToggle() {
+    const isMuted = LobbyBgm.isMuted();
+    if (bgmIconOn) bgmIconOn.hidden = isMuted;
+    if (bgmIconOff) bgmIconOff.hidden = !isMuted;
+    if (bgmToggleBtn) {
+      bgmToggleBtn.classList.toggle("is-muted", isMuted);
+      bgmToggleBtn.setAttribute("aria-pressed", String(!isMuted));
+      bgmToggleBtn.title = isMuted ? "play music" : "mute music";
+    }
+  }
+
   function setupSfxToggle() {
     renderSfxToggle();
+    renderBgmToggle();
     if (sfxToggleBtn) {
       sfxToggleBtn.addEventListener("click", () => {
         const nextMuted = !MacSfx.isMuted();
@@ -468,17 +685,59 @@
         if (!nextMuted) MacSfx.click();
       });
     }
+    if (bgmToggleBtn) {
+      bgmToggleBtn.addEventListener("click", () => {
+        const nextMuted = !LobbyBgm.isMuted();
+        LobbyBgm.setMuted(nextMuted);
+        renderBgmToggle();
+        MacSfx.click();
+      });
+    }
+    // Start calm BGM automatically on first user gesture (respects browser autoplay policy)
+    const unlockBgmOnce = () => {
+      LobbyBgm.unlock();
+      window.removeEventListener("pointerdown", unlockBgmOnce);
+      window.removeEventListener("keydown", unlockBgmOnce);
+    };
+    window.addEventListener("pointerdown", unlockBgmOnce, { passive: true });
+    window.addEventListener("keydown", unlockBgmOnce, { passive: true });
   }
 
   // =========================================================================
-  // Sketchpad (1-Bit B&W Draw Yourself)
+  // Sketchpad (HD Draw Yourself + 5-Avatar Horizontal Carousel)
   // =========================================================================
+
+  function renderCarousel() {
+    const item = PRESET_LIST[sketch.presetIndex] || PRESET_LIST[0];
+    if (carouselAvatarImg && item) {
+      carouselAvatarImg.src = item.src;
+      carouselAvatarImg.alt = item.alt;
+    }
+    carouselDots.forEach((dot, i) => {
+      dot.classList.toggle("is-active", i === sketch.presetIndex);
+    });
+  }
+
+  function selectPresetByIndex(idx) {
+    const total = PRESET_LIST.length;
+    sketch.presetIndex = ((idx % total) + total) % total;
+    renderCarousel();
+    setSketchSelection(PRESET_LIST[sketch.presetIndex].key);
+  }
 
   function setSketchSelection(source) {
     sketch.selectedSource = source;
-    presetBtns.forEach((btn) => {
-      btn.classList.toggle("is-selected", btn.dataset.preset === source);
-    });
+    const isPreset = Boolean(PRESET_SOURCES[source]);
+    if (isPreset) {
+      const idx = PRESET_LIST.findIndex((p) => p.key === source);
+      if (idx >= 0) {
+        sketch.presetIndex = idx;
+        renderCarousel();
+      }
+    }
+    if (avatarCarousel) {
+      avatarCarousel.classList.toggle("is-selected", isPreset);
+    }
     if (sketchpadFrame) {
       sketchpadFrame.classList.toggle("is-selected", source === "custom");
     }
@@ -624,21 +883,23 @@
 
   function exportCompressedDoodle() {
     if (!sketchpadCanvas || !sketch.hasStrokes) return null;
-    // Export at 48x48 (or 36x36 fallback) WebP <= 2.2 KB so Supabase Presence never drops it
-    const sizes = [48, 36];
+    // Try crisp 72x72 first, then 56/48/36 fallback WebP <= 2.2 KB so Supabase Presence never drops it
+    const sizes = [72, 56, 48, 36];
     for (const dim of sizes) {
       const tmp = document.createElement("canvas");
       tmp.width = dim;
       tmp.height = dim;
       const tctx = tmp.getContext("2d");
       if (!tctx) continue;
+      tctx.imageSmoothingEnabled = true;
+      tctx.imageSmoothingQuality = "high";
       tctx.drawImage(sketchpadCanvas, 0, 0, dim, dim);
 
       const imgData = tctx.getImageData(0, 0, dim, dim);
       const d = imgData.data;
       let inkPixels = 0;
       for (let i = 0; i < d.length; i += 4) {
-        if (d[i + 3] > 32) {
+        if (d[i + 3] > 28) {
           inkPixels += 1;
         } else {
           d[i + 3] = 0;
@@ -647,7 +908,7 @@
       if (inkPixels < 5) return null;
       tctx.putImageData(imgData, 0, 0);
 
-      for (const q of [0.72, 0.56, 0.42, 0.3]) {
+      for (const q of [0.78, 0.64, 0.5, 0.36]) {
         const webpUrl = tmp.toDataURL("image/webp", q);
         if (webpUrl.startsWith("data:image/webp") && webpUrl.length <= MAX_CUSTOM_AVATAR_BYTES) {
           return webpUrl;
@@ -732,12 +993,35 @@
     sketchpadCanvas.addEventListener("pointerup", endStroke);
     sketchpadCanvas.addEventListener("pointercancel", endStroke);
 
-    presetBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
+    if (carouselPrevBtn) {
+      carouselPrevBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
         MacSfx.click();
-        setSketchSelection(btn.dataset.preset || "preset:bean");
+        selectPresetByIndex(sketch.presetIndex - 1);
+      });
+    }
+    if (carouselNextBtn) {
+      carouselNextBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        MacSfx.click();
+        selectPresetByIndex(sketch.presetIndex + 1);
+      });
+    }
+    if (avatarCarouselStage) {
+      avatarCarouselStage.addEventListener("click", () => {
+        MacSfx.click();
+        selectPresetByIndex(sketch.presetIndex);
+      });
+    }
+    carouselDots.forEach((dot) => {
+      dot.addEventListener("click", (e) => {
+        e.stopPropagation();
+        MacSfx.click();
+        const idx = Number(dot.dataset.presetIdx) || 0;
+        selectPresetByIndex(idx);
       });
     });
+    renderCarousel();
 
     if (toolDrawBtn) {
       toolDrawBtn.addEventListener("click", () => {
@@ -762,7 +1046,7 @@
         MacSfx.click();
         clearSketchpad();
         if (sketch.selectedSource === "custom") {
-          setSketchSelection("preset:bean");
+          setSketchSelection(PRESET_LIST[sketch.presetIndex].key);
         }
       });
     }
@@ -797,7 +1081,7 @@
         setSketchSelection(state.profile.avatar);
       } else if (isValidAvatarValue(state.profile.avatar)) {
         setSketchSelection("custom");
-        loadImageOntoSketchpad(state.profile.avatar);
+        loadImageOntoSketchpad(state.selfHdSketch || state.profile.avatar);
       }
     } else if (avatarNameInput) {
       avatarNameInput.placeholder = randomGuestName();
@@ -858,10 +1142,17 @@
         const cleanedName = isGibberishSpam(rawName) ? "" : censorText(rawName);
         const finalName = (cleanedName || fallbackName).slice(0, 14);
 
-        let finalAvatar = "preset:bean";
+        let finalAvatar = PRESET_LIST[sketch.presetIndex].key;
         if (sketch.selectedSource === "custom") {
           const exported = exportCompressedDoodle();
-          finalAvatar = exported || "preset:bean";
+          if (exported && sketchpadCanvas) {
+            const hdUrl = sketchpadCanvas.toDataURL("image/png");
+            state.selfHdSketch = hdUrl;
+            saveHdSketch(hdUrl);
+            finalAvatar = exported;
+          } else {
+            finalAvatar = PRESET_LIST[sketch.presetIndex].key;
+          }
         } else if (PRESET_SOURCES[sketch.selectedSource]) {
           finalAvatar = sketch.selectedSource;
         }
@@ -2314,6 +2605,7 @@
     }
 
     state.selfId = await resolveSelfId();
+    state.selfHdSketch = loadSavedHdSketch();
     state.selfPos = randomSpawnPos();
 
     setupSfxToggle();
@@ -2356,6 +2648,7 @@
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         stopKeyboardWalk();
+        LobbyBgm.pause();
         if (!state.hiddenDisconnectTimer) {
           state.hiddenDisconnectTimer = setTimeout(() => {
             state.hiddenDisconnectTimer = null;
@@ -2370,6 +2663,7 @@
           clearTimeout(state.hiddenDisconnectTimer);
           state.hiddenDisconnectTimer = null;
         }
+        LobbyBgm.resume();
         connectRoomCountsListener();
         if (state.hasEnteredLobby && state.profile) {
           if (!state.channel) {

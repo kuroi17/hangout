@@ -40,7 +40,7 @@
     <link rel="stylesheet" href="css/aqua-system.css" />
     <link rel="stylesheet" href="css/layout.css" />
     <link rel="stylesheet" href="css/components.css" />
-    <link rel="stylesheet" href="css/lobby.css?v=5" />
+    <link rel="stylesheet" href="css/lobby.css?v=6" />
   </head>
   <body>
     <!-- Top Apple Pinstripe Header Area -->
@@ -106,6 +106,49 @@
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                   <polyline points="7 10 12 15 17 10" />
                   <line x1="12" x2="12" y1="15" y2="3" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="aqua-button aqua-button-platinum lobby-icon-btn"
+                id="bgmToggleBtn"
+                title="toggle music"
+                aria-label="Toggle calm background music"
+                aria-pressed="true"
+              >
+                <svg
+                  id="bgmIconOn"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M9 18V5l12-2v13" />
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="18" cy="16" r="3" />
+                </svg>
+                <svg
+                  id="bgmIconOff"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  hidden
+                >
+                  <path d="M9 18V5l12-2v13" />
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="18" cy="16" r="3" />
+                  <line x1="2" x2="22" y1="2" y2="22" />
                 </svg>
               </button>
               <button
@@ -425,29 +468,78 @@
           <div class="modal-body">
             <div class="avatar-modal-grid">
               <div class="avatar-presets-col">
-                <div class="avatar-presets-row">
+                <div
+                  class="avatar-carousel is-selected"
+                  id="avatarCarousel"
+                  role="region"
+                  aria-label="Default avatars"
+                >
                   <button
                     type="button"
-                    class="avatar-preset-btn is-selected"
-                    data-preset="preset:bean"
-                    aria-label="Choose cozy sweater buddy"
+                    class="carousel-arrow carousel-arrow-prev"
+                    id="carouselPrevBtn"
+                    aria-label="Previous avatar"
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m15 18-6-6 6-6" />
+                    </svg>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="avatar-carousel-stage"
+                    id="avatarCarouselStage"
+                    aria-label="Select current preset avatar"
                   >
                     <img
+                      id="carouselAvatarImg"
                       src="assets/avatar-bean.png"
-                      alt="Cozy sweater buddy"
+                      alt="Sweater buddy"
                     />
                   </button>
+
                   <button
                     type="button"
-                    class="avatar-preset-btn"
-                    data-preset="preset:headphones"
-                    aria-label="Choose headphones buddy"
+                    class="carousel-arrow carousel-arrow-next"
+                    id="carouselNextBtn"
+                    aria-label="Next avatar"
                   >
-                    <img
-                      src="assets/avatar-headphones.png"
-                      alt="Headphones buddy"
-                    />
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m9 18 6-6-6-6" />
+                    </svg>
                   </button>
+
+                  <div
+                    class="carousel-dots"
+                    id="carouselDots"
+                    aria-label="Avatar choices"
+                  >
+                    <button type="button" class="carousel-dot is-active" data-preset-idx="0" aria-label="Avatar 1"></button>
+                    <button type="button" class="carousel-dot" data-preset-idx="1" aria-label="Avatar 2"></button>
+                    <button type="button" class="carousel-dot" data-preset-idx="2" aria-label="Avatar 3"></button>
+                    <button type="button" class="carousel-dot" data-preset-idx="3" aria-label="Avatar 4"></button>
+                    <button type="button" class="carousel-dot" data-preset-idx="4" aria-label="Avatar 5"></button>
+                  </div>
                 </div>
 
                 <div class="form-group">
@@ -694,6 +786,6 @@
     <script src="js/device-guard.js"></script>
     <script src="js/validation.js?v=4"></script>
     <script src="js/footer-modals.js"></script>
-    <script src="js/lobby.js?v=7"></script>
+    <script src="js/lobby.js?v=8"></script>
   </body>
 </html>
