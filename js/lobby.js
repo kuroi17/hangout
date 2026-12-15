@@ -11,14 +11,15 @@
   const SFX_MUTE_KEY = "hngt_lobby_sfx_muted_v1";
   const LOBBY_CHANNEL_NAME = "public:lobby:v1";
   const FLOOR_BOUNDS = { minX: 12, maxX: 88, minY: 24, maxY: 84 };
-  const MOVE_COOLDOWN_MS = 380;
-  const PRESENCE_SYNC_DEBOUNCE_MS = 2800;
+  const MOVE_COOLDOWN_MS = 180;
+  const PRESENCE_SYNC_DEBOUNCE_MS = 2200;
+  const HIDDEN_DISCONNECT_GRACE_MS = 75000; // 75s grace so Alt-Tab & quick tab switches stay live
   const CHAT_COOLDOWN_MS = 2000;
   const INVITE_COOLDOWN_MS = 6000;
   const BUBBLE_DURATION_MS = 7500;
   const CHAT_VANISH_MS = 3 * 60 * 1000; // 3 minutes auto-vanish in chat panel
   const MAX_CHAT_CHARS = 55;
-  const MAX_CUSTOM_AVATAR_BYTES = 5600;
+  const MAX_CUSTOM_AVATAR_BYTES = 2200; // Guaranteed safely under Supabase Presence payload cap
   const ROOMS_CACHE_TTL_MS = 30000;
   const MAX_CHAT_HISTORY = 40;
   const KEY_WALK_SPEED = 27;
@@ -223,6 +224,8 @@
     roomPresenceCounts: {}, // slug -> live count
     supabaseClient: null,
     lastMoveSentAt: 0,
+    pendingMoveTimer: null,
+    hiddenDisconnectTimer: null,
     lastChatSentAt: 0,
     lastInviteSentAt: 0,
     lastReactionSentAt: 0,
@@ -323,8 +326,38 @@
     return (
       (val.startsWith("data:image/png;base64,") ||
         val.startsWith("data:image/webp;base64,")) &&
-      val.length <= MAX_CUSTOM_AVATAR_BYTES + 1200
+      val.length <= 8000
     );
+  }
+
+  function compactAvatarDataUrl(dataUrl) {
+    return new Promise((resolve) => {
+      if (!dataUrl || PRESET_SOURCES[dataUrl] || dataUrl.length <= MAX_CUSTOM_AVATAR_BYTES) {
+        resolve(dataUrl);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        for (const dim of [48, 36]) {
+          const tmp = document.createElement("canvas");
+          tmp.width = dim;
+          tmp.height = dim;
+          const tctx = tmp.getContext("2d");
+          if (!tctx) continue;
+          tctx.drawImage(img, 0, 0, dim, dim);
+          for (const q of [0.68, 0.5, 0.35]) {
+            const url = tmp.toDataURL("image/webp", q);
+            if (url.startsWith("data:image/webp") && url.length <= MAX_CUSTOM_AVATAR_BYTES) {
+              resolve(url);
+              return;
+            }
+          }
+        }
+        resolve("preset:bean");
+      };
+      img.onerror = () => resolve("preset:bean");
+      img.src = dataUrl;
+    });
   }
 
   function resolveAvatarSrc(user) {
@@ -591,7 +624,8 @@
 
   function exportCompressedDoodle() {
     if (!sketchpadCanvas || !sketch.hasStrokes) return null;
-    const sizes = [64, 48];
+    // Export at 48x48 (or 36x36 fallback) WebP <= 2.2 KB so Supabase Presence never drops it
+    const sizes = [48, 36];
     for (const dim of sizes) {
       const tmp = document.createElement("canvas");
       tmp.width = dim;
@@ -610,10 +644,10 @@
           d[i + 3] = 0;
         }
       }
-      if (inkPixels < 6) return null;
+      if (inkPixels < 5) return null;
       tctx.putImageData(imgData, 0, 0);
 
-      for (const q of [0.8, 0.62, 0.45]) {
+      for (const q of [0.72, 0.56, 0.42, 0.3]) {
         const webpUrl = tmp.toDataURL("image/webp", q);
         if (webpUrl.startsWith("data:image/webp") && webpUrl.length <= MAX_CUSTOM_AVATAR_BYTES) {
           return webpUrl;
@@ -1487,19 +1521,35 @@
   // Supabase Realtime ("public:lobby:v1") + Live Room Occupancy Badges
   // =========================================================================
 
-  function trackSelfPresence() {
+  async function trackSelfPresence() {
     if (!state.channel || !state.channelReady || !state.profile) return;
+    const avatarPayload =
+      typeof state.profile.avatar === "string" &&
+      state.profile.avatar.length <= MAX_CUSTOM_AVATAR_BYTES
+        ? state.profile.avatar
+        : "preset:bean";
+    const meta = {
+      id: state.selfId,
+      name: state.profile.name,
+      avatar: avatarPayload,
+      x: Math.round(state.selfPos.x),
+      y: Math.round(state.selfPos.y),
+      status: state.selfStatus || "",
+    };
     try {
-      state.channel.track({
-        id: state.selfId,
-        name: state.profile.name,
-        avatar: state.profile.avatar,
-        x: Math.round(state.selfPos.x),
-        y: Math.round(state.selfPos.y),
-        status: state.selfStatus || "",
-      });
+      const status = await state.channel.track(meta);
+      if (status !== "ok" && avatarPayload !== "preset:bean") {
+        // Fallback if Presence ever rejects custom doodle payload so user is never invisible
+        await state.channel.track({ ...meta, avatar: "preset:bean" });
+      }
     } catch (e) {
-      // Ignore transient track error
+      if (avatarPayload !== "preset:bean") {
+        try {
+          await state.channel.track({ ...meta, avatar: "preset:bean" });
+        } catch (err) {
+          // Ignore transient error
+        }
+      }
     }
   }
 
@@ -1511,22 +1561,42 @@
     }, PRESENCE_SYNC_DEBOUNCE_MS);
   }
 
-  function broadcastSelfMove(force = false) {
-    if (!state.channel || !state.channelReady) return;
-    const now = Date.now();
-    if (!force && now - state.lastMoveSentAt < MOVE_COOLDOWN_MS) return;
-    state.lastMoveSentAt = now;
+  function sendMoveBroadcastNow() {
+    if (!state.channel || !state.channelReady || !state.profile) return;
+    state.lastMoveSentAt = Date.now();
     state.channel.send({
       type: "broadcast",
       event: "move",
       payload: {
         id: state.selfId,
+        name: state.profile.name,
         x: Math.round(state.selfPos.x),
         y: Math.round(state.selfPos.y),
         status: state.selfStatus || "",
       },
     });
     schedulePresencePositionSync();
+  }
+
+  function broadcastSelfMove(force = false) {
+    if (!state.channel || !state.channelReady) return;
+    const now = Date.now();
+    const elapsed = now - state.lastMoveSentAt;
+    if (force || elapsed >= MOVE_COOLDOWN_MS) {
+      if (state.pendingMoveTimer) {
+        clearTimeout(state.pendingMoveTimer);
+        state.pendingMoveTimer = null;
+      }
+      sendMoveBroadcastNow();
+      return;
+    }
+    // Trailing-edge schedule: never drop the latest destination coordinate
+    if (!state.pendingMoveTimer) {
+      state.pendingMoveTimer = setTimeout(() => {
+        state.pendingMoveTimer = null;
+        sendMoveBroadcastNow();
+      }, Math.max(20, MOVE_COOLDOWN_MS - elapsed));
+    }
   }
 
   function connectLobbyRealtime() {
@@ -1585,14 +1655,13 @@
     channel.on("broadcast", { event: "move" }, ({ payload }) => {
       if (!payload || !payload.id || payload.id === state.selfId) return;
       const existing = state.users.get(payload.id);
-      if (!existing) return;
       upsertAvatar(
-        existing.id,
-        existing.name,
-        existing.avatar,
+        payload.id,
+        existing ? existing.name : payload.name || "guest",
+        existing ? existing.avatar : "preset:bean",
         payload.x,
         payload.y,
-        true,
+        Boolean(existing),
         false,
         typeof payload.status === "string" ? payload.status : ""
       );
@@ -1647,6 +1716,10 @@
   function disconnectLobbyRealtime() {
     state.channelReady = false;
     state.hasSyncedPresence = false;
+    if (state.pendingMoveTimer) {
+      clearTimeout(state.pendingMoveTimer);
+      state.pendingMoveTimer = null;
+    }
     if (state.presenceSyncTimer) {
       clearTimeout(state.presenceSyncTimer);
       state.presenceSyncTimer = null;
@@ -2017,7 +2090,7 @@
         true,
         state.selfStatus
       );
-      broadcastSelfMove(false);
+      broadcastSelfMove(true);
     });
 
     // Live repeat-key guard: holding 'a' caps cleanly at "aaa" while typing
@@ -2244,6 +2317,11 @@
 
     const saved = loadSavedProfile();
     if (saved) {
+      // Auto-compact any previously saved oversized color doodle so Supabase Presence stays rock-solid
+      if (!PRESET_SOURCES[saved.avatar] && saved.avatar.length > MAX_CUSTOM_AVATAR_BYTES) {
+        saved.avatar = await compactAvatarDataUrl(saved.avatar);
+        saveProfile(saved);
+      }
       state.profile = saved;
       state.hasEnteredLobby = true;
       upsertAvatar(
@@ -2254,31 +2332,46 @@
         state.selfPos.y,
         false
       );
-      if (!document.hidden) {
-        connectLobbyRealtime();
-        connectRoomCountsListener();
-      }
+      connectLobbyRealtime();
+      connectRoomCountsListener();
     } else {
       openAvatarModal();
-      if (!document.hidden) {
-        connectRoomCountsListener();
-      }
+      connectRoomCountsListener();
     }
 
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         stopKeyboardWalk();
-        disconnectLobbyRealtime();
-        disconnectRoomCountsListener();
+        if (!state.hiddenDisconnectTimer) {
+          state.hiddenDisconnectTimer = setTimeout(() => {
+            state.hiddenDisconnectTimer = null;
+            if (document.hidden) {
+              disconnectLobbyRealtime();
+              disconnectRoomCountsListener();
+            }
+          }, HIDDEN_DISCONNECT_GRACE_MS);
+        }
       } else {
+        if (state.hiddenDisconnectTimer) {
+          clearTimeout(state.hiddenDisconnectTimer);
+          state.hiddenDisconnectTimer = null;
+        }
         connectRoomCountsListener();
         if (state.hasEnteredLobby && state.profile) {
-          connectLobbyRealtime();
+          if (!state.channel) {
+            connectLobbyRealtime();
+          } else {
+            trackSelfPresence();
+          }
         }
       }
     });
 
     window.addEventListener("beforeunload", () => {
+      if (state.hiddenDisconnectTimer) {
+        clearTimeout(state.hiddenDisconnectTimer);
+        state.hiddenDisconnectTimer = null;
+      }
       disconnectLobbyRealtime();
       disconnectRoomCountsListener();
     });
