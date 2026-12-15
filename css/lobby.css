@@ -3,9 +3,28 @@
  * Matches early-2001 Mac OS X Aqua shell with Notion-style B&W hand-drawn ink stage.
  */
 
+body.lobby-page {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.lobby-main {
+  max-width: 1240px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .lobby-section {
-  margin-top: 12px;
-  margin-bottom: 16px;
+  margin-top: 8px;
+  margin-bottom: 12px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .lobby-window {
@@ -14,6 +33,10 @@
   border-radius: 6px;
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
   overflow: hidden;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .lobby-titlebar {
@@ -90,20 +113,24 @@
 /* Split Main Body: B&W Room (Left) + Ephemeral Chat Panel (Right) */
 .lobby-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 256px;
+  grid-template-columns: minmax(0, 1fr) 290px;
   align-items: stretch;
   background: #ffffff;
+  flex: 1;
+  min-height: 0;
 }
 
 /* B&W Interactive Room Stage */
 .lobby-stage-wrap {
   position: relative;
   width: 100%;
+  height: 100%;
+  min-height: 0;
   background: #ffffff;
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 6px 8px;
+  padding: 8px 10px;
   overflow: hidden;
   min-width: 0;
 }
@@ -111,7 +138,8 @@
 .lobby-stage {
   position: relative;
   width: 100%;
-  max-width: min(760px, calc((100vh - 155px) * 1.493));
+  max-width: min(960px, calc((100dvh - 134px) * 1.493));
+  max-height: 100%;
   min-width: 280px;
   aspect-ratio: 1120 / 750;
   background: #ffffff url("../assets/lobby-room.webp") center / 100% 100% no-repeat;
@@ -950,6 +978,13 @@
   border: 1px solid var(--traffic-red-border);
 }
 
+#avatarCloseDot.window-dot-red.is-disabled {
+  background: #d4d4d8;
+  border-color: #b8b8be;
+  cursor: default;
+  pointer-events: none;
+}
+
 .avatar-modal-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1132,17 +1167,23 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .sketchpad-tool-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 26px;
+  width: 26px;
+  height: 24px;
   padding: 0;
   color: #333333;
+}
+
+.sketchpad-tool-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .sketchpad-tool-btn.is-active {
@@ -1230,18 +1271,40 @@
 }
 
 @media (max-width: 760px) {
+  .lobby-main {
+    padding: 0 8px;
+  }
+
+  .lobby-section {
+    margin-top: 4px;
+    margin-bottom: 8px;
+  }
+
   .lobby-body {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
   }
 
   .lobby-stage-wrap {
-    padding: 4px;
+    flex: 0 0 auto;
+    height: auto;
+    flex-direction: column;
+    gap: 6px;
+    padding: 4px 4px 6px;
+  }
+
+  .lobby-stage {
+    max-width: 100%;
+    max-height: 44dvh;
   }
 
   .lobby-reaction-bar {
-    left: 6px;
-    bottom: 6px;
-    padding: 2px 4px;
+    position: static;
+    align-self: flex-start;
+    margin-left: 4px;
+    padding: 2px 5px;
   }
 
   .lobby-reaction-btn {
@@ -1256,13 +1319,16 @@
   }
 
   .lobby-chat-panel {
+    flex: 1;
+    min-height: 0;
     border-left: none;
     border-top: 1px solid #d4d4d8;
   }
 
   .lobby-chat-messages {
-    min-height: 76px;
-    max-height: 120px;
+    flex: 1;
+    min-height: 0;
+    max-height: none;
     padding: 8px;
   }
 

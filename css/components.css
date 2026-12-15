@@ -430,6 +430,10 @@
   font-weight: 700;
 }
 
+.meet-expiry-stamp.is-live-active {
+  color: #1f7a32;
+}
+
 .meta-icon-svg {
   width: 11px;
   height: 11px;

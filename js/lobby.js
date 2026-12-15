@@ -114,7 +114,6 @@
   const setupModal = document.getElementById("avatarSetupModal");
   const setupForm = document.getElementById("avatarSetupForm");
   const avatarCloseDot = document.getElementById("avatarCloseDot");
-  const avatarCancelBtn = document.getElementById("avatarCancelBtn");
   const avatarNameInput = document.getElementById("avatarNameInput");
   const avatarCarousel = document.getElementById("avatarCarousel");
   const carouselPrevBtn = document.getElementById("carouselPrevBtn");
@@ -128,6 +127,8 @@
   const toolDrawBtn = document.getElementById("toolDrawBtn");
   const toolFillBtn = document.getElementById("toolFillBtn");
   const toolEraseBtn = document.getElementById("toolEraseBtn");
+  const toolUndoBtn = document.getElementById("toolUndoBtn");
+  const toolRedoBtn = document.getElementById("toolRedoBtn");
   const toolClearBtn = document.getElementById("toolClearBtn");
   const sketchColorPicker = document.getElementById("sketchColorPicker");
   const sketchColorDot = document.getElementById("sketchColorDot");
@@ -412,6 +413,7 @@
   };
 
   // Sketchpad State
+  const MAX_SKETCH_HISTORY = 25;
   const sketch = {
     ctx: sketchpadCanvas ? sketchpadCanvas.getContext("2d") : null,
     mode: "draw", // "draw" | "fill" | "erase"
@@ -421,6 +423,8 @@
     presetIndex: 0,
     selectedSource: "preset:bean",
     lastPt: null,
+    history: [],
+    historyIndex: -1,
   };
 
   // =========================================================================
@@ -852,11 +856,84 @@
     return true;
   }
 
-  function clearSketchpad() {
+  function updateUndoRedoButtons() {
+    if (toolUndoBtn) toolUndoBtn.disabled = sketch.historyIndex <= 0;
+    if (toolRedoBtn) {
+      toolRedoBtn.disabled =
+        sketch.historyIndex < 0 || sketch.historyIndex >= sketch.history.length - 1;
+    }
+  }
+
+  function snapshotHasInk(imgData) {
+    if (!imgData || !imgData.data) return false;
+    const d = imgData.data;
+    for (let i = 3; i < d.length; i += 16) {
+      if (d[i] > 16) return true;
+    }
+    return false;
+  }
+
+  function resetSketchHistory() {
     if (!sketch.ctx || !sketchpadCanvas) return;
+    const snap = sketch.ctx.getImageData(0, 0, sketchpadCanvas.width, sketchpadCanvas.height);
+    sketch.history = [snap];
+    sketch.historyIndex = 0;
+    updateUndoRedoButtons();
+  }
+
+  function pushSketchSnapshot() {
+    if (!sketch.ctx || !sketchpadCanvas) return;
+    const snap = sketch.ctx.getImageData(0, 0, sketchpadCanvas.width, sketchpadCanvas.height);
+    if (sketch.historyIndex < sketch.history.length - 1) {
+      sketch.history = sketch.history.slice(0, sketch.historyIndex + 1);
+    }
+    sketch.history.push(snap);
+    if (sketch.history.length > MAX_SKETCH_HISTORY) {
+      sketch.history.shift();
+    }
+    sketch.historyIndex = sketch.history.length - 1;
+    updateUndoRedoButtons();
+  }
+
+  function restoreSketchAtIndex(idx) {
+    if (!sketch.ctx || !sketchpadCanvas) return false;
+    if (idx < 0 || idx >= sketch.history.length) return false;
+    const snap = sketch.history[idx];
+    sketch.ctx.putImageData(snap, 0, 0);
+    sketch.historyIndex = idx;
+    const hasInk = snapshotHasInk(snap);
+    sketch.hasStrokes = hasInk;
+    if (sketchpadPlaceholder) sketchpadPlaceholder.hidden = hasInk;
+    if (hasInk) {
+      setSketchSelection("custom");
+    } else if (sketch.selectedSource === "custom") {
+      setSketchSelection(PRESET_LIST[sketch.presetIndex].key);
+    }
+    updateUndoRedoButtons();
+    return true;
+  }
+
+  function undoSketch() {
+    if (restoreSketchAtIndex(sketch.historyIndex - 1)) {
+      MacSfx.click();
+    }
+  }
+
+  function redoSketch() {
+    if (restoreSketchAtIndex(sketch.historyIndex + 1)) {
+      MacSfx.click();
+    }
+  }
+
+  function clearSketchpad(recordHistory = true) {
+    if (!sketch.ctx || !sketchpadCanvas) return;
+    const hadInk = sketch.hasStrokes;
     sketch.ctx.clearRect(0, 0, sketchpadCanvas.width, sketchpadCanvas.height);
     sketch.hasStrokes = false;
     if (sketchpadPlaceholder) sketchpadPlaceholder.hidden = false;
+    if (recordHistory && hadInk) {
+      pushSketchSnapshot();
+    }
   }
 
   function loadImageOntoSketchpad(dataUrl) {
@@ -867,6 +944,7 @@
       sketch.ctx.drawImage(img, 0, 0, sketchpadCanvas.width, sketchpadCanvas.height);
       sketch.hasStrokes = true;
       if (sketchpadPlaceholder) sketchpadPlaceholder.hidden = true;
+      resetSketchHistory();
     };
     img.src = dataUrl;
   }
@@ -940,6 +1018,7 @@
           sketch.hasStrokes = true;
           if (sketchpadPlaceholder) sketchpadPlaceholder.hidden = true;
           setSketchSelection("custom");
+          pushSketchSnapshot();
         } else {
           MacSfx.reject();
         }
@@ -986,12 +1065,15 @@
     });
 
     const endStroke = () => {
+      if (!sketch.isDrawing) return;
       sketch.isDrawing = false;
       sketch.lastPt = null;
       ctx.globalCompositeOperation = "source-over";
+      pushSketchSnapshot();
     };
     sketchpadCanvas.addEventListener("pointerup", endStroke);
     sketchpadCanvas.addEventListener("pointercancel", endStroke);
+    resetSketchHistory();
 
     if (carouselPrevBtn) {
       carouselPrevBtn.addEventListener("click", (e) => {
@@ -1041,15 +1123,36 @@
         setSketchTool("erase");
       });
     }
+    if (toolUndoBtn) {
+      toolUndoBtn.addEventListener("click", () => undoSketch());
+    }
+    if (toolRedoBtn) {
+      toolRedoBtn.addEventListener("click", () => redoSketch());
+    }
     if (toolClearBtn) {
       toolClearBtn.addEventListener("click", () => {
         MacSfx.click();
-        clearSketchpad();
+        clearSketchpad(true);
         if (sketch.selectedSource === "custom") {
           setSketchSelection(PRESET_LIST[sketch.presetIndex].key);
         }
       });
     }
+
+    // Keyboard Undo / Redo while Pick or Draw Yourself modal is open
+    window.addEventListener("keydown", (e) => {
+      if (!setupModal || !setupModal.classList.contains("is-open")) return;
+      if (isTypingInField()) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const key = String(e.key || "").toLowerCase();
+      if (key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        undoSketch();
+      } else if ((key === "z" && e.shiftKey) || key === "y") {
+        e.preventDefault();
+        redoSketch();
+      }
+    });
     if (sketchColorPicker) {
       sketchColorPicker.addEventListener("input", () => {
         setSketchColor(sketchColorPicker.value);
@@ -1070,6 +1173,11 @@
   function openAvatarModal() {
     if (!setupModal) return;
     stopKeyboardWalk();
+    if (avatarCloseDot) {
+      const canClose = Boolean(state.hasEnteredLobby);
+      avatarCloseDot.disabled = !canClose;
+      avatarCloseDot.classList.toggle("is-disabled", !canClose);
+    }
     if (state.profile) {
       if (avatarNameInput) {
         avatarNameInput.value = state.profile.name.startsWith("guest-")
@@ -1079,22 +1187,22 @@
       }
       if (PRESET_SOURCES[state.profile.avatar]) {
         setSketchSelection(state.profile.avatar);
+        resetSketchHistory();
       } else if (isValidAvatarValue(state.profile.avatar)) {
         setSketchSelection("custom");
         loadImageOntoSketchpad(state.selfHdSketch || state.profile.avatar);
       }
-    } else if (avatarNameInput) {
-      avatarNameInput.placeholder = randomGuestName();
+    } else {
+      if (avatarNameInput) {
+        avatarNameInput.placeholder = randomGuestName();
+      }
+      resetSketchHistory();
     }
     setupModal.classList.add("is-open");
   }
 
-  function closeAvatarModal(navigateBackIfFirst) {
-    if (!setupModal) return;
-    if (navigateBackIfFirst && !state.hasEnteredLobby) {
-      window.location.href = "directory.html";
-      return;
-    }
+  function closeAvatarModal() {
+    if (!setupModal || !state.hasEnteredLobby) return;
     setupModal.classList.remove("is-open");
   }
 
@@ -1107,14 +1215,9 @@
     }
     if (avatarCloseDot) {
       avatarCloseDot.addEventListener("click", () => {
+        if (!state.hasEnteredLobby) return;
         MacSfx.click();
-        closeAvatarModal(true);
-      });
-    }
-    if (avatarCancelBtn) {
-      avatarCancelBtn.addEventListener("click", () => {
-        MacSfx.click();
-        closeAvatarModal(true);
+        closeAvatarModal();
       });
     }
     if (editAvatarBtn) {

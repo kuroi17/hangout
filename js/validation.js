@@ -266,8 +266,8 @@
 
       // Duration validation
       const parsedDuration = parseInt(durationMinutes, 10);
-      if (![15, 30, 45].includes(parsedDuration)) {
-        errors.push("Duration must be 15, 30, or 45 minutes.");
+      if (![15, 30, 45, 60, 120].includes(parsedDuration)) {
+        errors.push("Duration must be 30, 60, or 120 minutes.");
       }
 
       return {

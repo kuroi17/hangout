@@ -425,7 +425,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/config.js"></script>
-    <script src="js/supabase.js"></script>
+    <script src="js/supabase.js?v=2"></script>
     <script src="js/device-guard.js"></script>
     <script src="js/validation.js"></script>
     <script>
@@ -478,8 +478,32 @@
         let activeRoomId = null;
         let activeRoomTitle = (params.get("t") || "").trim() || "live room";
         let presenceChannel = null;
+        let keepAliveTimer = null;
         let hasLeft = false;
         let selectedRating = 0;
+
+        function startRoomKeepAlive(roomId) {
+          if (!roomId || keepAliveTimer) return;
+          const ping = () => {
+            if (hasLeft || !activeRoomId) return;
+            if (
+              window.OpenRoomDB &&
+              typeof window.OpenRoomDB.keepRoomAlive === "function"
+            ) {
+              window.OpenRoomDB.keepRoomAlive(activeRoomId).catch(() => {});
+            }
+          };
+          ping();
+          // Extend expiration every 5 minutes while at least 1 participant is inside
+          keepAliveTimer = setInterval(ping, 5 * 60 * 1000);
+        }
+
+        function stopRoomKeepAlive() {
+          if (keepAliveTimer) {
+            clearInterval(keepAliveTimer);
+            keepAliveTimer = null;
+          }
+        }
 
         // 1. Enforce IP + Device Ban check before loading video call
         if (
@@ -519,6 +543,7 @@
           window.OpenRoomDB.fetchRoomBySlug(safeSlug).then(({ data }) => {
             if (!data) return;
             activeRoomId = data.id || null;
+            if (activeRoomId) startRoomKeepAlive(activeRoomId);
             if (data.title && titleEl) {
               activeRoomTitle = data.title;
               titleEl.textContent = data.title;
@@ -579,6 +604,7 @@
         }
 
         function teardownRoomSession() {
+          stopRoomKeepAlive();
           if (soloHintEl) soloHintEl.hidden = true;
           if (
             presenceChannel &&
@@ -639,6 +665,7 @@
         });
 
         window.addEventListener("beforeunload", () => {
+          stopRoomKeepAlive();
           if (
             presenceChannel &&
             window.OpenRoomDB &&

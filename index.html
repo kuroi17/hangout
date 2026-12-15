@@ -40,9 +40,9 @@
     <link rel="stylesheet" href="css/aqua-system.css" />
     <link rel="stylesheet" href="css/layout.css" />
     <link rel="stylesheet" href="css/components.css" />
-    <link rel="stylesheet" href="css/lobby.css?v=6" />
+    <link rel="stylesheet" href="css/lobby.css?v=7" />
   </head>
-  <body>
+  <body class="lobby-page">
     <!-- Top Apple Pinstripe Header Area -->
     <header class="pinstripe-header">
       <div class="page-wrapper">
@@ -69,7 +69,7 @@
       </div>
     </header>
 
-    <main class="page-wrapper">
+    <main class="page-wrapper lobby-main">
       <section class="lobby-section" aria-label="Interactive Lobby">
         <div class="lobby-window">
           <div class="lobby-titlebar">
@@ -649,6 +649,52 @@
                   <button
                     type="button"
                     class="aqua-button aqua-button-platinum sketchpad-tool-btn"
+                    id="toolUndoBtn"
+                    title="undo (ctrl+z)"
+                    aria-label="Undo"
+                    disabled
+                  >
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M9 14 4 9l5-5" />
+                      <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="aqua-button aqua-button-platinum sketchpad-tool-btn"
+                    id="toolRedoBtn"
+                    title="redo (ctrl+y)"
+                    aria-label="Redo"
+                    disabled
+                  >
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m15 14 5-5-5-5" />
+                      <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="aqua-button aqua-button-platinum sketchpad-tool-btn"
                     id="toolClearBtn"
                     title="clear"
                     aria-label="Clear canvas"
@@ -696,15 +742,8 @@
 
           <div
             class="modal-footer"
-            style="display: flex; justify-content: space-between; align-items: center"
+            style="display: flex; justify-content: flex-end; align-items: center"
           >
-            <button
-              type="button"
-              class="aqua-button aqua-button-platinum"
-              id="avatarCancelBtn"
-            >
-              cancel
-            </button>
             <button
               type="submit"
               class="aqua-button aqua-button-blue"
@@ -786,6 +825,6 @@
     <script src="js/device-guard.js"></script>
     <script src="js/validation.js?v=4"></script>
     <script src="js/footer-modals.js"></script>
-    <script src="js/lobby.js?v=8"></script>
+    <script src="js/lobby.js?v=9"></script>
   </body>
 </html>

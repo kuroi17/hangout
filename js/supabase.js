@@ -360,6 +360,23 @@
     },
 
     /**
+     * Keep an occupied room alive by extending its expiration while participants are inside.
+     * Calls the SECURITY DEFINER extend_active_room RPC (fails silently if unavailable).
+     */
+    async keepRoomAlive(roomId) {
+      const db = getClient();
+      if (!db || !roomId) return { data: null, error: null };
+      try {
+        const { data, error } = await db.rpc("extend_active_room", {
+          target_room_id: roomId,
+        });
+        return { data, error };
+      } catch (err) {
+        return { data: null, error: err };
+      }
+    },
+
+    /**
      * Atomically increment join_count for an active room via RPC.
      */
     async incrementRoomJoin(roomId) {

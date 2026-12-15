@@ -200,10 +200,8 @@
       '<svg class="meta-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14"></path><path d="M5 2h14"></path><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path></svg>',
     share:
       '<svg class="card-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>',
-    flag:
-      '<svg class="card-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>',
-    lock:
-      '<svg class="private-lock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>',
+    flag: '<svg class="card-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>',
+    lock: '<svg class="private-lock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>',
   };
 
   function getEmbeddedRoomSlug(url) {
@@ -421,10 +419,11 @@
     ctx.font = "600 30px 'Lucida Grande', -apple-system, sans-serif";
     ctx.fillText("hangouttt.me", canvas.width / 2, wy + wh + 95);
 
-    const slug = (room.title || "room")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") || "room";
+    const slug =
+      (room.title || "room")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "room";
     const link = document.createElement("a");
     link.download = `hngt-${slug}.png`;
     link.href = canvas.toDataURL("image/png");
@@ -512,7 +511,7 @@
           </div>
           <h3 class="empty-state-title">No Rooms Found</h3>
           <p class="empty-state-desc">
-            There are currently no active Google Meet rooms matching your selection. Be the first to start a conversation in this category.
+            There are currently no active Google Meet rooms matching your selection. 
           </p>
           <div style="display: flex; gap: 8px;">
             <button type="button" class="aqua-button aqua-button-platinum" id="emptyResetFilterBtn">
@@ -602,7 +601,11 @@
           <div class="meet-card-footer">
             <div class="meet-meta-group">
               <span class="meet-time-stamp" title="Posted ${room.postedMinutesAgo}m ago">${CARD_ICONS.clock}<span>${room.postedMinutesAgo}m ago</span></span>
-              <span class="meet-expiry-stamp" title="Ends in ${room.expiresInMinutes}m">${CARD_ICONS.timer}<span>${room.expiresInMinutes}m left</span></span>
+              ${
+                isLiveRoom
+                  ? `<span class="meet-expiry-stamp is-live-active" title="Timer paused while people are inside">${CARD_ICONS.timer}<span>active</span></span>`
+                  : `<span class="meet-expiry-stamp" title="Ends in ${room.expiresInMinutes}m">${CARD_ICONS.timer}<span>${room.expiresInMinutes}m left</span></span>`
+              }
             </div>
             <div class="meet-action-group">
               <button
@@ -804,7 +807,8 @@
         mode === "embedded" || mode === "talky" ? "flex" : "none";
     }
     if (platformPanelGoogle) {
-      platformPanelGoogle.style.display = mode === "google_auto" ? "flex" : "none";
+      platformPanelGoogle.style.display =
+        mode === "google_auto" ? "flex" : "none";
     }
     if (platformPanelManual) {
       platformPanelManual.style.display = mode === "manual" ? "flex" : "none";
@@ -873,7 +877,9 @@
       "successMeetLinkLabel",
     );
     const successPasscodeRow = document.getElementById("successPasscodeRow");
-    const successPasscodeValue = document.getElementById("successPasscodeValue");
+    const successPasscodeValue = document.getElementById(
+      "successPasscodeValue",
+    );
     const popupBlockedNotice = document.getElementById("popupBlockedNotice");
 
     const isEmbedded = Boolean(getEmbeddedRoomSlug(meetUrl));
@@ -887,8 +893,12 @@
       : meetUrl;
 
     if (summaryTitle) summaryTitle.textContent = roomData.title;
+    const durationLabel =
+      durationMinutes >= 60 && durationMinutes % 60 === 0
+        ? `${durationMinutes / 60}h`
+        : `${durationMinutes}m`;
     if (summaryMeta) {
-      summaryMeta.textContent = `${roomData.category} • ${durationMinutes}m duration${passcode ? " • Private" : ""}`;
+      summaryMeta.textContent = `${roomData.category} • ${durationLabel} duration${passcode ? " • Private" : ""}`;
     }
     if (successPasscodeRow && successPasscodeValue) {
       if (passcode) {
@@ -923,6 +933,8 @@
         : isTalky
           ? "Launch Talky Room"
           : "Launch Google Meet";
+      // Prevent accidental duplicate tab when the room already auto-opened in a new tab
+      successLaunchMeetBtn.style.display = popupBlocked ? "inline-flex" : "none";
     }
     if (successMeetDirectLink && meetUrl) {
       successMeetDirectLink.href = launchHref;
@@ -1015,8 +1027,7 @@
 
     if (reportEvidenceInput) {
       reportEvidenceInput.addEventListener("change", () => {
-        const file =
-          reportEvidenceInput.files && reportEvidenceInput.files[0];
+        const file = reportEvidenceInput.files && reportEvidenceInput.files[0];
         if (!file) {
           resetReportEvidenceUI();
           return;
@@ -1135,7 +1146,11 @@
             category: res.category || currentUnlockRoom.category,
           });
 
-          const opened = window.open(targetHref, "_blank", "noopener,noreferrer");
+          const opened = window.open(
+            targetHref,
+            "_blank",
+            "noopener,noreferrer",
+          );
           if (opened) {
             closeUnlockModal();
           } else if (unlockFallbackWrap && unlockFallbackLink) {
@@ -1165,7 +1180,10 @@
       if (!roomId || roomId.startsWith("mock-")) return;
 
       const room = state.rooms.find((r) => r.id === roomId);
-      if (joinLink.getAttribute("data-locked") === "true" || (room && room.isLocked)) {
+      if (
+        joinLink.getAttribute("data-locked") === "true" ||
+        (room && room.isLocked)
+      ) {
         e.preventDefault();
         if (room) openUnlockModal(room);
         return;
@@ -1329,7 +1347,9 @@
     // Share Room Modal Elements
     const shareRoomModal = document.getElementById("shareRoomModal");
     const shareCloseDot = document.getElementById("shareCloseDot");
-    const shareRoomCategoryText = document.getElementById("shareRoomCategoryText");
+    const shareRoomCategoryText = document.getElementById(
+      "shareRoomCategoryText",
+    );
     const shareRoomTitleText = document.getElementById("shareRoomTitleText");
     const shareCopyLinkBtn = document.getElementById("shareCopyLinkBtn");
     const shareSaveCardBtn = document.getElementById("shareSaveCardBtn");
@@ -1338,7 +1358,8 @@
     function openShareModal(room) {
       if (!shareRoomModal || !room) return;
       currentShareRoom = room;
-      if (shareRoomCategoryText) shareRoomCategoryText.textContent = room.category;
+      if (shareRoomCategoryText)
+        shareRoomCategoryText.textContent = room.category;
       if (shareRoomTitleText) shareRoomTitleText.textContent = room.title;
       if (shareCopyLinkBtn) shareCopyLinkBtn.textContent = "Copy Invite Link";
       shareRoomModal.classList.add("is-open");
@@ -1371,7 +1392,8 @@
         }
         shareCopyLinkBtn.textContent = "Copied!";
         setTimeout(() => {
-          if (shareCopyLinkBtn) shareCopyLinkBtn.textContent = "Copy Invite Link";
+          if (shareCopyLinkBtn)
+            shareCopyLinkBtn.textContent = "Copy Invite Link";
         }, 1500);
       });
     }
@@ -1476,11 +1498,12 @@
         const raw = (
           privateMeetCodeInput ? privateMeetCodeInput.value : ""
         ).trim();
-        const candidateUrl = /^(hangouttt\.me|hngt-meet\.onrender\.com|p2p\.mirotalk\.com|meet\.google\.com|talky\.io)\//i.test(
-          raw,
-        )
-          ? `https://${raw}`
-          : raw;
+        const candidateUrl =
+          /^(hangouttt\.me|hngt-meet\.onrender\.com|p2p\.mirotalk\.com|meet\.google\.com|talky\.io)\//i.test(
+            raw,
+          )
+            ? `https://${raw}`
+            : raw;
         let targetUrl = "";
 
         if (/^[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(raw)) {
@@ -1495,7 +1518,8 @@
             window.OpenRoomValidation &&
             window.OpenRoomValidation.isValidRoomUrl(candidateUrl)
           ) {
-            targetUrl = window.OpenRoomValidation.normalizeRoomUrl(candidateUrl);
+            targetUrl =
+              window.OpenRoomValidation.normalizeRoomUrl(candidateUrl);
           }
         }
 
@@ -1563,8 +1587,7 @@
         if (!descEl) return;
         const cat = catEl ? catEl.value : "";
         const pool =
-          CATEGORY_PROMPTS[cat] ||
-          Object.values(CATEGORY_PROMPTS).flat();
+          CATEGORY_PROMPTS[cat] || Object.values(CATEGORY_PROMPTS).flat();
         const nextPrompt = pool[promptCycleIdx % pool.length];
         promptCycleIdx += 1;
         descEl.value = nextPrompt;
@@ -1573,9 +1596,17 @@
     }
 
     if (createmeetForm) {
+      let isPublishingRoom = false;
+
       createmeetForm.addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (isPublishingRoom) return;
+        isPublishingRoom = true;
+        if (modalPublishBtn) {
+          modalPublishBtn.disabled = true;
+        }
 
+        try {
         const titleInput = document.getElementById("meetTitleInput");
         const categorySelect = document.getElementById("meetCategorySelect");
         const descInput = document.getElementById("meetDescInput");
@@ -1588,7 +1619,7 @@
         const title = titleInput.value.trim();
         const category = categorySelect.value;
         const description = descInput.value.trim();
-        const durationMinutes = parseInt(durationSelect.value, 10) || 30;
+        const durationMinutes = parseInt(durationSelect.value, 10) || 60;
         const honeypot = honeypotInput ? honeypotInput.value : "";
         const isPrivate = Boolean(privateToggleEl && privateToggleEl.checked);
         const passcode = isPrivate
@@ -1690,16 +1721,14 @@
           }
         }
 
-        // Set Loading State
+        // Set Loading Label
         if (modalPublishBtn) {
-          modalPublishBtn.disabled = true;
           modalPublishBtn.textContent =
             platformMode === "google_auto"
               ? "Authorizing Google..."
               : "Publishing Room...";
         }
 
-        try {
           let result;
 
           if (platformMode === "embedded") {
@@ -1821,6 +1850,7 @@
             publishFormErrors.style.display = "block";
           }
         } finally {
+          isPublishingRoom = false;
           if (modalPublishBtn) {
             modalPublishBtn.disabled = false;
             syncPlatformPanels();
@@ -1924,97 +1954,101 @@
       return;
     }
 
-    realtimeChannel = window.OpenRoomDB.subscribeToRooms((payload) => {
-      const { eventType, new: newRecord, old: oldRecord } = payload;
+    realtimeChannel = window.OpenRoomDB.subscribeToRooms(
+      (payload) => {
+        const { eventType, new: newRecord, old: oldRecord } = payload;
 
-      if (eventType === "INSERT" && newRecord) {
-        const now = Date.now();
-        if (new Date(newRecord.expires_at).getTime() > now) {
-          // If current state contains sample fallback listings, clear them upon receiving real room
-          if (
-            state.rooms.some(
-              (r) => typeof r.id === "string" && r.id.startsWith("mock-"),
-            )
-          ) {
-            state.rooms = [];
-          }
-
-          const existingIdx = state.rooms.findIndex(
-            (r) => r.id === newRecord.id,
-          );
-          const meta = calculateFreshness(
-            newRecord.created_at,
-            newRecord.expires_at,
-          );
-          const isLocked = Boolean(newRecord.passcode_hash);
-          const roomObj = {
-            id: newRecord.id,
-            title: newRecord.title,
-            category: newRecord.category,
-            description: (newRecord.description || "").trim(),
-            meetUrl: isLocked ? null : newRecord.meet_url,
-            isLocked,
-            createdAt: newRecord.created_at,
-            expiresAt: newRecord.expires_at,
-            joinCount: Number(newRecord.join_count) || 0,
-            postedMinutesAgo: meta.postedMinutesAgo,
-            expiresInMinutes: meta.expiresInMinutes,
-            freshness: meta.freshness,
-          };
-
-          if (existingIdx === -1) {
-            state.rooms.unshift(roomObj);
-            if (state.rooms.length > 50) {
-              state.rooms.length = 50;
+        if (eventType === "INSERT" && newRecord) {
+          const now = Date.now();
+          if (new Date(newRecord.expires_at).getTime() > now) {
+            // If current state contains sample fallback listings, clear them upon receiving real room
+            if (
+              state.rooms.some(
+                (r) => typeof r.id === "string" && r.id.startsWith("mock-"),
+              )
+            ) {
+              state.rooms = [];
             }
-            renderRooms();
-          } else {
-            state.rooms[existingIdx] = roomObj;
-            renderRooms();
-          }
-        }
-      } else if (eventType === "DELETE" && oldRecord) {
-        state.rooms = state.rooms.filter((r) => r.id !== oldRecord.id);
-        renderRooms();
-      } else if (eventType === "UPDATE" && newRecord) {
-        const now = Date.now();
-        if (
-          new Date(newRecord.expires_at).getTime() <= now ||
-          newRecord.is_reported
-        ) {
-          state.rooms = state.rooms.filter((r) => r.id !== newRecord.id);
-        } else {
-          const meta = calculateFreshness(
-            newRecord.created_at,
-            newRecord.expires_at,
-          );
-          const idx = state.rooms.findIndex((r) => r.id === newRecord.id);
-          if (idx !== -1) {
+
+            const existingIdx = state.rooms.findIndex(
+              (r) => r.id === newRecord.id,
+            );
+            const meta = calculateFreshness(
+              newRecord.created_at,
+              newRecord.expires_at,
+            );
             const isLocked = Boolean(newRecord.passcode_hash);
-            state.rooms[idx] = {
-              ...state.rooms[idx],
+            const roomObj = {
+              id: newRecord.id,
               title: newRecord.title,
               category: newRecord.category,
               description: (newRecord.description || "").trim(),
               meetUrl: isLocked ? null : newRecord.meet_url,
               isLocked,
+              createdAt: newRecord.created_at,
+              expiresAt: newRecord.expires_at,
               joinCount: Number(newRecord.join_count) || 0,
               postedMinutesAgo: meta.postedMinutesAgo,
               expiresInMinutes: meta.expiresInMinutes,
               freshness: meta.freshness,
             };
+
+            if (existingIdx === -1) {
+              state.rooms.unshift(roomObj);
+              if (state.rooms.length > 50) {
+                state.rooms.length = 50;
+              }
+              renderRooms();
+            } else {
+              state.rooms[existingIdx] = roomObj;
+              renderRooms();
+            }
           }
+        } else if (eventType === "DELETE" && oldRecord) {
+          state.rooms = state.rooms.filter((r) => r.id !== oldRecord.id);
+          renderRooms();
+        } else if (eventType === "UPDATE" && newRecord) {
+          const now = Date.now();
+          if (
+            new Date(newRecord.expires_at).getTime() <= now ||
+            newRecord.is_reported
+          ) {
+            state.rooms = state.rooms.filter((r) => r.id !== newRecord.id);
+          } else {
+            const meta = calculateFreshness(
+              newRecord.created_at,
+              newRecord.expires_at,
+            );
+            const idx = state.rooms.findIndex((r) => r.id === newRecord.id);
+            if (idx !== -1) {
+              const isLocked = Boolean(newRecord.passcode_hash);
+              state.rooms[idx] = {
+                ...state.rooms[idx],
+                title: newRecord.title,
+                category: newRecord.category,
+                description: (newRecord.description || "").trim(),
+                meetUrl: isLocked ? null : newRecord.meet_url,
+                isLocked,
+                joinCount: Number(newRecord.join_count) || 0,
+                postedMinutesAgo: meta.postedMinutesAgo,
+                expiresInMinutes: meta.expiresInMinutes,
+                freshness: meta.freshness,
+              };
+            }
+          }
+          renderRooms();
         }
+      },
+      (onlineCount, roomCounts) => {
+        const onlineWrap = document.getElementById("onlineCountWrap");
+        const onlineVal = document.getElementById("onlineCountValue");
+        if (onlineVal)
+          onlineVal.textContent = Number(onlineCount).toLocaleString();
+        if (onlineWrap) onlineWrap.style.display = "inline-flex";
+        state.roomPresence = roomCounts || {};
         renderRooms();
-      }
-    }, (onlineCount, roomCounts) => {
-      const onlineWrap = document.getElementById("onlineCountWrap");
-      const onlineVal = document.getElementById("onlineCountValue");
-      if (onlineVal) onlineVal.textContent = Number(onlineCount).toLocaleString();
-      if (onlineWrap) onlineWrap.style.display = "inline-flex";
-      state.roomPresence = roomCounts || {};
-      renderRooms();
-    });
+      },
+    );
   }
 
   function teardownRealtimeSubscription() {
@@ -2032,9 +2066,13 @@
     const now = Date.now();
     let changed = false;
 
-    // Filter out expired rooms (auto-prune dead listings)
+    // Filter out expired rooms (never prune an embedded room that still has live participants)
     const beforeCount = state.rooms.length;
     state.rooms = state.rooms.filter((room) => {
+      const cap = getRoomCapacity(room);
+      if (cap.isEmbedded && cap.count > 0) {
+        return true;
+      }
       if (room.expiresAt) {
         return new Date(room.expiresAt).getTime() > now;
       }
@@ -2073,7 +2111,7 @@
     if (!sharedRoomId) return;
 
     const card = document.querySelector(
-      `.meet-card[data-meet-id="${CSS.escape(sharedRoomId)}"]`
+      `.meet-card[data-meet-id="${CSS.escape(sharedRoomId)}"]`,
     );
     if (card) {
       card.classList.add("is-highlighted");
@@ -2087,7 +2125,7 @@
     const cat = params.get("cat");
     if (!cat) return;
     const validTab = document.querySelector(
-      `.category-tab[data-category="${CSS.escape(cat)}"]`
+      `.category-tab[data-category="${CSS.escape(cat)}"]`,
     );
     if (validTab) {
       state.selectedCategory = cat;
@@ -2132,21 +2170,27 @@
       if (!openModals.length) return;
 
       const activeModal = openModals[openModals.length - 1];
-      const focusables = Array.from(activeModal.querySelectorAll(FOCUSABLE)).filter(
-        (el) => el.offsetParent !== null,
-      );
+      const focusables = Array.from(
+        activeModal.querySelectorAll(FOCUSABLE),
+      ).filter((el) => el.offsetParent !== null);
       if (!focusables.length) return;
 
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
 
       if (e.shiftKey) {
-        if (document.activeElement === first || !activeModal.contains(document.activeElement)) {
+        if (
+          document.activeElement === first ||
+          !activeModal.contains(document.activeElement)
+        ) {
           e.preventDefault();
           last.focus();
         }
       } else {
-        if (document.activeElement === last || !activeModal.contains(document.activeElement)) {
+        if (
+          document.activeElement === last ||
+          !activeModal.contains(document.activeElement)
+        ) {
           e.preventDefault();
           first.focus();
         }
