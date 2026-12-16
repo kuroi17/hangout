@@ -512,6 +512,21 @@
   align-items: center;
 }
 
+.dir-bgm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.dir-bgm-btn svg[hidden] {
+  display: none;
+}
+
 .beveled-search-input {
   flex: 1;
   min-width: 0;

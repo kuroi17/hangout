@@ -271,112 +271,16 @@
   })();
 
   // =========================================================================
-  // Cozy Café Jazz BGM Player (5 compressed MP3 tracks, continuous back-to-back loop)
+  // Cozy Café Jazz BGM Player (delegates to shared js/bgm.js for seamless page handoff)
   // =========================================================================
 
-  const LobbyBgm = (() => {
-    const TRACKS = [
-      "assets/bgm/jazz-1.mp3",
-      "assets/bgm/jazz-2.mp3",
-      "assets/bgm/jazz-3.mp3",
-      "assets/bgm/jazz-4.mp3",
-      "assets/bgm/jazz-5.mp3",
-    ];
-    const TARGET_VOLUME = 0.13;
-
-    // Shuffle track order once per visit so every session feels fresh
-    const playlist = TRACKS.slice();
-    for (let i = playlist.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const tmp = playlist[i];
-      playlist[i] = playlist[j];
-      playlist[j] = tmp;
-    }
-
-    let audio = null;
-    let trackIdx = 0;
-    let unlocked = false;
-    let consecutiveErrors = 0;
-    let muted = MacSfx.isMuted();
-
-    function advanceTrack() {
-      if (!audio || muted || document.hidden) return;
-      trackIdx = (trackIdx + 1) % playlist.length;
-      audio.src = playlist[trackIdx];
-      audio.load();
-      audio.volume = TARGET_VOLUME;
-      const p = audio.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => {});
-      }
-    }
-
-    function ensureAudio() {
-      if (audio) return audio;
-      audio = new Audio();
-      audio.preload = "none";
-      audio.volume = TARGET_VOLUME;
-      audio.src = playlist[trackIdx];
-      audio.addEventListener("playing", () => {
-        consecutiveErrors = 0;
-      });
-      audio.addEventListener("ended", () => {
-        advanceTrack();
-      });
-      audio.addEventListener("error", () => {
-        consecutiveErrors += 1;
-        if (consecutiveErrors < playlist.length) {
-          advanceTrack();
-        }
-      });
-      return audio;
-    }
-
-    function playCurrent() {
-      if (muted || document.hidden) return;
-      const el = ensureAudio();
-      el.volume = TARGET_VOLUME;
-      if (el.ended) {
-        advanceTrack();
-        return;
-      }
-      const p = el.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => {});
-      }
-    }
-
-    function pauseCurrent() {
-      if (audio && !audio.paused) {
-        audio.pause();
-      }
-    }
-
-    return {
-      isMuted() {
-        return muted;
-      },
-      unlock() {
-        unlocked = true;
-        if (!muted) playCurrent();
-      },
-      pause() {
-        pauseCurrent();
-      },
-      resume() {
-        if (!muted && unlocked) playCurrent();
-      },
-      setMuted(val) {
-        muted = Boolean(val);
-        if (muted) {
-          pauseCurrent();
-        } else {
-          unlocked = true;
-          playCurrent();
-        }
-      },
-    };
-  })();
+  const LobbyBgm = window.HngtBgm || {
+    isMuted() { return MacSfx.isMuted(); },
+    unlock() {},
+    pause() {},
+    resume() {},
+    setMuted() {},
+  };
 
   // Runtime State
   const state = {
