@@ -18,23 +18,38 @@
     isLoading: true,
   };
 
-  // Consolidate empty duplicate evergreen rooms (10 -> 5) to concentrate live traffic
+  // Consolidate empty duplicate evergreen rooms (10 -> 4, one per category) to concentrate live traffic
   const SECONDARY_EVERGREEN_TITLES = new Set([
     "late night cram",
     "ship & chill",
+    "say hi",
     "random talk",
     "co-op lobby",
     "coffee & chat",
   ]);
 
-  // Concise 1-line vibe prompts for the 5 primary evergreen rooms
+  // Concise 1-line vibe prompts for the 4 primary evergreen rooms
   const EVERGREEN_VIBE_PROMPTS = {
     "quiet study": "mic off, cam optional — lock in",
-    "coding sesh": "building or debugging — drop in",
-    "say hi": "drop in & say hi — no pressure",
+    "music & chill": "share playlists, study tunes, or vibe",
+    "coding sesh": "share playlists, study tunes, or vibe",
     "chill gaming": "looking for a duo or quick squad",
-    "chill & chat": "study break — yap or unwind",
+    "chill & chat": "drop in, yap, or meet new people",
   };
+
+  function normalizeRoomCategory(cat) {
+    if (
+      window.OpenRoomValidation &&
+      typeof window.OpenRoomValidation.normalizeCategory === "function"
+    ) {
+      return window.OpenRoomValidation.normalizeCategory(cat);
+    }
+    if (cat === "Coding Buddies") return "Music & Chill";
+    if (cat === "Casual Conversations" || cat === "Meet New People") {
+      return "Casual Chat";
+    }
+    return cat;
+  }
 
   // Category-aware 1-click prompt suggestions (all <= 30 chars)
   const CATEGORY_PROMPTS = {
@@ -43,24 +58,19 @@
       "pomodoro 50/10 — silent study",
       "cramming deadlines together",
     ],
-    "Coding Buddies": [
-      "building & debugging together",
-      "ship projects, chill vibes",
-      "stuck on a bug? drop in",
-    ],
-    "Meet New People": [
-      "what's on your mind today?",
-      "unpopular opinions welcome",
-      "drop in, say hi, no pressure",
+    "Music & Chill": [
+      "sharing playlists & chill",
+      "lo-fi / opm listening party",
+      "drop a song & vibe with us",
     ],
     Gaming: [
       "looking for a duo right now",
       "casual co-op, chill comms",
       "quick match — anyone down?",
     ],
-    "Casual Conversations": [
+    "Casual Chat": [
+      "drop in, say hi, no pressure",
       "study break — come yap",
-      "rant, unwind, or just vibe",
       "late night thoughts & chill",
     ],
   };
@@ -137,10 +147,17 @@
             .filter((r) => new Date(r.expires_at).getTime() > now)
             .map((r) => {
               const meta = calculateFreshness(r.created_at, r.expires_at);
+              const rawTitle = r.title || "";
+              const normCategory = normalizeRoomCategory(r.category);
+              const displayTitle =
+                !r.description &&
+                rawTitle.trim().toLowerCase() === "coding sesh"
+                  ? "music & chill"
+                  : rawTitle;
               return {
                 id: r.id,
-                title: r.title,
-                category: r.category,
+                title: displayTitle,
+                category: normCategory,
                 description: (r.description || "").trim(),
                 meetUrl: r.is_locked ? null : r.meet_url,
                 isLocked: Boolean(r.is_locked),

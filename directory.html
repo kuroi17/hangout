@@ -35,7 +35,7 @@
 
     <!-- Apple Aqua Stylesheets -->
     <link rel="stylesheet" href="css/aqua-system.css" />
-    <link rel="stylesheet" href="css/layout.css" />
+    <link rel="stylesheet" href="css/layout.css?v=2" />
     <link rel="stylesheet" href="css/components.css" />
 
     <!-- Open Graph / Facebook / Messenger Meta Tags -->
@@ -162,16 +162,9 @@
               <button
                 type="button"
                 class="category-tab"
-                data-category="Coding Buddies"
+                data-category="Music & Chill"
               >
-                Coding Buddies
-              </button>
-              <button
-                type="button"
-                class="category-tab"
-                data-category="Meet New People"
-              >
-                Meet New People
+                Music &amp; Chill
               </button>
               <button type="button" class="category-tab" data-category="Gaming">
                 Gaming
@@ -179,9 +172,9 @@
               <button
                 type="button"
                 class="category-tab"
-                data-category="Casual Conversations"
+                data-category="Casual Chat"
               >
-                Casual Conversations
+                Casual Chat
               </button>
             </nav>
 
@@ -302,12 +295,36 @@
         <div class="meet-grid" id="meetGrid">
           <p class="directory-loading-fallback">
             Loading live public rooms on hngt — open directory for Study
-            Together, Coding Buddies, Meet New People, Gaming, and Casual
-            Conversations. No account or sign-in required.
+            Together, Music &amp; Chill, Gaming, and Casual Chat. No account or
+            sign-in required.
           </p>
         </div>
       </section>
     </main>
+
+    <!-- Clean, Minimal Footer -->
+    <footer class="site-footer">
+      <div class="page-wrapper" style="text-align: center">
+        <p class="footer-copyright">
+          Copyright &copy; 2001–2003 hngt. All rights reserved.
+        </p>
+        <div class="footer-utility-links">
+          <a href="privacy.html" class="header-blue-link">Privacy Policy</a>
+          <span class="utility-separator">&bull;</span>
+          <a href="about.html" class="header-blue-link">How hngt Works</a>
+          <span class="utility-separator">&bull;</span>
+          <a
+            href="#contactModal"
+            class="header-blue-link header-contact-trigger"
+            >Contact Us</a
+          >
+          <span class="utility-separator">&bull;</span>
+          <a href="#coffeeModal" class="header-blue-link header-coffee-trigger"
+            >Buy Us a Coffee</a
+          >
+        </div>
+      </div>
+    </footer>
 
 
     <!-- Create meet Modal Dialog -->
@@ -371,12 +388,9 @@
               <select id="meetCategorySelect" class="form-select" required>
                 <option value="" disabled selected>Select a category...</option>
                 <option value="Study Together">Study Together</option>
-                <option value="Coding Buddies">Coding Buddies</option>
-                <option value="Meet New People">Meet New People</option>
+                <option value="Music & Chill">Music &amp; Chill</option>
                 <option value="Gaming">Gaming</option>
-                <option value="Casual Conversations">
-                  Casual Conversations
-                </option>
+                <option value="Casual Chat">Casual Chat</option>
               </select>
             </div>
 
@@ -1325,13 +1339,13 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/config.js"></script>
     <script src="js/google-meet.js"></script>
-    <script src="js/supabase.js?v=2"></script>
+    <script src="js/supabase.js?v=3"></script>
     <script src="js/device-guard.js"></script>
-    <script src="js/validation.js?v=2"></script>
+    <script src="js/validation.js?v=3"></script>
     <script src="js/room-manager.js"></script>
 
     <!-- Client-side Application Scripts -->
     <script src="js/footer-modals.js"></script>
-    <script src="js/app.js?v=2"></script>
+    <script src="js/app.js?v=3"></script>
   </body>
 </html>

@@ -9,11 +9,18 @@
 
   const ALLOWED_CATEGORIES = [
     "Study Together",
-    "Coding Buddies",
-    "Meet New People",
+    "Music & Chill",
     "Gaming",
-    "Casual Conversations",
+    "Casual Chat",
   ];
+
+  function normalizeCategory(category) {
+    if (category === "Coding Buddies") return "Music & Chill";
+    if (category === "Casual Conversations" || category === "Meet New People") {
+      return "Casual Chat";
+    }
+    return category;
+  }
 
   // Regex matching official embedded hngt rooms, MiroTalk, Google Meet, and Talky.io room URLs
   const EMBEDDED_ROOM_URL_REGEX =
@@ -178,6 +185,7 @@
 
   const ValidationService = {
     ALLOWED_CATEGORIES,
+    normalizeCategory,
     EMBEDDED_ROOM_URL_REGEX,
     MIROTALK_URL_REGEX,
     MEET_URL_REGEX,
@@ -229,8 +237,9 @@
         errors.push("Room title must not exceed 20 characters.");
       }
 
-      // Category validation
-      if (!category || !ALLOWED_CATEGORIES.includes(category)) {
+      // Category validation (accepts new 4 categories + normalizes legacy names)
+      const normalizedCategory = normalizeCategory(category);
+      if (!normalizedCategory || !ALLOWED_CATEGORIES.includes(normalizedCategory)) {
         errors.push("Please select a valid category from the list.");
       }
 
@@ -275,7 +284,7 @@
         errors,
         sanitizedData: {
           title: trimmedTitle,
-          category,
+          category: normalizedCategory,
           description: trimmedDesc || null,
           meetUrl: trimmedUrl || null,
           durationMinutes: parsedDuration,

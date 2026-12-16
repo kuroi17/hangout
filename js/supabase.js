@@ -85,23 +85,40 @@
         now.getTime() + durationMinutes * 60 * 1000
       ).toISOString();
 
-      const { data, error } = await db
+      const insertRow = {
+        title,
+        description: description || null,
+        category,
+        meet_url: meetUrl,
+        management_token_hash: managementTokenHash,
+        passcode_hash: passcodeHash || null,
+        creator_ip_hash: creatorIpHash || null,
+        creator_device_hash: creatorDeviceHash || null,
+        expires_at: expiresAt,
+      };
+
+      let { data, error } = await db
         .from("rooms")
-        .insert([
-          {
-            title,
-            description: description || null,
-            category,
-            meet_url: meetUrl,
-            management_token_hash: managementTokenHash,
-            passcode_hash: passcodeHash || null,
-            creator_ip_hash: creatorIpHash || null,
-            creator_device_hash: creatorDeviceHash || null,
-            expires_at: expiresAt,
-          },
-        ])
+        .insert([insertRow])
         .select("id, title, category, description, meet_url, created_at, expires_at, join_count")
         .single();
+
+      // Backwards-compat fallback if Postgres still has legacy category CHECK constraint
+      if (error && error.code === "23514") {
+        const legacyCat =
+          category === "Music & Chill"
+            ? "Coding Buddies"
+            : category === "Casual Chat"
+              ? "Casual Conversations"
+              : null;
+        if (legacyCat) {
+          ({ data, error } = await db
+            .from("rooms")
+            .insert([{ ...insertRow, category: legacyCat }])
+            .select("id, title, category, description, meet_url, created_at, expires_at, join_count")
+            .single());
+        }
+      }
 
       return { data, error };
     },

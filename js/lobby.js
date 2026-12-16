@@ -58,7 +58,7 @@
   // Cozy furniture seating spots -> gentle snap + 1-word status pill
   const SEAT_SPOTS = [
     { x: 22, y: 36, status: "studying", radius: 11 },
-    { x: 78, y: 36, status: "coding", radius: 11 },
+    { x: 78, y: 36, status: "vibing", radius: 11 },
     { x: 24, y: 68, status: "chilling", radius: 11 },
     { x: 77, y: 69, status: "gaming", radius: 11 },
   ];
@@ -66,6 +66,7 @@
   const SECONDARY_EVERGREEN_TITLES = new Set([
     "late night cram",
     "ship & chill",
+    "say hi",
     "random talk",
     "co-op lobby",
     "coffee & chat",
@@ -73,11 +74,25 @@
 
   const EVERGREEN_VIBE_PROMPTS = {
     "quiet study": "mic off, cam optional — lock in",
-    "coding sesh": "building or debugging — drop in",
-    "say hi": "drop in & say hi — no pressure",
+    "music & chill": "share playlists, study tunes, or vibe",
+    "coding sesh": "share playlists, study tunes, or vibe",
     "chill gaming": "looking for a duo or quick squad",
-    "chill & chat": "study break — yap or unwind",
+    "chill & chat": "drop in, yap, or meet new people",
   };
+
+  function normalizeRoomCategory(cat) {
+    if (
+      window.OpenRoomValidation &&
+      typeof window.OpenRoomValidation.normalizeCategory === "function"
+    ) {
+      return window.OpenRoomValidation.normalizeCategory(cat);
+    }
+    if (cat === "Coding Buddies") return "Music & Chill";
+    if (cat === "Casual Conversations" || cat === "Meet New People") {
+      return "Casual Chat";
+    }
+    return cat;
+  }
 
   const FLAG_ICON_SVG = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg>`;
 
@@ -230,26 +245,31 @@
   })();
 
   // =========================================================================
-  // Calm Lo-Fi Rhodes Ambient Loop (0 KB Web Audio API, independent toggle)
+  // Cozy Café Jazz BGM Player (5 compressed MP3 tracks, lazy 1-at-a-time load)
   // =========================================================================
 
   const LobbyBgm = (() => {
-    // Cozy mellow chord progression: Cmaj9 -> Am9 -> Fmaj9 -> G6/9
-    const CHORDS = [
-      [130.81, 246.94, 293.66, 329.63, 392.0],
-      [110.0, 246.94, 261.63, 329.63, 392.0],
-      [174.61, 220.0, 261.63, 329.63, 392.0],
-      [196.0, 220.0, 246.94, 293.66, 329.63],
+    const TRACKS = [
+      "assets/bgm/jazz-1.mp3",
+      "assets/bgm/jazz-2.mp3",
+      "assets/bgm/jazz-3.mp3",
+      "assets/bgm/jazz-4.mp3",
+      "assets/bgm/jazz-5.mp3",
     ];
-    const CHORD_INTERVAL_MS = 3200;
-    const TARGET_GAIN = 0.055;
+    const TARGET_VOLUME = 0.16;
 
-    let ctx = null;
-    let masterGain = null;
-    let filterNode = null;
-    let timer = null;
-    let chordIdx = 0;
-    let running = false;
+    // Shuffle track order once per visit so every session feels fresh
+    const playlist = TRACKS.slice();
+    for (let i = playlist.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = playlist[i];
+      playlist[i] = playlist[j];
+      playlist[j] = tmp;
+    }
+
+    let audio = null;
+    let trackIdx = 0;
+    let unlocked = false;
     let muted = false;
 
     try {
@@ -258,96 +278,37 @@
       muted = false;
     }
 
-    function ensureGraph() {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return null;
-      if (!ctx) {
-        ctx = new AudioCtx();
-        filterNode = ctx.createBiquadFilter();
-        filterNode.type = "lowpass";
-        filterNode.frequency.value = 880;
-        filterNode.Q.value = 0.6;
-
-        masterGain = ctx.createGain();
-        masterGain.gain.value = muted ? 0.0001 : TARGET_GAIN;
-
-        filterNode.connect(masterGain);
-        masterGain.connect(ctx.destination);
-      }
-      if (ctx.state === "suspended") {
-        ctx.resume().catch(() => {});
-      }
-      return ctx;
-    }
-
-    function playChord() {
-      if (muted || document.hidden || !running) return;
-      const ac = ensureGraph();
-      if (!ac || !filterNode) return;
-
-      const notes = CHORDS[chordIdx % CHORDS.length];
-      chordIdx = (chordIdx + 1) % CHORDS.length;
-      const baseTime = ac.currentTime + 0.04;
-
-      notes.forEach((freq, i) => {
-        const start = baseTime + i * 0.065;
-        const dur = 3.05;
-
-        // Warm electric-piano fundamental + subtle mellow overtone
-        const osc1 = ac.createOscillator();
-        const osc2 = ac.createOscillator();
-        const env = ac.createGain();
-        const overGain = ac.createGain();
-
-        osc1.type = "sine";
-        osc1.frequency.setValueAtTime(freq, start);
-        osc2.type = "triangle";
-        osc2.frequency.setValueAtTime(freq * 2, start);
-        overGain.gain.setValueAtTime(0.14, start);
-
-        const notePeak = i === 0 ? 0.24 : 0.16;
-        env.gain.setValueAtTime(0.0001, start);
-        env.gain.linearRampToValueAtTime(notePeak, start + 0.11);
-        env.gain.exponentialRampToValueAtTime(notePeak * 0.42, start + 1.3);
-        env.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-
-        osc1.connect(env);
-        osc2.connect(overGain);
-        overGain.connect(env);
-        env.connect(filterNode);
-
-        osc1.start(start);
-        osc2.start(start);
-        osc1.stop(start + dur + 0.05);
-        osc2.stop(start + dur + 0.05);
+    function ensureAudio() {
+      if (audio) return audio;
+      audio = new Audio();
+      audio.preload = "none";
+      audio.volume = TARGET_VOLUME;
+      audio.src = playlist[trackIdx];
+      audio.addEventListener("ended", () => {
+        if (muted || document.hidden) return;
+        trackIdx = (trackIdx + 1) % playlist.length;
+        audio.src = playlist[trackIdx];
+        audio.play().catch(() => {});
       });
+      audio.addEventListener("error", () => {
+        // Silently skip if a track fails to load
+      });
+      return audio;
     }
 
-    function startLoop() {
+    function playCurrent() {
       if (muted || document.hidden) return;
-      const ac = ensureGraph();
-      if (!ac) return;
-      if (masterGain) {
-        const now = ac.currentTime;
-        masterGain.gain.cancelScheduledValues(now);
-        masterGain.gain.setTargetAtTime(TARGET_GAIN, now, 0.14);
+      const el = ensureAudio();
+      el.volume = TARGET_VOLUME;
+      const p = el.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {});
       }
-      if (running) return;
-      running = true;
-      playChord();
-      timer = setInterval(playChord, CHORD_INTERVAL_MS);
     }
 
-    function stopLoop() {
-      running = false;
-      if (timer) {
-        clearInterval(timer);
-        timer = null;
-      }
-      if (ctx && masterGain) {
-        const now = ctx.currentTime;
-        masterGain.gain.cancelScheduledValues(now);
-        masterGain.gain.setTargetAtTime(0.0001, now, 0.1);
+    function pauseCurrent() {
+      if (audio && !audio.paused) {
+        audio.pause();
       }
     }
 
@@ -356,13 +317,14 @@
         return muted;
       },
       unlock() {
-        if (!muted) startLoop();
+        unlocked = true;
+        if (!muted) playCurrent();
       },
       pause() {
-        stopLoop();
+        pauseCurrent();
       },
       resume() {
-        if (!muted && ctx) startLoop();
+        if (!muted && unlocked) playCurrent();
       },
       setMuted(val) {
         muted = Boolean(val);
@@ -372,9 +334,10 @@
           // Ignore storage failure
         }
         if (muted) {
-          stopLoop();
+          pauseCurrent();
         } else {
-          startLoop();
+          unlocked = true;
+          playCurrent();
         }
       },
     };
@@ -2195,7 +2158,7 @@
     }
     state.lastInviteSentAt = now;
     const safeTitle = censorText(String(title || "lobby hangout")).slice(0, 26) || "lobby hangout";
-    const safeCat = String(category || "Casual Conversations");
+    const safeCat = String(category || "Casual Chat");
     const href = `room.html?r=${encodeURIComponent(slug)}&t=${encodeURIComponent(safeTitle)}&c=${encodeURIComponent(safeCat)}`;
 
     MacSfx.send();
@@ -2261,7 +2224,7 @@
       btn.innerHTML = `<span class="invite-pick-title">${escapeHTML(room.title || "room")}</span><span class="invite-pick-cat">${escapeHTML(catShort)}</span>`;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        sendRoomInvite(slug, room.title || "live room", room.category || "Casual Conversations");
+        sendRoomInvite(slug, room.title || "live room", room.category || "Casual Chat");
       });
       inviteActiveList.appendChild(btn);
     });
@@ -2296,7 +2259,7 @@
         const slug = generateInstantSlug();
         const roomTitle = `${state.profile.name}'s room`.slice(0, 24);
         // Stay on the lobby tab with the invite card posted; clicking "join" opens the meeting in a new tab
-        sendRoomInvite(slug, roomTitle, "Casual Conversations");
+        sendRoomInvite(slug, roomTitle, "Casual Chat");
       });
     }
   }
@@ -2566,7 +2529,15 @@
       return [];
     }
     const { data } = await window.OpenRoomDB.fetchActiveRooms("all");
-    const rows = Array.isArray(data) ? data : [];
+    const rows = (Array.isArray(data) ? data : []).map((r) => {
+      const rawTitle = r.title || "";
+      const normCategory = normalizeRoomCategory(r.category);
+      const displayTitle =
+        !r.description && rawTitle.trim().toLowerCase() === "coding sesh"
+          ? "music & chill"
+          : rawTitle;
+      return { ...r, title: displayTitle, category: normCategory };
+    });
     state.roomsCache = { fetchedAt: now, rooms: rows };
     updateFurnitureLiveBadges();
     return rows;
@@ -2590,9 +2561,12 @@
     if (zoneBtn) zoneBtn.classList.add("is-active");
 
     state.activeZoneCategory = category;
-    zonePopoverTitle.textContent = category.toLowerCase();
+    zonePopoverTitle.textContent = category === "all" ? "all rooms" : category.toLowerCase();
     if (zoneBrowseAllLink) {
-      zoneBrowseAllLink.href = `directory.html?cat=${encodeURIComponent(category)}`;
+      zoneBrowseAllLink.href =
+        category === "all"
+          ? "directory.html"
+          : `directory.html?cat=${encodeURIComponent(category)}`;
     }
     zonePopoverList.innerHTML = `<div class="zone-room-sub">loading rooms...</div>`;
     zonePopover.hidden = false;
@@ -2600,7 +2574,7 @@
     const allRooms = await fetchCachedRooms();
     const matching = allRooms
       .filter((r) => {
-        if (r.category !== category) return false;
+        if (category !== "all" && r.category !== category) return false;
         const slug = getEmbeddedRoomSlug(r.meet_url);
         const live = slug ? Number(state.roomPresenceCounts[slug]) || 0 : 0;
         const lowerTitle = (r.title || "").trim().toLowerCase();
