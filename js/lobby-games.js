@@ -83,6 +83,7 @@
       chess: (chessState.seats[0] ? 1 : 0) + (chessState.seats[1] ? 1 : 0),
       pong: (pongState.seats[0] ? 1 : 0) + (pongState.seats[1] ? 1 : 0),
       ttt: (tttState.seats[0] ? 1 : 0) + (tttState.seats[1] ? 1 : 0),
+      c4: (c4State.seats[0] ? 1 : 0) + (c4State.seats[1] ? 1 : 0),
     };
     Object.keys(counts).forEach((key) => {
       const el = document.querySelector(`[data-game-live="${key}"]`);
@@ -265,9 +266,12 @@
     const isBotMatch = chessState.seats.some((s) => s && s.isBot);
     const flipped = mySide === "b";
 
+    const hasPlayers = Boolean(chessState.seats[0] || chessState.seats[1]);
     if (statusEl) {
       if (chessState.resultText) {
         statusEl.textContent = chessState.resultText;
+      } else if (!hasPlayers) {
+        statusEl.textContent = "";
       } else if (eng.in_check()) {
         statusEl.textContent = `${turn === "w" ? "white" : "black"} in check`;
       } else {
@@ -275,8 +279,8 @@
       }
     }
 
-    const wLabel = (chessState.seats[0] && chessState.seats[0].name) || "open white";
-    const bLabel = (chessState.seats[1] && chessState.seats[1].name) || "open black";
+    const wLabel = chessState.seats[0] ? chessState.seats[0].name : "";
+    const bLabel = chessState.seats[1] ? chessState.seats[1].name : "";
 
     const legalTargets = new Set();
     if (chessState.selectedSq && mySide && eng.turn() === mySide && !chessState.resultText) {
@@ -320,15 +324,15 @@
       });
     });
 
+    const playersBarHtml = hasPlayers
+      ? `<div class="game-players-bar">
+          ${wLabel ? `<span class="game-seat-pill${turn === "w" && !chessState.resultText ? " is-turn" : ""}"><span class="game-seat-dot is-white"></span>${escapeHTML(wLabel)}</span>` : `<span></span>`}
+          ${bLabel ? `<span class="game-seat-pill${turn === "b" && !chessState.resultText ? " is-turn" : ""}"><span class="game-seat-dot is-black"></span>${escapeHTML(bLabel)}</span>` : `<span></span>`}
+        </div>`
+      : "";
+
     bodyEl.innerHTML = `
-      <div class="game-players-bar">
-        <span class="game-seat-pill${turn === "w" && !chessState.resultText ? " is-turn" : ""}">
-          <span class="game-seat-dot is-white"></span>${escapeHTML(wLabel)}
-        </span>
-        <span class="game-seat-pill${turn === "b" && !chessState.resultText ? " is-turn" : ""}">
-          <span class="game-seat-dot is-black"></span>${escapeHTML(bLabel)}
-        </span>
-      </div>
+      ${playersBarHtml}
       <div class="chess-board" id="chessBoard">${squaresHtml}</div>
     `;
 
@@ -744,16 +748,22 @@
     if (activeGame !== "pong") return;
     if (statusEl) {
       statusEl.textContent =
-        pongState.phase === "over"
-          ? `${pongState.winner} wins`
-          : `first to ${WIN_SCORE}`;
+        pongState.phase === "over" ? `${pongState.winner} wins` : "";
     }
     const scoreEl = document.getElementById("pongScoreRow");
     if (scoreEl) scoreEl.textContent = `${pongState.s0} — ${pongState.s1}`;
     const leftPill = document.getElementById("pongLeftPill");
     const rightPill = document.getElementById("pongRightPill");
-    if (leftPill) leftPill.textContent = (pongState.seats[0] && pongState.seats[0].name) || "open left";
-    if (rightPill) rightPill.textContent = (pongState.seats[1] && pongState.seats[1].name) || "open right";
+    if (leftPill) {
+      const name = pongState.seats[0] ? pongState.seats[0].name : "";
+      leftPill.textContent = name;
+      leftPill.style.visibility = name ? "visible" : "hidden";
+    }
+    if (rightPill) {
+      const name = pongState.seats[1] ? pongState.seats[1].name : "";
+      rightPill.textContent = name;
+      rightPill.style.visibility = name ? "visible" : "hidden";
+    }
 
     const slot = pongSelfSlot();
     const isBot = pongIsBot();
@@ -829,7 +839,6 @@
       <div class="pong-canvas-wrap">
         <canvas class="pong-canvas" id="pongCanvas" width="${PONG_W}" height="${PONG_H}"></canvas>
       </div>
-      <div class="pong-hint">drag / move mouse or use W / S &amp; arrow keys</div>
     `;
 
     const canvas = document.getElementById("pongCanvas");
@@ -1009,12 +1018,13 @@
 
     const myMark = tttSelfMark();
     const isBot = tttIsBot();
+    const hasPlayers = Boolean(tttState.seats[0] || tttState.seats[1]);
     if (statusEl) {
-      statusEl.textContent = tttState.resultText || `${tttState.turn.toLowerCase()}'s turn`;
+      statusEl.textContent = tttState.resultText || (hasPlayers ? `${tttState.turn.toLowerCase()}'s turn` : "");
     }
 
-    const xLabel = (tttState.seats[0] && tttState.seats[0].name) || "open X";
-    const oLabel = (tttState.seats[1] && tttState.seats[1].name) || "open O";
+    const xLabel = tttState.seats[0] ? tttState.seats[0].name : "";
+    const oLabel = tttState.seats[1] ? tttState.seats[1].name : "";
 
     const cellsHtml = tttState.board
       .map((val, idx) => {
@@ -1024,11 +1034,15 @@
       })
       .join("");
 
+    const tttBarHtml = hasPlayers
+      ? `<div class="game-players-bar">
+          ${xLabel ? `<span class="game-seat-pill${tttState.turn === "X" && !tttState.resultText ? " is-turn" : ""}">X · ${escapeHTML(xLabel)}</span>` : `<span></span>`}
+          ${oLabel ? `<span class="game-seat-pill${tttState.turn === "O" && !tttState.resultText ? " is-turn" : ""}">O · ${escapeHTML(oLabel)}</span>` : `<span></span>`}
+        </div>`
+      : "";
+
     bodyEl.innerHTML = `
-      <div class="game-players-bar">
-        <span class="game-seat-pill${tttState.turn === "X" && !tttState.resultText ? " is-turn" : ""}">X · ${escapeHTML(xLabel)}</span>
-        <span class="game-seat-pill${tttState.turn === "O" && !tttState.resultText ? " is-turn" : ""}">O · ${escapeHTML(oLabel)}</span>
-      </div>
+      ${tttBarHtml}
       <div class="ttt-board">${cellsHtml}</div>
     `;
 
@@ -1149,6 +1163,310 @@
   }
 
   // =========================================================================
+  // GAME 4: NOTION B&W CONNECT 4 (7x6, 2P + Spectate + Smart Bot)
+  // =========================================================================
+
+  const C4_COLS = 7;
+  const C4_ROWS = 6;
+
+  const c4State = {
+    seats: [null, null], // [1 (black), 2 (white ring)]
+    board: Array(C4_COLS * C4_ROWS).fill(0),
+    turn: 1,
+    winLine: null,
+    resultText: "",
+    botTimer: null,
+  };
+
+  function c4SelfSide() {
+    const me = selfInfo().id;
+    if (c4State.seats[0] && c4State.seats[0].id === me) return 1;
+    if (c4State.seats[1] && c4State.seats[1].id === me) return 2;
+    return 0;
+  }
+
+  function c4IsBot() {
+    return c4State.seats.some((s) => s && s.isBot);
+  }
+
+  function c4DropRow(board, col) {
+    for (let r = C4_ROWS - 1; r >= 0; r--) {
+      if (board[r * C4_COLS + col] === 0) return r;
+    }
+    return -1;
+  }
+
+  function c4FindWin(board) {
+    const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+    for (let r = 0; r < C4_ROWS; r++) {
+      for (let c = 0; c < C4_COLS; c++) {
+        const val = board[r * C4_COLS + c];
+        if (!val) continue;
+        for (const [dr, dc] of dirs) {
+          const line = [r * C4_COLS + c];
+          for (let k = 1; k < 4; k++) {
+            const nr = r + dr * k;
+            const nc = c + dc * k;
+            if (nr < 0 || nr >= C4_ROWS || nc < 0 || nc >= C4_COLS) break;
+            if (board[nr * C4_COLS + nc] !== val) break;
+            line.push(nr * C4_COLS + nc);
+          }
+          if (line.length === 4) return { winner: val, line };
+        }
+      }
+    }
+    return null;
+  }
+
+  function c4CheckBoard(announceResult = false) {
+    const found = c4FindWin(c4State.board);
+    if (found) {
+      c4State.winLine = found.line;
+      const seat = c4State.seats[found.winner - 1];
+      const wName = (seat && seat.name) || (found.winner === 1 ? "black" : "white");
+      c4State.resultText = `${wName} wins!`;
+      sfx("win");
+      if (announceResult && !c4IsBot()) {
+        announce(`${wName} won at connect 4!`);
+      }
+      return true;
+    }
+    if (c4State.board.every((v) => v !== 0)) {
+      c4State.resultText = "draw";
+      sfx("click");
+      return true;
+    }
+    return false;
+  }
+
+  function c4Reset(broadcast = false) {
+    if (c4State.botTimer) {
+      clearTimeout(c4State.botTimer);
+      c4State.botTimer = null;
+    }
+    c4State.board = Array(C4_COLS * C4_ROWS).fill(0);
+    c4State.turn = 1;
+    c4State.winLine = null;
+    c4State.resultText = "";
+    if (broadcast) {
+      send({
+        game: "c4",
+        action: "state",
+        seats: c4State.seats,
+        board: c4State.board,
+        turn: c4State.turn,
+        winLine: null,
+        resultText: "",
+      });
+    }
+    if (activeGame === "c4") renderC4();
+    maybeRunC4Bot();
+  }
+
+  function maybeRunC4Bot() {
+    if (c4State.resultText) return;
+    const seat = c4State.seats[c4State.turn - 1];
+    if (!seat || !seat.isBot) return;
+
+    if (c4State.botTimer) clearTimeout(c4State.botTimer);
+    c4State.botTimer = setTimeout(() => {
+      c4State.botTimer = null;
+      if (c4State.resultText) return;
+      const me = c4State.turn;
+      const opp = me === 1 ? 2 : 1;
+      const validCols = [];
+      for (let c = 0; c < C4_COLS; c++) {
+        if (c4DropRow(c4State.board, c) >= 0) validCols.push(c);
+      }
+      if (!validCols.length) return;
+
+      const testCol = (col, who) => {
+        const r = c4DropRow(c4State.board, col);
+        if (r < 0) return false;
+        const copy = c4State.board.slice();
+        copy[r * C4_COLS + col] = who;
+        return Boolean(c4FindWin(copy));
+      };
+
+      let pick = validCols.find((c) => testCol(c, me));
+      if (pick === undefined) pick = validCols.find((c) => testCol(c, opp));
+      if (pick === undefined) {
+        const centerPref = [3, 2, 4, 1, 5, 0, 6].filter((c) => validCols.includes(c));
+        pick = centerPref[Math.floor(Math.random() * Math.min(3, centerPref.length))];
+      }
+
+      const row = c4DropRow(c4State.board, pick);
+      c4State.board[row * C4_COLS + pick] = me;
+      sfx("click");
+      if (!c4CheckBoard(false)) {
+        c4State.turn = opp;
+      }
+      if (activeGame === "c4") renderC4();
+    }, 360);
+  }
+
+  function renderC4() {
+    if (!bodyEl || !footerEl) return;
+    if (windowEl) windowEl.classList.remove("is-wide");
+    if (titleEl) titleEl.textContent = "connect 4";
+
+    const mySide = c4SelfSide();
+    const isBot = c4IsBot();
+    const hasPlayers = Boolean(c4State.seats[0] || c4State.seats[1]);
+    if (statusEl) {
+      statusEl.textContent =
+        c4State.resultText ||
+        (hasPlayers ? `${c4State.turn === 1 ? "black" : "white"}'s turn` : "");
+    }
+
+    const p1Label = c4State.seats[0] ? c4State.seats[0].name : "";
+    const p2Label = c4State.seats[1] ? c4State.seats[1].name : "";
+
+    const barHtml = hasPlayers
+      ? `<div class="game-players-bar">
+          ${p1Label ? `<span class="game-seat-pill${c4State.turn === 1 && !c4State.resultText ? " is-turn" : ""}"><span class="game-seat-dot is-black"></span>${escapeHTML(p1Label)}</span>` : `<span></span>`}
+          ${p2Label ? `<span class="game-seat-pill${c4State.turn === 2 && !c4State.resultText ? " is-turn" : ""}"><span class="game-seat-dot is-white"></span>${escapeHTML(p2Label)}</span>` : `<span></span>`}
+        </div>`
+      : "";
+
+    let cellsHtml = "";
+    for (let r = 0; r < C4_ROWS; r++) {
+      for (let c = 0; c < C4_COLS; c++) {
+        const idx = r * C4_COLS + c;
+        const val = c4State.board[idx];
+        const cls = ["c4-cell"];
+        if (val === 1) cls.push("is-p1");
+        else if (val === 2) cls.push("is-p2");
+        if (c4State.winLine && c4State.winLine.includes(idx)) cls.push("is-win");
+        const canDrop = Boolean(!c4State.resultText && mySide && mySide === c4State.turn && c4DropRow(c4State.board, c) >= 0);
+        cellsHtml += `<button type="button" class="${cls.join(" ")}" data-c4-col="${c}" ${canDrop ? "" : "disabled"} aria-label="Column ${c + 1}"></button>`;
+      }
+    }
+
+    bodyEl.innerHTML = `
+      ${barHtml}
+      <div class="c4-board">${cellsHtml}</div>
+    `;
+
+    bodyEl.querySelectorAll(".c4-cell").forEach((cell) => {
+      cell.addEventListener("click", () => {
+        const col = Number(cell.dataset.c4Col);
+        if (c4State.resultText || !mySide || mySide !== c4State.turn) return;
+        const row = c4DropRow(c4State.board, col);
+        if (row < 0) return;
+        c4State.board[row * C4_COLS + col] = mySide;
+        sfx("click");
+        if (!c4CheckBoard(true)) {
+          c4State.turn = mySide === 1 ? 2 : 1;
+        }
+        if (!isBot) {
+          send({
+            game: "c4",
+            action: "state",
+            seats: c4State.seats,
+            board: c4State.board,
+            turn: c4State.turn,
+            winLine: c4State.winLine,
+            resultText: c4State.resultText,
+          });
+        }
+        renderC4();
+        maybeRunC4Bot();
+      });
+    });
+
+    const btns = [];
+    if (!mySide) {
+      if (!c4State.seats[0] || isBot) {
+        btns.push(`<button type="button" class="aqua-button aqua-button-platinum" data-c4-act="join-1">join black</button>`);
+      }
+      if (!c4State.seats[1] || isBot) {
+        btns.push(`<button type="button" class="aqua-button aqua-button-platinum" data-c4-act="join-2">join white</button>`);
+      }
+      if (!c4State.seats[0] && !c4State.seats[1]) {
+        btns.push(`<button type="button" class="aqua-button aqua-button-blue" data-c4-act="bot">play vs bot</button>`);
+      }
+    } else {
+      if (!isBot && (!c4State.seats[0] || !c4State.seats[1])) {
+        btns.push(`<button type="button" class="aqua-button aqua-button-blue" data-c4-act="bot">play vs bot</button>`);
+      }
+      if (c4State.resultText) {
+        btns.push(`<button type="button" class="aqua-button aqua-button-blue" data-c4-act="rematch">rematch</button>`);
+      }
+      btns.push(`<button type="button" class="aqua-button aqua-button-platinum" data-c4-act="leave">leave seat</button>`);
+    }
+
+    footerEl.innerHTML = `<div class="game-btn-group">${btns.join("")}</div>`;
+    footerEl.querySelectorAll("[data-c4-act]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        sfx("click");
+        const act = btn.dataset.c4Act;
+        const me = selfInfo();
+        if (act === "join-1" || act === "join-2") {
+          const idx = act === "join-1" ? 0 : 1;
+          if (c4IsBot()) {
+            c4State.seats = [null, null];
+            c4Reset(false);
+          }
+          c4State.seats[idx] = { id: me.id, name: me.name };
+          updateTableBadges();
+          send({
+            game: "c4",
+            action: "state",
+            seats: c4State.seats,
+            board: c4State.board,
+            turn: c4State.turn,
+            winLine: c4State.winLine,
+            resultText: c4State.resultText,
+          });
+          renderC4();
+        } else if (act === "bot") {
+          c4State.seats = [
+            { id: me.id, name: me.name },
+            { id: "bot:c4", name: "notion bot", isBot: true },
+          ];
+          updateTableBadges();
+          c4Reset(false);
+        } else if (act === "rematch") {
+          c4Reset(!isBot);
+        } else if (act === "leave") {
+          c4ReleaseSeat(me.id, !isBot);
+          renderC4();
+        }
+      });
+    });
+  }
+
+  function c4ReleaseSeat(userId, broadcast = false) {
+    let changed = false;
+    for (let i = 0; i < 2; i++) {
+      if (c4State.seats[i] && c4State.seats[i].id === userId) {
+        c4State.seats[i] = null;
+        changed = true;
+      }
+    }
+    if (c4IsBot() && (!c4State.seats[0] || !c4State.seats[1])) {
+      c4State.seats = [null, null];
+      changed = true;
+    }
+    if (changed) {
+      if (!c4State.seats[0] && !c4State.seats[1]) c4Reset(false);
+      updateTableBadges();
+      if (broadcast) {
+        send({
+          game: "c4",
+          action: "state",
+          seats: c4State.seats,
+          board: c4State.board,
+          turn: c4State.turn,
+          winLine: c4State.winLine,
+          resultText: c4State.resultText,
+        });
+      }
+    }
+  }
+
+  // =========================================================================
   // Incoming Broadcast Dispatcher & Presence Disconnect Cleanup
   // =========================================================================
 
@@ -1228,23 +1546,47 @@
         updateTableBadges();
         if (activeGame === "ttt") renderTtt();
       }
+    } else if (msg.game === "c4") {
+      if (msg.action === "sync_req" && c4SelfSide() && !c4IsBot()) {
+        send({
+          game: "c4",
+          action: "state",
+          seats: c4State.seats,
+          board: c4State.board,
+          turn: c4State.turn,
+          winLine: c4State.winLine,
+          resultText: c4State.resultText,
+        });
+        return;
+      }
+      if (msg.action === "state") {
+        if (Array.isArray(msg.seats)) c4State.seats = msg.seats;
+        if (Array.isArray(msg.board)) c4State.board = msg.board;
+        if (msg.turn) c4State.turn = msg.turn;
+        c4State.winLine = msg.winLine || null;
+        c4State.resultText = msg.resultText || "";
+        updateTableBadges();
+        if (activeGame === "c4") renderC4();
+      }
     }
   }
 
   function handlePresencePrune(activeIds) {
     if (!activeIds || typeof activeIds.has !== "function") return;
-    [chessState, pongState, tttState].forEach((st, idx) => {
+    [chessState, pongState, tttState, c4State].forEach((st, idx) => {
       st.seats.forEach((seat) => {
         if (seat && !seat.isBot && !activeIds.has(seat.id)) {
           if (idx === 0) chessReleaseSeat(seat.id, false);
           else if (idx === 1) pongReleaseSeat(seat.id, false);
-          else tttReleaseSeat(seat.id, false);
+          else if (idx === 2) tttReleaseSeat(seat.id, false);
+          else c4ReleaseSeat(seat.id, false);
         }
       });
     });
     if (activeGame === "chess") renderChess();
     else if (activeGame === "pong") updatePongHeaderAndFooter();
     else if (activeGame === "ttt") renderTtt();
+    else if (activeGame === "c4") renderC4();
   }
 
   // =========================================================================
@@ -1252,13 +1594,14 @@
   // =========================================================================
 
   function openGame(gameKey) {
-    if (!modalEl || !["chess", "pong", "ttt"].includes(gameKey)) return;
+    if (!modalEl || !["chess", "pong", "ttt", "c4"].includes(gameKey)) return;
     activeGame = gameKey;
     modalEl.classList.add("is-open");
     send({ game: gameKey, action: "sync_req" });
     if (gameKey === "chess") renderChess();
     else if (gameKey === "pong") renderPong();
     else if (gameKey === "ttt") renderTtt();
+    else if (gameKey === "c4") renderC4();
   }
 
   function closeGame() {
@@ -1276,6 +1619,8 @@
       pongReleaseSeat(me, false);
     } else if (closing === "ttt" && tttIsBot()) {
       tttReleaseSeat(me, false);
+    } else if (closing === "c4" && c4IsBot()) {
+      c4ReleaseSeat(me, false);
     }
   }
 

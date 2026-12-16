@@ -40,8 +40,8 @@
     <link rel="stylesheet" href="css/aqua-system.css" />
     <link rel="stylesheet" href="css/layout.css?v=2" />
     <link rel="stylesheet" href="css/components.css" />
-    <link rel="stylesheet" href="css/lobby.css?v=9" />
-    <link rel="stylesheet" href="css/lobby-games.css?v=1" />
+    <link rel="stylesheet" href="css/lobby.css?v=10" />
+    <link rel="stylesheet" href="css/lobby-games.css?v=2" />
   </head>
   <body class="lobby-page">
     <!-- Top Apple Pinstripe Header Area -->
@@ -256,7 +256,7 @@
                   <span class="lobby-zone-tag">all rooms</span>
                 </button>
 
-                <!-- Game Room: Chess, Ping Pong, Tic-Tac-Toe + Return Doorway -->
+                <!-- Game Room: 4 Classic Notion B&W Game Tables -->
                 <button
                   type="button"
                   class="lobby-zone lobby-zone-chess"
@@ -295,13 +295,14 @@
 
                 <button
                   type="button"
-                  class="lobby-zone lobby-zone-door"
+                  class="lobby-zone lobby-zone-c4"
                   data-room-zone="games"
-                  data-switch-room="lounge"
-                  aria-label="Back to Main Lounge"
+                  data-game-table="c4"
+                  aria-label="Play Connect 4"
                   hidden
                 >
-                  <span class="lobby-zone-tag">main lounge</span>
+                  <span class="lobby-zone-live" data-game-live="c4" hidden></span>
+                  <span class="lobby-zone-tag">connect 4</span>
                 </button>
 
                 <!-- Dynamic Live Avatars -->
@@ -910,6 +911,6 @@
     <script src="js/footer-modals.js"></script>
     <script src="js/vendor/chess.min.js"></script>
     <script src="js/lobby.js?v=14"></script>
-    <script src="js/lobby-games.js?v=1"></script>
+    <script src="js/lobby-games.js?v=2"></script>
   </body>
 </html>
