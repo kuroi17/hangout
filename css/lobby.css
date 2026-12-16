@@ -149,6 +149,15 @@ body.lobby-page {
   touch-action: manipulation;
 }
 
+.lobby-zone[hidden],
+.lobby-avatar[hidden] {
+  display: none;
+}
+
+.lobby-stage[data-room="games"] {
+  background-image: url("../assets/lobby-games.webp?v=1");
+}
+
 /* Interactive Furniture Zones */
 .lobby-zone {
   position: absolute;

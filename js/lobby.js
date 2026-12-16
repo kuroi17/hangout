@@ -100,6 +100,9 @@
   const stageEl = document.getElementById("lobbyStage");
   const avatarsLayer = document.getElementById("lobbyAvatarsLayer");
   const lobbyCountText = document.getElementById("lobbyCountText");
+  const lobbyRoomSwitch = document.getElementById("lobbyRoomSwitch");
+  const roomCountLounge = document.getElementById("roomCountLounge");
+  const roomCountGames = document.getElementById("roomCountGames");
   const shareDoodleBtn = document.getElementById("shareDoodleBtn");
   const editAvatarBtn = document.getElementById("editAvatarBtn");
   const sfxToggleBtn = document.getElementById("sfxToggleBtn");
@@ -241,6 +244,17 @@
       reject() {
         playTone(220, 155, 0.08, 0.15, "triangle", 0);
       },
+      pongHit() {
+        playTone(680, 520, 0.032, 0.14, "triangle", 0);
+      },
+      pongWall() {
+        playTone(360, 290, 0.024, 0.1, "sine", 0);
+      },
+      win() {
+        playTone(523, 523, 0.08, 0.13, "sine", 0);
+        playTone(659, 659, 0.08, 0.13, "sine", 0.075);
+        playTone(784, 1046, 0.14, 0.14, "sine", 0.15);
+      },
     };
   })();
 
@@ -256,7 +270,7 @@
       "assets/bgm/jazz-4.mp3",
       "assets/bgm/jazz-5.mp3",
     ];
-    const TARGET_VOLUME = 0.09;
+    const TARGET_VOLUME = 0.13;
 
     // Shuffle track order once per visit so every session feels fresh
     const playlist = TRACKS.slice();
@@ -357,9 +371,12 @@
     selfId: "",
     profile: null,
     selfHdSketch: null,
+    currentRoom: "lounge", // "lounge" | "games"
     selfPos: { x: 50, y: 58 },
     selfStatus: "",
     users: new Map(),
+    gameListeners: [],
+    presenceListeners: [],
     hiddenDoodles: new Set(),
     mutedUsers: new Set(),
     pendingReport: null, // { userId, userName, text }
@@ -1560,18 +1577,93 @@
   // =========================================================================
 
   function updateLobbyCountBadge() {
-    if (!lobbyCountText) return;
-    const count = Math.max(1, state.users.size);
-    lobbyCountText.textContent = `${count} in lobby`;
+    if (lobbyCountText) {
+      const count = Math.max(1, state.users.size);
+      lobbyCountText.textContent = `${count} in lobby`;
+    }
+    let loungeCount = 0;
+    let gamesCount = 0;
+    state.users.forEach((u) => {
+      if (u.room === "games") gamesCount += 1;
+      else loungeCount += 1;
+    });
+    if (roomCountLounge) {
+      roomCountLounge.textContent = loungeCount > 0 ? String(loungeCount) : "";
+      roomCountLounge.hidden = state.currentRoom === "lounge" || loungeCount === 0;
+    }
+    if (roomCountGames) {
+      roomCountGames.textContent = gamesCount > 0 ? String(gamesCount) : "";
+      roomCountGames.hidden = state.currentRoom === "games" || gamesCount === 0;
+    }
   }
 
-  function upsertAvatar(id, name, avatar, x, y, animateMove, playSteps = false, status = undefined) {
+  function switchLobbyRoom(nextRoom) {
+    const target = nextRoom === "games" ? "games" : "lounge";
+    if (target === state.currentRoom) return;
+    stopKeyboardWalk();
+    closeZonePopover();
+    closeInvitePopover();
+    state.currentRoom = target;
+    state.selfStatus = "";
+    state.selfPos = { x: 50, y: 72 };
+
+    if (stageEl) {
+      stageEl.dataset.room = target;
+    }
+    document.querySelectorAll("[data-room-zone]").forEach((el) => {
+      el.hidden = el.getAttribute("data-room-zone") !== target;
+    });
+    if (lobbyRoomSwitch) {
+      lobbyRoomSwitch.querySelectorAll(".lobby-room-tab").forEach((tab) => {
+        const active = tab.getAttribute("data-room-target") === target;
+        tab.classList.toggle("is-active", active);
+        tab.setAttribute("aria-selected", String(active));
+      });
+    }
+
+    const selfUser = state.users.get(state.selfId);
+    if (selfUser) {
+      selfUser.room = target;
+      upsertAvatar(
+        state.selfId,
+        state.profile ? state.profile.name : selfUser.name,
+        state.profile ? state.profile.avatar : selfUser.avatar,
+        state.selfPos.x,
+        state.selfPos.y,
+        false,
+        false,
+        "",
+        target
+      );
+    }
+
+    state.users.forEach((u) => {
+      if (u.el) u.el.hidden = (u.room || "lounge") !== target;
+    });
+
+    updateLobbyCountBadge();
+    trackSelfPresence();
+    broadcastSelfMove(true);
+  }
+
+  function upsertAvatar(
+    id,
+    name,
+    avatar,
+    x,
+    y,
+    animateMove,
+    playSteps = false,
+    status = undefined,
+    room = undefined
+  ) {
     if (!avatarsLayer || !id) return;
     const clampedX = clamp(Number(x) || 50, FLOOR_BOUNDS.minX, FLOOR_BOUNDS.maxX);
     const clampedY = clamp(Number(y) || 58, FLOOR_BOUNDS.minY, FLOOR_BOUNDS.maxY);
     const safeName = censorText(String(name || "guest")).slice(0, 14) || "guest";
     const safeAvatar = isValidAvatarValue(avatar) ? avatar : "preset:bean";
     const safeStatus = typeof status === "string" ? status.trim().slice(0, 14) : undefined;
+    const safeRoom = room === "games" || room === "lounge" ? room : undefined;
 
     let user = state.users.get(id);
     if (!user) {
@@ -1607,11 +1699,14 @@
       el.appendChild(statusEl);
 
       avatarsLayer.appendChild(el);
+      const initialRoom = safeRoom || (id === state.selfId ? state.currentRoom : "lounge");
+      el.hidden = initialRoom !== state.currentRoom;
       user = {
         id,
         name: safeName,
         avatar: safeAvatar,
         status: safeStatus || "",
+        room: initialRoom,
         x: clampedX,
         y: clampedY,
         el,
@@ -1631,6 +1726,11 @@
 
     user.name = safeName;
     user.avatar = safeAvatar;
+    if (safeRoom !== undefined) {
+      user.room = safeRoom;
+      if (user.el) user.el.hidden = user.room !== state.currentRoom;
+      updateLobbyCountBadge();
+    }
     if (safeStatus !== undefined) {
       user.status = safeStatus;
       if (user.statusEl) {
@@ -1978,6 +2078,7 @@
       x: Math.round(state.selfPos.x),
       y: Math.round(state.selfPos.y),
       status: state.selfStatus || "",
+      room: state.currentRoom,
     };
     try {
       const status = await state.channel.track(meta);
@@ -2016,6 +2117,7 @@
         x: Math.round(state.selfPos.x),
         y: Math.round(state.selfPos.y),
         status: state.selfStatus || "",
+        room: state.currentRoom,
       },
     });
     schedulePresencePositionSync();
@@ -2075,7 +2177,8 @@
           existing ? existing.y : meta.y,
           false,
           false,
-          typeof meta.status === "string" ? meta.status : ""
+          typeof meta.status === "string" ? meta.status : "",
+          meta.room === "games" ? "games" : "lounge"
         );
 
         if (isNewArrival && !state.mutedUsers.has(meta.id)) {
@@ -2093,6 +2196,25 @@
 
       state.hasSyncedPresence = true;
       updateLobbyCountBadge();
+      const activeIdSet = new Set(state.users.keys());
+      state.presenceListeners.forEach((fn) => {
+        try {
+          fn(activeIdSet);
+        } catch (err) {
+          // Ignore listener error
+        }
+      });
+    });
+
+    channel.on("broadcast", { event: "game" }, ({ payload }) => {
+      if (!payload || payload.from === state.selfId) return;
+      state.gameListeners.forEach((fn) => {
+        try {
+          fn(payload);
+        } catch (err) {
+          // Ignore listener error
+        }
+      });
     });
 
     channel.on("broadcast", { event: "move" }, ({ payload }) => {
@@ -2106,7 +2228,8 @@
         payload.y,
         Boolean(existing),
         false,
-        typeof payload.status === "string" ? payload.status : ""
+        typeof payload.status === "string" ? payload.status : "",
+        payload.room === "games" ? "games" : payload.room === "lounge" ? "lounge" : undefined
       );
     });
 
@@ -2512,7 +2635,10 @@
       );
       if (Math.abs(nextX - state.selfPos.x) > 0.01 || Math.abs(nextY - state.selfPos.y) > 0.01) {
         state.selfPos = { x: nextX, y: nextY };
-        const seatCheck = resolveSeatSnap(nextX, nextY, false);
+        const seatCheck =
+          state.currentRoom === "lounge"
+            ? resolveSeatSnap(nextX, nextY, false)
+            : { x: nextX, y: nextY, status: "" };
         state.selfStatus = seatCheck.status;
         const selfUser = state.users.get(state.selfId);
         if (selfUser) {
@@ -2546,7 +2672,8 @@
       if (isTypingInField()) return;
       if (
         (setupModal && setupModal.classList.contains("is-open")) ||
-        (reportModal && reportModal.classList.contains("is-open"))
+        (reportModal && reportModal.classList.contains("is-open")) ||
+        (window.HngtGames && typeof window.HngtGames.isOpen === "function" && window.HngtGames.isOpen())
       ) {
         return;
       }
@@ -2610,7 +2737,10 @@
       const rect = stageEl.getBoundingClientRect();
       const rawX = clamp(((e.clientX - rect.left) / rect.width) * 100, FLOOR_BOUNDS.minX, FLOOR_BOUNDS.maxX);
       const rawY = clamp(((e.clientY - rect.top) / rect.height) * 100, FLOOR_BOUNDS.minY, FLOOR_BOUNDS.maxY);
-      const snapped = resolveSeatSnap(rawX, rawY, true);
+      const snapped =
+        state.currentRoom === "lounge"
+          ? resolveSeatSnap(rawX, rawY, true)
+          : { x: rawX, y: rawY, status: "" };
 
       state.selfPos = { x: snapped.x, y: snapped.y };
       state.selfStatus = snapped.status;
@@ -2796,7 +2926,16 @@
   }
 
   function setupZones() {
-    document.querySelectorAll(".lobby-zone").forEach((btn) => {
+    if (lobbyRoomSwitch) {
+      lobbyRoomSwitch.addEventListener("click", (e) => {
+        const tab = e.target.closest(".lobby-room-tab");
+        if (!tab) return;
+        MacSfx.click();
+        switchLobbyRoom(tab.getAttribute("data-room-target") || "lounge");
+      });
+    }
+
+    document.querySelectorAll(".lobby-zone[data-zone-category]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         MacSfx.click();
@@ -2805,6 +2944,29 @@
           closeZonePopover();
         } else {
           openZonePopover(cat, btn);
+        }
+      });
+    });
+
+    document.querySelectorAll(".lobby-zone[data-switch-room]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        MacSfx.click();
+        switchLobbyRoom(btn.getAttribute("data-switch-room") || "lounge");
+      });
+    });
+
+    document.querySelectorAll(".lobby-zone[data-game-table]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        MacSfx.click();
+        if (!state.profile) {
+          openAvatarModal();
+          return;
+        }
+        const gameKey = btn.getAttribute("data-game-table");
+        if (window.HngtGames && typeof window.HngtGames.openGame === "function") {
+          window.HngtGames.openGame(gameKey);
         }
       });
     });
@@ -2822,6 +2984,9 @@
         closeZonePopover();
         closeInvitePopover();
         closeLobbyReportModal();
+        if (window.HngtGames && typeof window.HngtGames.close === "function") {
+          window.HngtGames.close();
+        }
         if (setupModal && setupModal.classList.contains("is-open") && state.hasEnteredLobby) {
           closeAvatarModal(false);
         }
@@ -2934,7 +3099,48 @@
     });
   }
 
-  if (document.readyState === "loading") {
+    window.HngtLobby = {
+      getSelf() {
+        return {
+          id: state.selfId,
+          name: (state.profile && state.profile.name) || "guest",
+          room: state.currentRoom,
+        };
+      },
+      getActiveUserIds() {
+        return new Set(state.users.keys());
+      },
+      sendGameEvent(payload) {
+        if (!state.channel || !state.channelReady || !state.profile) return;
+        state.channel.send({
+          type: "broadcast",
+          event: "game",
+          payload: {
+            ...payload,
+            from: state.selfId,
+            fromName: state.profile.name,
+          },
+        });
+      },
+      onGameEvent(fn) {
+        if (typeof fn === "function") state.gameListeners.push(fn);
+      },
+      onPresenceUpdate(fn) {
+        if (typeof fn === "function") state.presenceListeners.push(fn);
+      },
+      playSfx(kind) {
+        if (kind === "pongHit") MacSfx.pongHit();
+        else if (kind === "pongWall") MacSfx.pongWall();
+        else if (kind === "win") MacSfx.win();
+        else if (kind === "reject") MacSfx.reject();
+        else MacSfx.click();
+      },
+      postSystemLine(text) {
+        appendSystemLine(text);
+      },
+    };
+
+    if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
   } else {
     init();
