@@ -102,9 +102,6 @@
   const lobbyCountText = document.getElementById("lobbyCountText");
   const shareDoodleBtn = document.getElementById("shareDoodleBtn");
   const editAvatarBtn = document.getElementById("editAvatarBtn");
-  const bgmToggleBtn = document.getElementById("bgmToggleBtn");
-  const bgmIconOn = document.getElementById("bgmIconOn");
-  const bgmIconOff = document.getElementById("bgmIconOff");
   const sfxToggleBtn = document.getElementById("sfxToggleBtn");
   const sfxIconOn = document.getElementById("sfxIconOn");
   const sfxIconOff = document.getElementById("sfxIconOff");
@@ -117,14 +114,17 @@
   const inviteBtn = document.getElementById("lobbyInviteBtn");
   const invitePopover = document.getElementById("invitePopover");
   const invitePopoverClose = document.getElementById("invitePopoverClose");
-  const inviteInstantRoomBtn = document.getElementById("inviteInstantRoomBtn");
+  const inviteInstantToggleBtn = document.getElementById("inviteInstantToggleBtn");
+  const inviteCreateForm = document.getElementById("inviteCreateForm");
+  const inviteRoomTitleInput = document.getElementById("inviteRoomTitleInput");
+  const inviteRoomCatSelect = document.getElementById("inviteRoomCatSelect");
+  const inviteCreateSubmitBtn = document.getElementById("inviteCreateSubmitBtn");
   const inviteActiveList = document.getElementById("inviteActiveList");
 
   const zonePopover = document.getElementById("zonePopover");
   const zonePopoverTitle = document.getElementById("zonePopoverTitle");
   const zonePopoverList = document.getElementById("zonePopoverList");
   const zonePopoverClose = document.getElementById("zonePopoverClose");
-  const zoneBrowseAllLink = document.getElementById("zoneBrowseAllLink");
 
   const setupModal = document.getElementById("avatarSetupModal");
   const setupForm = document.getElementById("avatarSetupForm");
@@ -245,7 +245,7 @@
   })();
 
   // =========================================================================
-  // Cozy Café Jazz BGM Player (5 compressed MP3 tracks, lazy 1-at-a-time load)
+  // Cozy Café Jazz BGM Player (5 compressed MP3 tracks, continuous back-to-back loop)
   // =========================================================================
 
   const LobbyBgm = (() => {
@@ -256,7 +256,7 @@
       "assets/bgm/jazz-4.mp3",
       "assets/bgm/jazz-5.mp3",
     ];
-    const TARGET_VOLUME = 0.16;
+    const TARGET_VOLUME = 0.09;
 
     // Shuffle track order once per visit so every session feels fresh
     const playlist = TRACKS.slice();
@@ -270,12 +270,19 @@
     let audio = null;
     let trackIdx = 0;
     let unlocked = false;
-    let muted = false;
+    let consecutiveErrors = 0;
+    let muted = MacSfx.isMuted();
 
-    try {
-      muted = localStorage.getItem(BGM_MUTE_KEY) === "1";
-    } catch (e) {
-      muted = false;
+    function advanceTrack() {
+      if (!audio || muted || document.hidden) return;
+      trackIdx = (trackIdx + 1) % playlist.length;
+      audio.src = playlist[trackIdx];
+      audio.load();
+      audio.volume = TARGET_VOLUME;
+      const p = audio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {});
+      }
     }
 
     function ensureAudio() {
@@ -284,14 +291,17 @@
       audio.preload = "none";
       audio.volume = TARGET_VOLUME;
       audio.src = playlist[trackIdx];
+      audio.addEventListener("playing", () => {
+        consecutiveErrors = 0;
+      });
       audio.addEventListener("ended", () => {
-        if (muted || document.hidden) return;
-        trackIdx = (trackIdx + 1) % playlist.length;
-        audio.src = playlist[trackIdx];
-        audio.play().catch(() => {});
+        advanceTrack();
       });
       audio.addEventListener("error", () => {
-        // Silently skip if a track fails to load
+        consecutiveErrors += 1;
+        if (consecutiveErrors < playlist.length) {
+          advanceTrack();
+        }
       });
       return audio;
     }
@@ -300,6 +310,10 @@
       if (muted || document.hidden) return;
       const el = ensureAudio();
       el.volume = TARGET_VOLUME;
+      if (el.ended) {
+        advanceTrack();
+        return;
+      }
       const p = el.play();
       if (p && typeof p.catch === "function") {
         p.catch(() => {});
@@ -328,11 +342,6 @@
       },
       setMuted(val) {
         muted = Boolean(val);
-        try {
-          localStorage.setItem(BGM_MUTE_KEY, muted ? "1" : "0");
-        } catch (e) {
-          // Ignore storage failure
-        }
         if (muted) {
           pauseCurrent();
         } else {
@@ -626,41 +635,22 @@
     if (sfxToggleBtn) {
       sfxToggleBtn.classList.toggle("is-muted", isMuted);
       sfxToggleBtn.setAttribute("aria-pressed", String(!isMuted));
-      sfxToggleBtn.title = isMuted ? "unmute sound" : "mute sound";
-    }
-  }
-
-  function renderBgmToggle() {
-    const isMuted = LobbyBgm.isMuted();
-    if (bgmIconOn) bgmIconOn.hidden = isMuted;
-    if (bgmIconOff) bgmIconOff.hidden = !isMuted;
-    if (bgmToggleBtn) {
-      bgmToggleBtn.classList.toggle("is-muted", isMuted);
-      bgmToggleBtn.setAttribute("aria-pressed", String(!isMuted));
-      bgmToggleBtn.title = isMuted ? "play music" : "mute music";
+      sfxToggleBtn.title = isMuted ? "unmute sound & music" : "mute sound & music";
     }
   }
 
   function setupSfxToggle() {
     renderSfxToggle();
-    renderBgmToggle();
     if (sfxToggleBtn) {
       sfxToggleBtn.addEventListener("click", () => {
         const nextMuted = !MacSfx.isMuted();
         MacSfx.setMuted(nextMuted);
+        LobbyBgm.setMuted(nextMuted);
         renderSfxToggle();
         if (!nextMuted) MacSfx.click();
       });
     }
-    if (bgmToggleBtn) {
-      bgmToggleBtn.addEventListener("click", () => {
-        const nextMuted = !LobbyBgm.isMuted();
-        LobbyBgm.setMuted(nextMuted);
-        renderBgmToggle();
-        MacSfx.click();
-      });
-    }
-    // Start calm BGM automatically on first user gesture (respects browser autoplay policy)
+    // Start calm jazz BGM automatically on first user gesture (respects master mute & autoplay)
     const unlockBgmOnce = () => {
       LobbyBgm.unlock();
       window.removeEventListener("pointerdown", unlockBgmOnce);
@@ -2146,7 +2136,22 @@
 
   function closeInvitePopover() {
     if (invitePopover) invitePopover.hidden = true;
+    if (inviteCreateForm) inviteCreateForm.hidden = true;
+    if (inviteInstantToggleBtn) inviteInstantToggleBtn.hidden = false;
     if (inviteBtn) inviteBtn.classList.remove("is-active");
+  }
+
+  async function sha256Hex(str) {
+    if (window.crypto && window.crypto.subtle) {
+      const buf = await window.crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode(str)
+      );
+      return Array.from(new Uint8Array(buf))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+    return str;
   }
 
   function sendRoomInvite(slug, title, category) {
@@ -2249,17 +2254,95 @@
         closeInvitePopover();
       });
     }
-    if (inviteInstantRoomBtn) {
-      inviteInstantRoomBtn.addEventListener("click", (e) => {
+    if (inviteInstantToggleBtn && inviteCreateForm) {
+      inviteInstantToggleBtn.addEventListener("click", (e) => {
         e.stopPropagation();
+        MacSfx.click();
         if (!state.profile) {
           openAvatarModal();
           return;
         }
-        const slug = generateInstantSlug();
-        const roomTitle = `${state.profile.name}'s room`.slice(0, 24);
-        // Stay on the lobby tab with the invite card posted; clicking "join" opens the meeting in a new tab
-        sendRoomInvite(slug, roomTitle, "Casual Chat");
+        const willOpen = inviteCreateForm.hidden;
+        inviteCreateForm.hidden = !willOpen;
+        inviteInstantToggleBtn.hidden = willOpen;
+        if (willOpen && inviteRoomTitleInput) {
+          if (!inviteRoomTitleInput.value.trim()) {
+            inviteRoomTitleInput.placeholder = `${state.profile.name}'s room`.slice(0, 20);
+          }
+          inviteRoomTitleInput.focus();
+        }
+      });
+    }
+    if (inviteCreateForm) {
+      let isCreatingLobbyRoom = false;
+      inviteCreateForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (isCreatingLobbyRoom) return;
+        if (!state.profile) {
+          openAvatarModal();
+          return;
+        }
+        const rawTitle = (inviteRoomTitleInput ? inviteRoomTitleInput.value : "").trim();
+        const fallbackTitle = `${state.profile.name}'s room`.slice(0, 20);
+        const cleanTitle = (censorText(rawTitle) || fallbackTitle).slice(0, 20);
+        if (cleanTitle.length < 3) {
+          MacSfx.reject();
+          if (inviteRoomTitleInput) inviteRoomTitleInput.focus();
+          return;
+        }
+        const category = normalizeRoomCategory(
+          (inviteRoomCatSelect ? inviteRoomCatSelect.value : "") || "Casual Chat"
+        );
+
+        isCreatingLobbyRoom = true;
+        if (inviteCreateSubmitBtn) {
+          inviteCreateSubmitBtn.disabled = true;
+          inviteCreateSubmitBtn.textContent = "creating...";
+        }
+
+        try {
+          const slug = generateInstantSlug();
+          const meetUrl = `https://hangouttt.me/room?r=${slug}`;
+          // Register in Supabase so this instant room appears in /directory & corner zones immediately
+          if (
+            window.OpenRoomDB &&
+            typeof window.OpenRoomDB.createRoom === "function"
+          ) {
+            const rawToken =
+              window.crypto && typeof window.crypto.randomUUID === "function"
+                ? window.crypto.randomUUID()
+                : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+            const tokenHash = await sha256Hex(rawToken);
+            const identity =
+              window.HngtGuard && typeof window.HngtGuard.getIdentity === "function"
+                ? await window.HngtGuard.getIdentity()
+                : {};
+            await window.OpenRoomDB.createRoom({
+              title: cleanTitle,
+              description: null,
+              category,
+              meetUrl,
+              durationMinutes: 60,
+              managementTokenHash: tokenHash,
+              creatorIpHash: (identity && identity.ipHash) || null,
+              creatorDeviceHash: (identity && identity.deviceHash) || null,
+            });
+            state.roomsCache.fetchedAt = 0;
+            fetchCachedRooms();
+          }
+          if (inviteRoomTitleInput) inviteRoomTitleInput.value = "";
+          // Stay on lobby tab with the invite card posted; clicking "join" opens the meeting in a new tab
+          sendRoomInvite(slug, cleanTitle, category);
+        } catch (err) {
+          MacSfx.reject();
+        } finally {
+          isCreatingLobbyRoom = false;
+          if (inviteCreateSubmitBtn) {
+            inviteCreateSubmitBtn.disabled = false;
+            inviteCreateSubmitBtn.textContent = "create & invite";
+          }
+        }
       });
     }
   }
@@ -2562,12 +2645,6 @@
 
     state.activeZoneCategory = category;
     zonePopoverTitle.textContent = category === "all" ? "all rooms" : category.toLowerCase();
-    if (zoneBrowseAllLink) {
-      zoneBrowseAllLink.href =
-        category === "all"
-          ? "directory.html"
-          : `directory.html?cat=${encodeURIComponent(category)}`;
-    }
     zonePopoverList.innerHTML = `<div class="zone-room-sub">loading rooms...</div>`;
     zonePopover.hidden = false;
 
