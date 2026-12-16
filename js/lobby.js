@@ -912,8 +912,103 @@
     };
   }
 
-  function exportCompressedDoodle() {
-    if (!sketchpadCanvas || !sketch.hasStrokes) return null;
+  function buildOpaqueInteriorCanvas(sourceCanvas) {
+    if (!sourceCanvas) return null;
+    const w = sourceCanvas.width;
+    const h = sourceCanvas.height;
+    const out = document.createElement("canvas");
+    out.width = w;
+    out.height = h;
+    const octx = out.getContext("2d");
+    if (!octx) return sourceCanvas;
+    octx.drawImage(sourceCanvas, 0, 0);
+
+    const imgData = octx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+    const total = w * h;
+    const exterior = new Uint8Array(total);
+    const stack = [];
+
+    // Seed flood-fill from all 4 outer edges across transparent pixels
+    for (let x = 0; x < w; x++) {
+      const topIdx = x;
+      if (d[topIdx * 4 + 3] < 32 && !exterior[topIdx]) {
+        exterior[topIdx] = 1;
+        stack.push(topIdx);
+      }
+      const botIdx = (h - 1) * w + x;
+      if (d[botIdx * 4 + 3] < 32 && !exterior[botIdx]) {
+        exterior[botIdx] = 1;
+        stack.push(botIdx);
+      }
+    }
+    for (let y = 1; y < h - 1; y++) {
+      const leftIdx = y * w;
+      if (d[leftIdx * 4 + 3] < 32 && !exterior[leftIdx]) {
+        exterior[leftIdx] = 1;
+        stack.push(leftIdx);
+      }
+      const rightIdx = y * w + (w - 1);
+      if (d[rightIdx * 4 + 3] < 32 && !exterior[rightIdx]) {
+        exterior[rightIdx] = 1;
+        stack.push(rightIdx);
+      }
+    }
+
+    while (stack.length) {
+      const idx = stack.pop();
+      const x = idx % w;
+      const y = (idx - x) / w;
+      if (x > 0) {
+        const n = idx - 1;
+        if (!exterior[n] && d[n * 4 + 3] < 32) {
+          exterior[n] = 1;
+          stack.push(n);
+        }
+      }
+      if (x + 1 < w) {
+        const n = idx + 1;
+        if (!exterior[n] && d[n * 4 + 3] < 32) {
+          exterior[n] = 1;
+          stack.push(n);
+        }
+      }
+      if (y > 0) {
+        const n = idx - w;
+        if (!exterior[n] && d[n * 4 + 3] < 32) {
+          exterior[n] = 1;
+          stack.push(n);
+        }
+      }
+      if (y + 1 < h) {
+        const n = idx + w;
+        if (!exterior[n] && d[n * 4 + 3] < 32) {
+          exterior[n] = 1;
+          stack.push(n);
+        }
+      }
+    }
+
+    // Fill every enclosed interior pixel with solid white underneath strokes so rug/bg lines never bleed through
+    for (let idx = 0; idx < total; idx++) {
+      if (exterior[idx]) continue;
+      const off = idx * 4;
+      const a = d[off + 3];
+      if (a < 255) {
+        const inv = 255 - a;
+        d[off] = Math.round((d[off] * a + 255 * inv) / 255);
+        d[off + 1] = Math.round((d[off + 1] * a + 255 * inv) / 255);
+        d[off + 2] = Math.round((d[off + 2] * a + 255 * inv) / 255);
+        d[off + 3] = 255;
+      }
+    }
+    octx.putImageData(imgData, 0, 0);
+    return out;
+  }
+
+  function exportCompressedDoodle(sourceCanvas) {
+    const src = sourceCanvas || sketchpadCanvas;
+    if (!src || !sketch.hasStrokes) return null;
     // Try crisp 72x72 first, then 56/48/36 fallback WebP <= 2.2 KB so Supabase Presence never drops it
     const sizes = [72, 56, 48, 36];
     for (const dim of sizes) {
@@ -924,7 +1019,7 @@
       if (!tctx) continue;
       tctx.imageSmoothingEnabled = true;
       tctx.imageSmoothingQuality = "high";
-      tctx.drawImage(sketchpadCanvas, 0, 0, dim, dim);
+      tctx.drawImage(src, 0, 0, dim, dim);
 
       const imgData = tctx.getImageData(0, 0, dim, dim);
       const d = imgData.data;
@@ -1200,9 +1295,10 @@
 
         let finalAvatar = PRESET_LIST[sketch.presetIndex].key;
         if (sketch.selectedSource === "custom") {
-          const exported = exportCompressedDoodle();
-          if (exported && sketchpadCanvas) {
-            const hdUrl = sketchpadCanvas.toDataURL("image/png");
+          const opaqueCanvas = buildOpaqueInteriorCanvas(sketchpadCanvas);
+          const exported = exportCompressedDoodle(opaqueCanvas);
+          if (exported && opaqueCanvas) {
+            const hdUrl = opaqueCanvas.toDataURL("image/png");
             state.selfHdSketch = hdUrl;
             saveHdSketch(hdUrl);
             finalAvatar = exported;
