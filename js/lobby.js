@@ -288,6 +288,7 @@
     profile: null,
     selfHdSketch: null,
     currentRoom: "lounge", // "lounge" | "games"
+    pendingDeepLinkGame: null, // { game, matchId } from ?game=chess&table=m-xxx
     selfPos: { x: 50, y: 58 },
     selfStatus: "",
     users: new Map(),
@@ -2274,6 +2275,7 @@
       if (status === "SUBSCRIBED") {
         state.channelReady = true;
         trackSelfPresence();
+        consumePendingDeepLinkGame();
       } else if (status === "CLOSED" || status === "CHANNEL_ERROR") {
         state.channelReady = false;
       }
@@ -3062,6 +3064,23 @@
   // Boot
   // =========================================================================
 
+  function consumePendingDeepLinkGame() {
+    if (!state.pendingDeepLinkGame || !state.profile) return;
+    const { game, matchId } = state.pendingDeepLinkGame;
+    state.pendingDeepLinkGame = null;
+    if (state.currentRoom !== "games") {
+      switchLobbyRoom("games");
+    }
+    if (window.HngtGames && typeof window.HngtGames.openGame === "function") {
+      window.HngtGames.openGame(game, matchId, { autoJoin: true });
+    }
+    try {
+      window.history.replaceState({}, "", window.location.pathname);
+    } catch (e) {
+      // Ignore history error
+    }
+  }
+
   async function init() {
     // Preserve backwards compatibility for shared directory/manage links at /?room= or /?manage=
     const urlParams = new URLSearchParams(window.location.search);
@@ -3075,6 +3094,14 @@
         `directory.html${window.location.search}${window.location.hash}`
       );
       return;
+    }
+
+    // Deep-link game invite (?game=chess&table=m-abc12)
+    const deepGame = String(urlParams.get("game") || "").toLowerCase();
+    if (GAME_INVITE_LABELS[deepGame]) {
+      const rawTable = String(urlParams.get("table") || "main");
+      const safeTable = /^[a-z0-9_-]{2,24}$/i.test(rawTable) ? rawTable : "main";
+      state.pendingDeepLinkGame = { game: deepGame, matchId: safeTable };
     }
 
     if (window.HngtGuard && typeof window.HngtGuard.checkAccess === "function") {

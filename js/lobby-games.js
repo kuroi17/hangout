@@ -11,8 +11,11 @@
   const closeDot = document.getElementById("lobbyGameCloseDot");
   const titleEl = document.getElementById("lobbyGameTitle");
   const statusEl = document.getElementById("lobbyGameStatus");
+  const shareBtnEl = document.getElementById("lobbyGameShareBtn");
+  const shareTextEl = document.getElementById("lobbyGameShareText");
   const bodyEl = document.getElementById("lobbyGameBody");
   const footerEl = document.getElementById("lobbyGameFooter");
+  let shareResetTimer = null;
 
   const GAME_KEYS = ["chess", "pong", "ttt", "c4"];
   const GAME_TITLES = {
@@ -795,6 +798,9 @@
         leftBtns.push(`<button type="button" class="aqua-button aqua-button-platinum" data-chess-act="invite">invite</button>`);
         leftBtns.push(`<button type="button" class="aqua-button aqua-button-blue" data-chess-act="bot">play vs bot</button>`);
       }
+      if (isBotMatch) {
+        leftBtns.push(`<button type="button" class="aqua-button aqua-button-platinum" data-chess-act="swap-side">swap side</button>`);
+      }
       if (st.resultText) {
         leftBtns.push(`<button type="button" class="aqua-button aqua-button-blue" data-chess-act="rematch">rematch</button>`);
       } else {
@@ -824,10 +830,14 @@
           chessBroadcastState(st);
           renderChess(st);
         } else if (act === "bot") {
-          st.seats = [
-            { id: me.id, name: me.name },
-            { id: "bot:chess", name: "notion bot", isBot: true },
-          ];
+          const humanSlot = st.seats[1] && st.seats[1].id === me.id ? 1 : 0;
+          const humanSeat = { id: me.id, name: me.name };
+          const botSeat = { id: "bot:chess", name: "notion bot", isBot: true };
+          st.seats = humanSlot === 1 ? [botSeat, humanSeat] : [humanSeat, botSeat];
+          updateTableBadges();
+          chessResetBoard(st, false);
+        } else if (act === "swap-side") {
+          st.seats = [st.seats[1], st.seats[0]];
           updateTableBadges();
           chessResetBoard(st, false);
         } else if (act === "resign") {
@@ -1026,33 +1036,39 @@
       const isHost = slot === 0 || pongIsBot(st);
 
       if (pongIsBot(st)) {
+        const botSlot = st.seats[0] && st.seats[0].isBot ? 0 : 1;
+        const headingToBot = botSlot === 1 ? st.vx > 0 : st.vx < 0;
         const vxDir = st.vx > 0 ? 1 : -1;
-        if (vxDir === 1 && st.botLastVxDir !== 1) {
+        if (headingToBot && st.botLastVxDir !== vxDir) {
           // Pick a fresh subtle aim offset per rally so bot returns angled shots naturally
           st.botAimOffset = (Math.random() - 0.5) * (PADDLE_H * 0.56);
         }
         st.botLastVxDir = vxDir;
 
         let targetY = PONG_H / 2;
-        if (st.vx > 0) {
-          const rightPaddleX = PONG_W - 18 - PADDLE_W - BALL_R;
-          const distX = rightPaddleX - st.bx;
+        if (headingToBot) {
+          const paddleX =
+            botSlot === 1 ? PONG_W - 18 - PADDLE_W - BALL_R : 18 + PADDLE_W + BALL_R;
+          const distX = botSlot === 1 ? paddleX - st.bx : st.bx - paddleX;
           if (distX > 0) {
             const minY = BALL_R + 2;
             const maxY = PONG_H - BALL_R - 2;
             const span = maxY - minY;
             const period = span * 2;
-            let raw = (st.by - minY) + st.vy * (distX / st.vx);
+            let raw = (st.by - minY) + st.vy * (distX / Math.abs(st.vx));
             raw = ((raw % period) + period) % period;
             targetY = minY + (raw <= span ? raw : period - raw) + st.botAimOffset;
           } else {
             targetY = st.by;
           }
         }
-        const diff = targetY - st.ry;
-        const speed = st.vx > 0 ? 260 : 155;
+        const curY = botSlot === 1 ? st.ry : st.ly;
+        const diff = targetY - curY;
+        const speed = headingToBot ? 260 : 155;
         const botStep = Math.sign(diff) * Math.min(Math.abs(diff), speed * dt);
-        st.ry = Math.max(PADDLE_H / 2 + 6, Math.min(PONG_H - PADDLE_H / 2 - 6, st.ry + botStep));
+        const nextBotY = Math.max(PADDLE_H / 2 + 6, Math.min(PONG_H - PADDLE_H / 2 - 6, curY + botStep));
+        if (botSlot === 1) st.ry = nextBotY;
+        else st.ly = nextBotY;
       }
 
       st.bx += st.vx * dt;
@@ -1196,6 +1212,9 @@
         btns.push(`<button type="button" class="aqua-button aqua-button-platinum" data-pong-act="invite">invite</button>`);
         btns.push(`<button type="button" class="aqua-button aqua-button-blue" data-pong-act="bot">play vs bot</button>`);
       }
+      if (isBot) {
+        btns.push(`<button type="button" class="aqua-button aqua-button-platinum" data-pong-act="swap-side">swap side</button>`);
+      }
       if (st.phase === "over") {
         btns.push(`<button type="button" class="aqua-button aqua-button-blue" data-pong-act="rematch">rematch</button>`);
       }
@@ -1227,10 +1246,14 @@
             updatePongHeaderAndFooter(st);
           }
         } else if (act === "bot") {
-          st.seats = [
-            { id: me.id, name: me.name },
-            { id: "bot:pong", name: "notion bot", isBot: true },
-          ];
+          const humanSlot = st.seats[1] && st.seats[1].id === me.id ? 1 : 0;
+          const humanSeat = { id: me.id, name: me.name };
+          const botSeat = { id: "bot:pong", name: "notion bot", isBot: true };
+          st.seats = humanSlot === 1 ? [botSeat, humanSeat] : [humanSeat, botSeat];
+          updateTableBadges();
+          pongStartMatch(st, false);
+        } else if (act === "swap-side") {
+          st.seats = [st.seats[1], st.seats[0]];
           updateTableBadges();
           pongStartMatch(st, false);
         } else if (act === "rematch") {
@@ -1536,6 +1559,9 @@
         btns.push(`<button type="button" class="aqua-button aqua-button-platinum" data-ttt-act="invite">invite</button>`);
         btns.push(`<button type="button" class="aqua-button aqua-button-blue" data-ttt-act="bot">play vs bot</button>`);
       }
+      if (isBot) {
+        btns.push(`<button type="button" class="aqua-button aqua-button-platinum" data-ttt-act="swap-side">swap side</button>`);
+      }
       if (st.resultText) {
         btns.push(`<button type="button" class="aqua-button aqua-button-blue" data-ttt-act="rematch">rematch</button>`);
       }
@@ -1563,10 +1589,14 @@
           tttBroadcastState(st);
           renderTtt(st);
         } else if (act === "bot") {
-          st.seats = [
-            { id: me.id, name: me.name },
-            { id: "bot:ttt", name: "notion bot", isBot: true },
-          ];
+          const humanSlot = st.seats[1] && st.seats[1].id === me.id ? 1 : 0;
+          const humanSeat = { id: me.id, name: me.name };
+          const botSeat = { id: "bot:ttt", name: "notion bot", isBot: true };
+          st.seats = humanSlot === 1 ? [botSeat, humanSeat] : [humanSeat, botSeat];
+          updateTableBadges();
+          tttReset(st, false);
+        } else if (act === "swap-side") {
+          st.seats = [st.seats[1], st.seats[0]];
           updateTableBadges();
           tttReset(st, false);
         } else if (act === "rematch") {
@@ -1917,6 +1947,9 @@
         btns.push(`<button type="button" class="aqua-button aqua-button-platinum" data-c4-act="invite">invite</button>`);
         btns.push(`<button type="button" class="aqua-button aqua-button-blue" data-c4-act="bot">play vs bot</button>`);
       }
+      if (isBot) {
+        btns.push(`<button type="button" class="aqua-button aqua-button-platinum" data-c4-act="swap-side">swap side</button>`);
+      }
       if (st.resultText) {
         btns.push(`<button type="button" class="aqua-button aqua-button-blue" data-c4-act="rematch">rematch</button>`);
       }
@@ -1944,10 +1977,14 @@
           c4BroadcastState(st);
           renderC4(st);
         } else if (act === "bot") {
-          st.seats = [
-            { id: me.id, name: me.name },
-            { id: "bot:c4", name: "notion bot", isBot: true },
-          ];
+          const humanSlot = st.seats[1] && st.seats[1].id === me.id ? 1 : 0;
+          const humanSeat = { id: me.id, name: me.name };
+          const botSeat = { id: "bot:c4", name: "notion bot", isBot: true };
+          st.seats = humanSlot === 1 ? [botSeat, humanSeat] : [humanSeat, botSeat];
+          updateTableBadges();
+          c4Reset(st, false);
+        } else if (act === "swap-side") {
+          st.seats = [st.seats[1], st.seats[0]];
           updateTableBadges();
           c4Reset(st, false);
         } else if (act === "rematch") {
@@ -2148,7 +2185,7 @@
       if (immediateAutoJoin) {
         seatSelfInFirstOpenSlot(gameKey, st);
       } else {
-        // Brief 260ms grace window so host's sync_req response can arrive first; otherwise take seat 0
+        // Brief 450ms grace window so host's sync_req response arrives cleanly (even on mobile deep-links)
         pendingAutoJoin = {
           game: gameKey,
           matchId: safeId,
@@ -2161,7 +2198,7 @@
               pendingAutoJoin = null;
               seatSelfInFirstOpenSlot(gameKey, st);
             }
-          }, 260),
+          }, 450),
         };
       }
     }
@@ -2194,6 +2231,76 @@
       }
       pruneEmptyTable(closing, st);
     }
+  }
+
+  async function copyShareLink() {
+    if (!activeGame) return;
+    let st = getMatch(activeGame, activeMatchId);
+    if (!st) return;
+
+    const isBot = st.seats.some((s) => s && s.isBot);
+    const isEmptyMain = st.matchId === "main" && !st.seats[0] && !st.seats[1];
+    if (isBot || isEmptyMain) {
+      if (isBot) {
+        const meId = selfInfo().id;
+        if (activeGame === "chess") chessReleaseSeat(st, meId, false);
+        else if (activeGame === "pong") pongReleaseSeat(st, meId, false);
+        else if (activeGame === "ttt") tttReleaseSeat(st, meId, false);
+        else if (activeGame === "c4") c4ReleaseSeat(st, meId, false);
+      }
+      // Spin up a private table seated at Seat 0 so your friend lands straight into your match
+      startNewTable(activeGame);
+      st = getMatch(activeGame, activeMatchId);
+    } else if (!st.seats[0] && !st.seats[1]) {
+      seatSelfInFirstOpenSlot(activeGame, st);
+    }
+
+    const base =
+      window.location.origin +
+      (window.location.pathname.endsWith(".html") ? window.location.pathname : "/");
+    const shareUrl = `${base}?game=${encodeURIComponent(activeGame)}&table=${encodeURIComponent(st.matchId)}`;
+
+    let copied = false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        copied = true;
+      } catch (e) {
+        copied = false;
+      }
+    }
+    if (!copied) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = shareUrl;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch (e) {
+        copied = false;
+      }
+    }
+
+    sfx("click");
+    if (shareTextEl) {
+      shareTextEl.textContent = copied ? "copied!" : "link ready";
+      if (shareResetTimer) clearTimeout(shareResetTimer);
+      shareResetTimer = setTimeout(() => {
+        shareResetTimer = null;
+        if (shareTextEl) shareTextEl.textContent = "share";
+      }, 1800);
+    }
+  }
+
+  if (shareBtnEl) {
+    shareBtnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      copyShareLink();
+    });
   }
 
   if (closeDot) {
