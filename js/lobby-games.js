@@ -1064,7 +1064,10 @@
         }
         const curY = botSlot === 1 ? st.ry : st.ly;
         const diff = targetY - curY;
-        const speed = headingToBot ? 260 : 155;
+        const ballSpd = Math.hypot(st.vx, st.vy);
+        const speed = headingToBot
+          ? Math.min(350, 255 + Math.max(0, ballSpd - 260) * 0.34)
+          : 155;
         const botStep = Math.sign(diff) * Math.min(Math.abs(diff), speed * dt);
         const nextBotY = Math.max(PADDLE_H / 2 + 6, Math.min(PONG_H - PADDLE_H / 2 - 6, curY + botStep));
         if (botSlot === 1) st.ry = nextBotY;
@@ -1095,7 +1098,7 @@
         ) {
           st.bx = leftEdge + BALL_R;
           const rel = (st.by - st.ly) / (PADDLE_H / 2);
-          const nextSpeed = Math.min(430, Math.hypot(st.vx, st.vy) * 1.045);
+          const nextSpeed = Math.min(540, Math.hypot(st.vx, st.vy) * 1.08 + 8);
           const angle = rel * 0.85;
           st.vx = Math.cos(angle) * nextSpeed;
           st.vy = Math.sin(angle) * nextSpeed;
@@ -1111,7 +1114,7 @@
         ) {
           st.bx = rightEdge - BALL_R;
           const rel = (st.by - st.ry) / (PADDLE_H / 2);
-          const nextSpeed = Math.min(430, Math.hypot(st.vx, st.vy) * 1.045);
+          const nextSpeed = Math.min(540, Math.hypot(st.vx, st.vy) * 1.08 + 8);
           const angle = rel * 0.85;
           st.vx = -Math.cos(angle) * nextSpeed;
           st.vy = Math.sin(angle) * nextSpeed;

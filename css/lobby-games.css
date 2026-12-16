@@ -398,7 +398,7 @@
   transition: background-color 0.12s ease, transform 0.1s ease;
 }
 
-.c4-cell:hover:not(:disabled) {
+.c4-cell:not(.is-p1):not(.is-p2):hover:not(:disabled) {
   background: #e6f0ff;
 }
 
