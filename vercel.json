@@ -4,6 +4,28 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "hangout-indol-xi.vercel.app"
+        }
+      ],
+      "destination": "https://hangouttt.me/$1",
+      "statusCode": 301
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.hangouttt.me"
+        }
+      ],
+      "destination": "https://hangouttt.me/$1",
+      "statusCode": 301
+    },
+    {
       "source": "/lobby",
       "destination": "/",
       "permanent": true
