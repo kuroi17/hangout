@@ -155,7 +155,7 @@ body.lobby-page {
 }
 
 .lobby-stage[data-room="games"] {
-  background-image: url("../assets/lobby-games.webp?v=2");
+  background-image: url("../assets/lobby-games.webp?v=3");
 }
 
 /* Interactive Furniture Zones */

@@ -115,7 +115,12 @@
   const chatInput = document.getElementById("lobbyChatInput");
 
   const inviteBtn = document.getElementById("lobbyInviteBtn");
+  const inviteIconVideo = document.getElementById("inviteIconVideo");
+  const inviteIconGame = document.getElementById("inviteIconGame");
   const invitePopover = document.getElementById("invitePopover");
+  const invitePopoverTitle = document.getElementById("invitePopoverTitle");
+  const inviteVideoSection = document.getElementById("inviteVideoSection");
+  const inviteGameSection = document.getElementById("inviteGameSection");
   const invitePopoverClose = document.getElementById("invitePopoverClose");
   const inviteInstantToggleBtn = document.getElementById("inviteInstantToggleBtn");
   const inviteCreateForm = document.getElementById("inviteCreateForm");
@@ -123,6 +128,13 @@
   const inviteRoomCatSelect = document.getElementById("inviteRoomCatSelect");
   const inviteCreateSubmitBtn = document.getElementById("inviteCreateSubmitBtn");
   const inviteActiveList = document.getElementById("inviteActiveList");
+
+  const GAME_INVITE_LABELS = {
+    chess: "chess",
+    pong: "ping pong",
+    ttt: "tic-tac-toe",
+    c4: "connect 4",
+  };
 
   const zonePopover = document.getElementById("zonePopover");
   const zonePopoverTitle = document.getElementById("zonePopoverTitle");
@@ -1477,6 +1489,60 @@
     scheduleChatEntryVanish(card);
   }
 
+  function appendGameInviteCard(userId, authorName, gameKey, matchId) {
+    if (!chatMessagesEl || state.mutedUsers.has(userId)) return;
+    const gameLabel = GAME_INVITE_LABELS[gameKey];
+    if (!gameLabel) return;
+    const safeMatchId =
+      typeof matchId === "string" && /^[a-z0-9_-]{2,24}$/i.test(matchId)
+        ? matchId
+        : "main";
+
+    const card = document.createElement("div");
+    card.className = "lobby-invite-card";
+    card.dataset.userId = userId;
+
+    const copy = document.createElement("div");
+    copy.className = "lobby-invite-copy";
+
+    const who = document.createElement("div");
+    who.className = "lobby-invite-who";
+    who.textContent = `${authorName} invited to game`;
+
+    const title = document.createElement("div");
+    title.className = "lobby-invite-title";
+    title.textContent = gameLabel;
+
+    copy.appendChild(who);
+    copy.appendChild(title);
+
+    const playBtn = document.createElement("button");
+    playBtn.type = "button";
+    playBtn.className = "aqua-button aqua-button-blue lobby-invite-join";
+    playBtn.textContent = "play";
+    playBtn.addEventListener("click", () => {
+      MacSfx.click();
+      if (!state.profile) {
+        openAvatarModal();
+        return;
+      }
+      if (state.currentRoom !== "games") {
+        switchLobbyRoom("games");
+      }
+      if (window.HngtGames && typeof window.HngtGames.openGame === "function") {
+        window.HngtGames.openGame(gameKey, safeMatchId, { autoJoin: true });
+      }
+    });
+
+    card.appendChild(copy);
+    card.appendChild(playBtn);
+    chatMessagesEl.appendChild(card);
+
+    syncChatEmptyState();
+    trimChatHistory();
+    scheduleChatEntryVanish(card);
+  }
+
   // =========================================================================
   // Hover Flag / Report Modal Controller
   // =========================================================================
@@ -1597,6 +1663,19 @@
     }
   }
 
+  function syncInviteControlForRoom(room) {
+    const isGames = room === "games";
+    if (inviteIconVideo) inviteIconVideo.hidden = isGames;
+    if (inviteIconGame) inviteIconGame.hidden = !isGames;
+    if (inviteBtn) {
+      inviteBtn.title = isGames ? "invite to game" : "invite to video room";
+      inviteBtn.setAttribute(
+        "aria-label",
+        isGames ? "Invite lobby to a game" : "Invite lobby to a video room"
+      );
+    }
+  }
+
   function switchLobbyRoom(nextRoom) {
     const target = nextRoom === "games" ? "games" : "lounge";
     if (target === state.currentRoom) return;
@@ -1604,6 +1683,7 @@
     closeZonePopover();
     closeInvitePopover();
     state.currentRoom = target;
+    syncInviteControlForRoom(target);
     state.selfStatus = "";
     state.selfPos = { x: 50, y: 72 };
 
@@ -2267,6 +2347,25 @@
       showSpeechBubble(payload.id, `join ${safeTitle}!`, false);
     });
 
+    channel.on("broadcast", { event: "game_invite" }, ({ payload }) => {
+      if (!payload || !payload.id || payload.id === state.selfId) return;
+      if (state.mutedUsers.has(payload.id)) return;
+      const gameKey = GAME_INVITE_LABELS[payload.game] ? payload.game : "";
+      if (!gameKey) return;
+      const matchId =
+        typeof payload.matchId === "string" && /^[a-z0-9_-]{2,24}$/i.test(payload.matchId)
+          ? payload.matchId
+          : "main";
+      const sender = state.users.get(payload.id);
+      const senderName =
+        (sender && sender.name) ||
+        censorText(String(payload.name || "guest")).slice(0, 14) ||
+        "guest";
+      MacSfx.receive();
+      appendGameInviteCard(payload.id, senderName, gameKey, matchId);
+      showSpeechBubble(payload.id, `play ${GAME_INVITE_LABELS[gameKey]}?`, false);
+    });
+
     channel.subscribe((status) => {
       if (status === "SUBSCRIBED") {
         state.channelReady = true;
@@ -2405,16 +2504,59 @@
     }
   }
 
+  function sendGameInvite(gameKey, matchId) {
+    if (!state.profile || !GAME_INVITE_LABELS[gameKey]) return false;
+    const now = Date.now();
+    if (now - state.lastInviteSentAt < INVITE_COOLDOWN_MS) {
+      MacSfx.reject();
+      return false;
+    }
+    state.lastInviteSentAt = now;
+    const safeMatchId =
+      typeof matchId === "string" && /^[a-z0-9_-]{2,24}$/i.test(matchId)
+        ? matchId
+        : `m-${Math.random().toString(36).slice(2, 7)}`;
+
+    MacSfx.send();
+    closeInvitePopover();
+    appendGameInviteCard(state.selfId, state.profile.name, gameKey, safeMatchId);
+    showSpeechBubble(state.selfId, `play ${GAME_INVITE_LABELS[gameKey]}?`, false);
+
+    if (state.channel && state.channelReady) {
+      state.channel.send({
+        type: "broadcast",
+        event: "game_invite",
+        payload: {
+          id: state.selfId,
+          name: state.profile.name,
+          game: gameKey,
+          matchId: safeMatchId,
+        },
+      });
+    }
+    return true;
+  }
+
   async function openInvitePopover() {
-    if (!invitePopover || !inviteActiveList) return;
+    if (!invitePopover) return;
     if (!state.profile) {
       openAvatarModal();
       return;
     }
     closeZonePopover();
 
+    const isGames = state.currentRoom === "games";
+    if (invitePopoverTitle) {
+      invitePopoverTitle.textContent = isGames
+        ? "invite lobby to game"
+        : "invite lobby to video room";
+    }
+    if (inviteVideoSection) inviteVideoSection.hidden = isGames;
+    if (inviteGameSection) inviteGameSection.hidden = !isGames;
+
     invitePopover.hidden = false;
     if (inviteBtn) inviteBtn.classList.add("is-active");
+    if (isGames || !inviteActiveList) return;
     inviteActiveList.innerHTML = `<div class="zone-room-sub">loading...</div>`;
 
     const allRooms = await fetchCachedRooms();
@@ -2471,6 +2613,24 @@
         e.stopPropagation();
         MacSfx.click();
         closeInvitePopover();
+      });
+    }
+    if (inviteGameSection) {
+      inviteGameSection.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-invite-game]");
+        if (!btn) return;
+        e.stopPropagation();
+        if (!state.profile) {
+          openAvatarModal();
+          return;
+        }
+        const gameKey = btn.getAttribute("data-invite-game");
+        if (!GAME_INVITE_LABELS[gameKey]) return;
+        const matchId = `m-${Math.random().toString(36).slice(2, 7)}`;
+        if (window.HngtGames && typeof window.HngtGames.openGame === "function") {
+          window.HngtGames.openGame(gameKey, matchId, { autoJoin: true, create: true });
+        }
+        sendGameInvite(gameKey, matchId);
       });
     }
     if (inviteInstantToggleBtn && inviteCreateForm) {
@@ -3029,6 +3189,7 @@
     setupReportModal();
     setupReactions();
     setupInvitePicker();
+    syncInviteControlForRoom(state.currentRoom);
     setupStageInteraction();
     setupKeyboardWalking();
     setupZones();
@@ -3137,6 +3298,12 @@
       },
       postSystemLine(text) {
         appendSystemLine(text);
+      },
+      sendGameInvite(gameKey, matchId) {
+        return sendGameInvite(gameKey, matchId);
+      },
+      switchRoom(room) {
+        switchLobbyRoom(room);
       },
     };
 

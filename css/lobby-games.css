@@ -61,33 +61,33 @@
   display: none;
 }
 
-/* Game Room Interactive Zones */
+/* Game Room Interactive Zones (Flat Top-Down Rectangular Match) */
 .lobby-zone-chess {
-  left: 16%;
-  top: 29%;
-  width: 20%;
-  height: 18%;
+  left: 9%;
+  top: 17%;
+  width: 23%;
+  height: 22%;
 }
 
 .lobby-zone-pong {
-  left: 67%;
-  top: 28%;
+  left: 72%;
+  top: 18%;
   width: 17%;
-  height: 29%;
+  height: 34%;
 }
 
 .lobby-zone-ttt {
-  left: 10%;
-  top: 62%;
-  width: 25%;
-  height: 18%;
+  left: 7%;
+  top: 61%;
+  width: 21%;
+  height: 26%;
 }
 
 .lobby-zone-c4 {
-  left: 66%;
+  left: 75%;
   top: 61%;
-  width: 24%;
-  height: 19%;
+  width: 20%;
+  height: 26%;
 }
 
 /* Shared Classic Mac Game Modal */
@@ -132,6 +132,17 @@
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.invite-game-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lobby-invite-btn svg[hidden],
+.invite-popover-body [hidden] {
+  display: none;
 }
 
 .game-players-bar {

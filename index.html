@@ -40,8 +40,8 @@
     <link rel="stylesheet" href="css/aqua-system.css" />
     <link rel="stylesheet" href="css/layout.css?v=2" />
     <link rel="stylesheet" href="css/components.css" />
-    <link rel="stylesheet" href="css/lobby.css?v=10" />
-    <link rel="stylesheet" href="css/lobby-games.css?v=2" />
+    <link rel="stylesheet" href="css/lobby.css?v=11" />
+    <link rel="stylesheet" href="css/lobby-games.css?v=3" />
   </head>
   <body class="lobby-page">
     <!-- Top Apple Pinstripe Header Area -->
@@ -391,10 +391,10 @@
                 </div>
               </div>
 
-              <!-- 1-Click Room Invite Picker -->
+              <!-- 1-Click Room / Game Invite Picker -->
               <div class="invite-popover" id="invitePopover" hidden>
                 <div class="invite-popover-head">
-                  <span>invite lobby to video room</span>
+                  <span id="invitePopoverTitle">invite lobby to video room</span>
                   <button
                     type="button"
                     class="zone-popover-close"
@@ -405,43 +405,63 @@
                   </button>
                 </div>
                 <div class="invite-popover-body">
-                  <button
-                    type="button"
-                    class="aqua-button aqua-button-blue invite-instant-btn"
-                    id="inviteInstantToggleBtn"
-                  >
-                    + start instant video room
-                  </button>
-                  <form class="invite-create-form" id="inviteCreateForm" hidden>
-                    <input
-                      type="text"
-                      id="inviteRoomTitleInput"
-                      class="invite-create-input"
-                      maxlength="20"
-                      placeholder="room title (e.g. chill tunes)"
-                      aria-label="Room title"
-                      required
-                    />
-                    <select
-                      id="inviteRoomCatSelect"
-                      class="invite-create-select"
-                      aria-label="Room category"
-                    >
-                      <option value="Casual Chat">casual chat</option>
-                      <option value="Study Together">study together</option>
-                      <option value="Music & Chill">music &amp; chill</option>
-                      <option value="Gaming">gaming</option>
-                    </select>
+                  <div id="inviteVideoSection">
                     <button
-                      type="submit"
+                      type="button"
                       class="aqua-button aqua-button-blue invite-instant-btn"
-                      id="inviteCreateSubmitBtn"
+                      id="inviteInstantToggleBtn"
                     >
-                      create &amp; invite
+                      + start instant video room
                     </button>
-                  </form>
-                  <div class="invite-divider">or pick an active room</div>
-                  <div id="inviteActiveList"></div>
+                    <form class="invite-create-form" id="inviteCreateForm" hidden>
+                      <input
+                        type="text"
+                        id="inviteRoomTitleInput"
+                        class="invite-create-input"
+                        maxlength="20"
+                        placeholder="room title (e.g. chill tunes)"
+                        aria-label="Room title"
+                        required
+                      />
+                      <select
+                        id="inviteRoomCatSelect"
+                        class="invite-create-select"
+                        aria-label="Room category"
+                      >
+                        <option value="Casual Chat">casual chat</option>
+                        <option value="Study Together">study together</option>
+                        <option value="Music & Chill">music &amp; chill</option>
+                        <option value="Gaming">gaming</option>
+                      </select>
+                      <button
+                        type="submit"
+                        class="aqua-button aqua-button-blue invite-instant-btn"
+                        id="inviteCreateSubmitBtn"
+                      >
+                        create &amp; invite
+                      </button>
+                    </form>
+                    <div class="invite-divider">or pick an active room</div>
+                    <div id="inviteActiveList"></div>
+                  </div>
+                  <div id="inviteGameSection" class="invite-game-list" hidden>
+                    <button type="button" class="invite-pick-btn" data-invite-game="chess">
+                      <span class="invite-pick-title">chess</span>
+                      <span class="invite-pick-cat">2p table</span>
+                    </button>
+                    <button type="button" class="invite-pick-btn" data-invite-game="pong">
+                      <span class="invite-pick-title">ping pong</span>
+                      <span class="invite-pick-cat">2p table</span>
+                    </button>
+                    <button type="button" class="invite-pick-btn" data-invite-game="ttt">
+                      <span class="invite-pick-title">tic-tac-toe</span>
+                      <span class="invite-pick-cat">2p table</span>
+                    </button>
+                    <button type="button" class="invite-pick-btn" data-invite-game="c4">
+                      <span class="invite-pick-title">connect 4</span>
+                      <span class="invite-pick-cat">2p table</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -454,6 +474,7 @@
                   aria-label="Invite lobby to a video room"
                 >
                   <svg
+                    id="inviteIconVideo"
                     width="14"
                     height="14"
                     viewBox="0 0 24 24"
@@ -468,6 +489,27 @@
                       d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"
                     />
                     <rect x="2" y="6" width="14" height="12" rx="2" />
+                  </svg>
+                  <svg
+                    id="inviteIconGame"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    hidden
+                  >
+                    <line x1="6" x2="10" y1="11" y2="11" />
+                    <line x1="8" x2="8" y1="9" y2="13" />
+                    <line x1="15" x2="15.01" y1="12" y2="12" />
+                    <line x1="18" x2="18.01" y1="10" y2="10" />
+                    <path
+                      d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"
+                    />
                   </svg>
                 </button>
                 <input
@@ -910,7 +952,7 @@
     <script src="js/validation.js?v=5"></script>
     <script src="js/footer-modals.js"></script>
     <script src="js/vendor/chess.min.js"></script>
-    <script src="js/lobby.js?v=14"></script>
-    <script src="js/lobby-games.js?v=2"></script>
+    <script src="js/lobby.js?v=15"></script>
+    <script src="js/lobby-games.js?v=3"></script>
   </body>
 </html>
