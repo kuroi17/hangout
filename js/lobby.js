@@ -134,6 +134,8 @@
     pong: "ping pong",
     ttt: "tic-tac-toe",
     c4: "connect 4",
+    tetris: "tetris",
+    bomber: "bomb man",
   };
 
   const zonePopover = document.getElementById("zonePopover");
@@ -291,6 +293,7 @@
     pendingDeepLinkGame: null, // { game, matchId } from ?game=chess&table=m-xxx
     selfPos: { x: 50, y: 58 },
     selfStatus: "",
+    selfGameStatus: "",
     users: new Map(),
     gameListeners: [],
     presenceListeners: [],
@@ -1655,7 +1658,7 @@
     state.currentRoom = target;
     syncInviteControlForRoom(target);
     state.selfStatus = "";
-    state.selfPos = { x: 50, y: 72 };
+    state.selfPos = target === "games" ? { x: 50, y: 50 } : { x: 50, y: 72 };
 
     if (stageEl) {
       stageEl.dataset.room = target;
@@ -1712,7 +1715,7 @@
     const clampedY = clamp(Number(y) || 58, FLOOR_BOUNDS.minY, FLOOR_BOUNDS.maxY);
     const safeName = censorText(String(name || "guest")).slice(0, 14) || "guest";
     const safeAvatar = isValidAvatarValue(avatar) ? avatar : "preset:bean";
-    const safeStatus = typeof status === "string" ? status.trim().slice(0, 14) : undefined;
+    const safeStatus = typeof status === "string" ? status.trim().slice(0, 20) : undefined;
     const safeRoom = room === "games" || room === "lounge" ? room : undefined;
 
     let user = state.users.get(id);
@@ -1767,6 +1770,8 @@
         stepInterval: null,
         bubbleEl: null,
         bubbleTimer: null,
+        leaveTimer: null,
+        lastBroadcastAt: 0,
       };
       state.users.set(id, user);
       img.src = resolveAvatarSrc(user);
@@ -1774,6 +1779,10 @@
       return;
     }
 
+    if (user.leaveTimer) {
+      clearTimeout(user.leaveTimer);
+      user.leaveTimer = null;
+    }
     user.name = safeName;
     user.avatar = safeAvatar;
     if (safeRoom !== undefined) {
@@ -1844,6 +1853,7 @@
     if (user.walkTimer) clearTimeout(user.walkTimer);
     if (user.stepInterval) clearInterval(user.stepInterval);
     if (user.bubbleTimer) clearTimeout(user.bubbleTimer);
+    if (user.leaveTimer) clearTimeout(user.leaveTimer);
     if (user.el && user.el.parentNode) user.el.parentNode.removeChild(user.el);
     state.users.delete(id);
     updateLobbyCountBadge();
@@ -2116,6 +2126,10 @@
 
   async function trackSelfPresence() {
     if (!state.channel || !state.channelReady || !state.profile) return;
+    if (state.presenceSyncTimer) {
+      clearTimeout(state.presenceSyncTimer);
+      state.presenceSyncTimer = null;
+    }
     const avatarPayload =
       typeof state.profile.avatar === "string" &&
       state.profile.avatar.length <= MAX_CUSTOM_AVATAR_BYTES
@@ -2219,6 +2233,18 @@
 
         const existing = state.users.get(meta.id);
         const isNewArrival = !existing && state.hasSyncedPresence;
+        const freshBroadcast =
+          existing && Date.now() - (existing.lastBroadcastAt || 0) < 3500;
+        const nextStatus = freshBroadcast
+          ? existing.status
+          : typeof meta.status === "string"
+            ? meta.status
+            : "";
+        const nextRoom = freshBroadcast
+          ? existing.room
+          : meta.room === "games"
+            ? "games"
+            : "lounge";
         upsertAvatar(
           meta.id,
           meta.name,
@@ -2227,8 +2253,8 @@
           existing ? existing.y : meta.y,
           false,
           false,
-          typeof meta.status === "string" ? meta.status : "",
-          meta.room === "games" ? "games" : "lounge"
+          nextStatus,
+          nextRoom
         );
 
         if (isNewArrival && !state.mutedUsers.has(meta.id)) {
@@ -2240,7 +2266,23 @@
 
       Array.from(state.users.keys()).forEach((uid) => {
         if (!activeIds.has(uid)) {
-          removeAvatar(uid);
+          const u = state.users.get(uid);
+          if (u && !u.leaveTimer) {
+            u.leaveTimer = setTimeout(() => {
+              u.leaveTimer = null;
+              const pNow = channel.presenceState() || {};
+              if (pNow[uid] && pNow[uid].length) return;
+              removeAvatar(uid);
+              const remainingIds = new Set(state.users.keys());
+              state.presenceListeners.forEach((fn) => {
+                try {
+                  fn(remainingIds);
+                } catch (err) {
+                  // Ignore listener error
+                }
+              });
+            }, 1600);
+          }
         }
       });
 
@@ -2281,6 +2323,8 @@
         typeof payload.status === "string" ? payload.status : "",
         payload.room === "games" ? "games" : payload.room === "lounge" ? "lounge" : undefined
       );
+      const updated = state.users.get(payload.id);
+      if (updated) updated.lastBroadcastAt = Date.now();
     });
 
     channel.on("broadcast", { event: "reaction" }, ({ payload }) => {
@@ -2828,7 +2872,7 @@
         const seatCheck =
           state.currentRoom === "lounge"
             ? resolveSeatSnap(nextX, nextY, false)
-            : { x: nextX, y: nextY, status: "" };
+            : { x: nextX, y: nextY, status: state.selfGameStatus || "" };
         state.selfStatus = seatCheck.status;
         const selfUser = state.users.get(state.selfId);
         if (selfUser) {
@@ -2930,7 +2974,7 @@
       const snapped =
         state.currentRoom === "lounge"
           ? resolveSeatSnap(rawX, rawY, true)
-          : { x: rawX, y: rawY, status: "" };
+          : { x: rawX, y: rawY, status: state.selfGameStatus || "" };
 
       state.selfPos = { x: snapped.x, y: snapped.y };
       state.selfStatus = snapped.status;
@@ -3383,6 +3427,27 @@
       },
       switchRoom(room) {
         switchLobbyRoom(room);
+      },
+      setActivityStatus(nextStatus) {
+        const clean = String(nextStatus || "").trim().slice(0, 20);
+        if (state.selfGameStatus === clean && state.selfStatus === clean) return;
+        state.selfGameStatus = clean;
+        state.selfStatus = clean;
+        const selfUser = state.users.get(state.selfId);
+        if (selfUser && state.profile) {
+          upsertAvatar(
+            state.selfId,
+            state.profile.name,
+            state.profile.avatar,
+            state.selfPos.x,
+            state.selfPos.y,
+            false,
+            false,
+            clean,
+            state.currentRoom
+          );
+        }
+        broadcastSelfMove(true);
       },
     };
 

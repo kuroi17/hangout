@@ -3,6 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem("hngt_theme_v1") === "dark") {
+            document.documentElement.dataset.theme = "dark";
+          }
+        } catch (e) {}
+      })();
+    </script>
     <meta
       name="google-site-verification"
       content="LO-kAIqnjbxQQhnc4I8vdUYivcyQtpCB_O0X_POD4fg"
@@ -38,10 +47,11 @@
 
     <!-- Apple Aqua Stylesheets -->
     <link rel="stylesheet" href="css/aqua-system.css" />
-    <link rel="stylesheet" href="css/layout.css?v=2" />
+    <link rel="stylesheet" href="css/layout.css?v=3" />
     <link rel="stylesheet" href="css/components.css" />
-    <link rel="stylesheet" href="css/lobby.css?v=13" />
-    <link rel="stylesheet" href="css/lobby-games.css?v=6" />
+    <link rel="stylesheet" href="css/lobby.css?v=14" />
+    <link rel="stylesheet" href="css/lobby-games.css?v=7" />
+    <link rel="stylesheet" href="css/dark-mode.css?v=2" />
   </head>
   <body class="lobby-page">
     <!-- Top Apple Pinstripe Header Area -->
@@ -182,6 +192,54 @@
               </button>
               <button
                 type="button"
+                class="aqua-button aqua-button-platinum lobby-icon-btn"
+                id="themeToggleBtn"
+                data-theme-toggle
+                title="switch to dark mode"
+                aria-label="Switch to dark mode"
+                aria-pressed="false"
+              >
+                <svg
+                  data-theme-icon="moon"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                </svg>
+                <svg
+                  data-theme-icon="sun"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  hidden
+                  style="display: none"
+                >
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2" />
+                  <path d="M12 20v2" />
+                  <path d="m4.93 4.93 1.41 1.41" />
+                  <path d="m17.66 17.66 1.41 1.41" />
+                  <path d="M2 12h2" />
+                  <path d="M20 12h2" />
+                  <path d="m6.34 17.66-1.41 1.41" />
+                  <path d="m19.07 4.93-1.41 1.41" />
+                </svg>
+              </button>
+              <button
+                type="button"
                 class="aqua-button aqua-button-platinum lobby-edit-btn"
                 id="editAvatarBtn"
               >
@@ -245,7 +303,7 @@
                   <span class="lobby-zone-tag">gaming</span>
                 </button>
 
-                <!-- Game Room: 4 Classic Notion B&W Game Tables -->
+                <!-- Game Room: 6 Classic Notion B&W Game Tables -->
                 <button
                   type="button"
                   class="lobby-zone lobby-zone-chess"
@@ -256,6 +314,18 @@
                 >
                   <span class="lobby-zone-live" data-game-live="chess" hidden></span>
                   <span class="lobby-zone-tag">chess</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="lobby-zone lobby-zone-tetris"
+                  data-room-zone="games"
+                  data-game-table="tetris"
+                  aria-label="Play Tetris"
+                  hidden
+                >
+                  <span class="lobby-zone-live" data-game-live="tetris" hidden></span>
+                  <span class="lobby-zone-tag">tetris</span>
                 </button>
 
                 <button
@@ -280,6 +350,18 @@
                 >
                   <span class="lobby-zone-live" data-game-live="ttt" hidden></span>
                   <span class="lobby-zone-tag">tic-tac-toe</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="lobby-zone lobby-zone-bomber"
+                  data-room-zone="games"
+                  data-game-table="bomber"
+                  aria-label="Play Bomb Man"
+                  hidden
+                >
+                  <span class="lobby-zone-live" data-game-live="bomber" hidden></span>
+                  <span class="lobby-zone-tag">bomb man</span>
                 </button>
 
                 <button
@@ -449,6 +531,14 @@
                     <button type="button" class="invite-pick-btn" data-invite-game="c4">
                       <span class="invite-pick-title">connect 4</span>
                       <span class="invite-pick-cat">2p table</span>
+                    </button>
+                    <button type="button" class="invite-pick-btn" data-invite-game="tetris">
+                      <span class="invite-pick-title">tetris</span>
+                      <span class="invite-pick-cat">2p battle</span>
+                    </button>
+                    <button type="button" class="invite-pick-btn" data-invite-game="bomber">
+                      <span class="invite-pick-title">bomb man</span>
+                      <span class="invite-pick-cat">2p arena</span>
                     </button>
                   </div>
                 </div>
@@ -962,10 +1052,11 @@
     <script src="js/supabase.js?v=6"></script>
     <script src="js/device-guard.js"></script>
     <script src="js/validation.js?v=6"></script>
+    <script src="js/theme.js?v=1"></script>
     <script src="js/bgm.js?v=2"></script>
     <script src="js/footer-modals.js?v=2"></script>
     <script src="js/vendor/chess.min.js"></script>
-    <script src="js/lobby.js?v=20"></script>
-    <script src="js/lobby-games.js?v=8"></script>
+    <script src="js/lobby.js?v=22"></script>
+    <script src="js/lobby-games.js?v=9"></script>
   </body>
 </html>

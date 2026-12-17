@@ -6,6 +6,9 @@
     <script>
       (function () {
         try {
+          if (localStorage.getItem("hngt_theme_v1") === "dark") {
+            document.documentElement.dataset.theme = "dark";
+          }
           var p = new URLSearchParams(window.location.search);
           if (p.has("room") || p.has("manage")) return;
           if (!localStorage.getItem("hngt_lobby_profile_v1")) {
@@ -35,24 +38,25 @@
 
     <!-- Apple Aqua Stylesheets -->
     <link rel="stylesheet" href="css/aqua-system.css" />
-    <link rel="stylesheet" href="css/layout.css?v=3" />
+    <link rel="stylesheet" href="css/layout.css?v=4" />
     <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/dark-mode.css?v=2" />
 
     <!-- Open Graph / Facebook / Messenger Meta Tags -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="hngt" />
-    <meta property="og:url" content="https://hangouttt.me/" />
-    <meta property="og:title" content="hngt — Join. Talk. Leave." />
+    <meta property="og:url" content="https://hangouttt.me/directory" />
+    <meta property="og:title" content="hngt Directory — Browse Live Hangouts" />
     <meta
       property="og:description"
-      content="Free zero-account public video rooms for study sessions, coding buddies, gaming, and casual conversations. Instant rooms, no signups."
+      content="Browse live zero-account public video rooms for studying together, music &amp; chill, gaming, and casual chat."
     />
     <meta
       property="og:image"
-      content="https://hangouttt.me/assets/og-image.png"
+      content="https://hangouttt.me/assets/og-directory.png"
     />
-    <meta property="og:image:width" content="1024" />
-    <meta property="og:image:height" content="575" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
       content="hngt — Zero-Account Public Video Room Directory"
@@ -60,15 +64,15 @@
 
     <!-- Twitter Card Meta Tags -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:url" content="https://hangouttt.me/" />
-    <meta name="twitter:title" content="hngt — Join. Talk. Leave." />
+    <meta name="twitter:url" content="https://hangouttt.me/directory" />
+    <meta name="twitter:title" content="hngt Directory — Browse Live Hangouts" />
     <meta
       name="twitter:description"
-      content="Free zero-account public video rooms for study sessions, coding buddies, gaming, and casual conversations. Instant rooms, no signups."
+      content="Browse live zero-account public video rooms for studying together, music &amp; chill, gaming, and casual chat."
     />
     <meta
       name="twitter:image"
-      content="https://hangouttt.me/assets/og-image.png"
+      content="https://hangouttt.me/assets/og-directory.png"
     />
 
     <!-- Structured Data (JSON-LD) -->
@@ -332,6 +336,54 @@
                 />
                 <line x1="22" x2="16" y1="9" y2="15" />
                 <line x1="16" x2="22" y1="9" y2="15" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="aqua-button aqua-button-platinum dir-bgm-btn dir-theme-btn"
+              id="dirThemeToggleBtn"
+              data-theme-toggle
+              title="switch to dark mode"
+              aria-label="Switch to dark mode"
+              aria-pressed="false"
+            >
+              <svg
+                data-theme-icon="moon"
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+              <svg
+                data-theme-icon="sun"
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                hidden
+                style="display: none"
+              >
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2" />
+                <path d="M12 20v2" />
+                <path d="m4.93 4.93 1.41 1.41" />
+                <path d="m17.66 17.66 1.41 1.41" />
+                <path d="M2 12h2" />
+                <path d="M20 12h2" />
+                <path d="m6.34 17.66-1.41 1.41" />
+                <path d="m19.07 4.93-1.41 1.41" />
               </svg>
             </button>
           </div>
@@ -1391,6 +1443,7 @@
     <script src="js/room-manager.js"></script>
 
     <!-- Client-side Application Scripts -->
+    <script src="js/theme.js?v=1"></script>
     <script src="js/bgm.js?v=2"></script>
     <script src="js/footer-modals.js?v=2"></script>
     <script src="js/app.js?v=4"></script>

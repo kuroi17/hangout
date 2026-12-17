@@ -69,6 +69,13 @@
   height: 22%;
 }
 
+.lobby-zone-tetris {
+  left: 41%;
+  top: 18%;
+  width: 18%;
+  height: 21%;
+}
+
 .lobby-zone-pong {
   left: 72%;
   top: 18%;
@@ -83,6 +90,13 @@
   height: 26%;
 }
 
+.lobby-zone-bomber {
+  left: 38%;
+  top: 64%;
+  width: 24%;
+  height: 22%;
+}
+
 .lobby-zone-c4 {
   left: 75%;
   top: 61%;
@@ -93,6 +107,19 @@
 /* Shared Classic Mac Game Modal */
 .lobby-game-window {
   max-width: 430px;
+  will-change: transform;
+}
+
+@media (min-width: 761px) {
+  .lobby-game-window .modal-titlebar {
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .lobby-game-window.is-dragging .modal-titlebar {
+    cursor: grabbing;
+  }
 }
 
 .lobby-game-window.is-wide {
@@ -436,6 +463,140 @@
 
 .c4-cell:disabled {
   cursor: default;
+}
+
+/* =========================================================================
+   Notion B&W Tetris (10x20 Canvas + Next Preview + Opponent Mini-Board)
+   ========================================================================= */
+
+.tetris-layout {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+}
+
+.tetris-canvas-wrap {
+  width: 200px;
+  aspect-ratio: 1 / 2;
+  border: 2px solid #111111;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.tetris-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tetris-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 112px;
+  flex-shrink: 0;
+}
+
+.tetris-side-card {
+  border: 1px solid #d4d4d8;
+  border-radius: 6px;
+  background: #fafafa;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.tetris-side-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #6b6e76;
+}
+
+.tetris-stat-val {
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #111111;
+  line-height: 1.1;
+}
+
+.tetris-next-canvas {
+  width: 68px;
+  height: 48px;
+  display: block;
+}
+
+.tetris-opp-canvas {
+  width: 84px;
+  height: 168px;
+  border: 1.5px solid #111111;
+  border-radius: 4px;
+  display: block;
+  background: #ffffff;
+}
+
+/* =========================================================================
+   Notion B&W Bomb Man Arena (11x9 Grid + Cross Blast)
+   ========================================================================= */
+
+.bomber-canvas-wrap {
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 11 / 9;
+  border: 2px solid #111111;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.bomber-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Shared Touch / Mini Controls (Shown on touch/narrow viewports) */
+.game-touch-bar {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.game-touch-btn {
+  min-width: 38px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #b8b8be;
+  border-radius: 6px;
+  background: #f4f4f6;
+  color: #111111;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.game-mini-hint {
+  font-size: 10px;
+  color: #6b6e76;
+  text-align: center;
+}
+
+@media (hover: none), (max-width: 760px) {
+  .game-touch-bar {
+    display: flex;
+  }
 }
 
 @media (max-width: 760px) {

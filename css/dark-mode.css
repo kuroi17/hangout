@@ -1,0 +1,662 @@
+/* ==========================================================================
+   hngt — Authentic Mac Graphite Dark Mode (No Neon Slop)
+   Warm neutral charcoal surfaces, brushed graphite chrome, crisp chalk ink.
+   ========================================================================== */
+
+:root[data-theme="dark"] {
+  --bg-canvas: #141518;
+  --bg-stripe-1: #181a1e;
+  --bg-stripe-2: #131518;
+  --card-bg: #1c1e23;
+  --card-border: #32353f;
+  --card-border-subtle: #272a32;
+  --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+
+  --text-primary: #eceef2;
+  --text-secondary: #a4aab6;
+  --text-muted: #767d8b;
+  --text-link: #6ea8fe;
+  --text-link-hover: #9bc4ff;
+
+  --metal-bg-top: #2c2f36;
+  --metal-bg-mid-top: #24272d;
+  --metal-bg-mid-bottom: #1e2026;
+  --metal-bg-bottom: #262930;
+  --metal-border-outer: #3a3e48;
+  --metal-border-inner: rgba(255, 255, 255, 0.08);
+
+  --aqua-plat-top: #32353d;
+  --aqua-plat-mid-top: #282b32;
+  --aqua-plat-mid-bottom: #22252b;
+  --aqua-plat-bottom: #2b2e36;
+  --aqua-plat-border: #434754;
+  --aqua-plat-text: #e6e8ee;
+}
+
+/* Global Pinstripe Header & Apple Tab Bar */
+:root[data-theme="dark"] .pinstripe-header {
+  border-bottom-color: #282b33;
+}
+
+:root[data-theme="dark"] .apple-tab-bar {
+  background: linear-gradient(180deg, #2b2e35 0%, #202329 100%);
+  border-color: #3a3e48;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme="dark"] .apple-tab-logo {
+  color: #f3f4f6;
+  background: linear-gradient(180deg, #2d3038 0%, #21242b 100%);
+  border-right-color: #3a3e48;
+}
+
+:root[data-theme="dark"] .apple-tab-logo:hover {
+  background: linear-gradient(180deg, #353942 0%, #272a32 100%);
+}
+
+:root[data-theme="dark"] .apple-tab-item {
+  border-right-color: #363943;
+}
+
+:root[data-theme="dark"] .apple-tab-link {
+  color: #cfd4de;
+  background: linear-gradient(180deg, #2d3038 0%, #24272e 50%, #1f2228 51%, #272a31 100%);
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.45);
+  border-top-color: rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme="dark"] .apple-tab-link:hover {
+  color: #ffffff;
+  background: linear-gradient(180deg, #353943 0%, #2a2d35 50%, #24272f 51%, #2e313a 100%);
+}
+
+:root[data-theme="dark"] .apple-tab-item.active .apple-tab-link {
+  background: linear-gradient(180deg, #1b1d22 0%, #15171b 50%, #121418 51%, #1a1c21 100%);
+  color: #ffffff;
+  border-top-color: #0e1013;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="dark"] .visitor-counter-badge {
+  background: linear-gradient(180deg, #262930 0%, #1d1f25 100%);
+  border-color: #383c47;
+  color: #c9ced8;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme="dark"] .visitor-counter-value {
+  color: #f3f4f6;
+}
+
+/* Platinum Buttons in Graphite */
+:root[data-theme="dark"] .aqua-button-platinum {
+  color: #e6e8ee;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+:root[data-theme="dark"] .aqua-button-platinum:hover {
+  background: linear-gradient(180deg, #3c404a 0%, #30343d 50%, #292c34 51%, #333741 100%);
+  border-color: #545968;
+  color: #ffffff;
+}
+
+/* Lobby Shell & Titlebar */
+:root[data-theme="dark"] .lobby-window {
+  background: #1a1c21;
+  border-color: #333741;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="dark"] .lobby-titlebar {
+  background: linear-gradient(180deg, #2b2e35 0%, #202329 100%);
+  border-bottom-color: #333741;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme="dark"] .lobby-live-pill {
+  background: linear-gradient(180deg, #1a2d21 0%, #15251b 100%);
+  border-color: #2c5c3d;
+  color: #6ee79a;
+}
+
+:root[data-theme="dark"] .lobby-room-switch {
+  background: linear-gradient(180deg, #17191e 0%, #1e2026 100%);
+  border-color: #383c47;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="dark"] .lobby-room-tab {
+  color: #9ba1ae;
+}
+
+:root[data-theme="dark"] .lobby-room-tab:hover {
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .lobby-room-tab.is-active {
+  background: linear-gradient(180deg, #363a44 0%, #2a2d35 100%);
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+:root[data-theme="dark"] .lobby-icon-btn {
+  color: #d4d8e0;
+}
+
+:root[data-theme="dark"] .lobby-icon-btn.is-muted {
+  color: #6b7280;
+}
+
+/* Lobby Stage & B&W Ink Room (Invert ONLY the ::before ink backdrop — avatars & emojis stay full color!) */
+:root[data-theme="dark"] .lobby-body,
+:root[data-theme="dark"] .lobby-stage-wrap,
+:root[data-theme="dark"] .lobby-stage {
+  background: #121212;
+}
+
+:root[data-theme="dark"] .lobby-stage::before {
+  filter: invert(0.905) contrast(1.06);
+}
+
+:root[data-theme="dark"] .lobby-zone:hover,
+:root[data-theme="dark"] .lobby-zone:focus-visible,
+:root[data-theme="dark"] .lobby-zone.is-active {
+  border-color: rgba(110, 168, 254, 0.65);
+  background: rgba(110, 168, 254, 0.09);
+}
+
+:root[data-theme="dark"] .lobby-zone-tag {
+  color: #eceef2;
+  background: rgba(24, 26, 31, 0.94);
+  border-color: #4a4f5e;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+:root[data-theme="dark"] .lobby-zone-live {
+  background: linear-gradient(180deg, #1b3123 0%, #16281c 100%);
+  border-color: #2f6944;
+  color: #74e89e;
+}
+
+:root[data-theme="dark"] .lobby-walk-ripple {
+  border-color: #e4e7ee;
+}
+
+:root[data-theme="dark"] .lobby-avatar-name {
+  color: #e6e8ee;
+  background: rgba(26, 28, 34, 0.94);
+  border-color: #404552;
+}
+
+:root[data-theme="dark"] .lobby-avatar.is-self .lobby-avatar-name {
+  color: #8ab8ff;
+  border-color: #365c96;
+  background: rgba(22, 33, 52, 0.96);
+}
+
+:root[data-theme="dark"] .lobby-avatar-status {
+  color: #b7c0cf;
+  background: rgba(26, 28, 34, 0.92);
+  border-color: #3c4250;
+}
+
+:root[data-theme="dark"] .lobby-bubble {
+  background: #23262e;
+  color: #f3f4f6;
+  border-color: #555b6b;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
+}
+
+:root[data-theme="dark"] .lobby-bubble::after {
+  border-color: #555b6b transparent transparent transparent;
+}
+
+:root[data-theme="dark"] .lobby-reaction-bar {
+  background: rgba(28, 30, 36, 0.94);
+  border-color: #383c47;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="dark"] [data-reaction="music"] img {
+  filter: invert(0.92);
+}
+
+:root[data-theme="dark"] .lobby-reaction-btn:hover {
+  background: #2c303a;
+}
+
+/* Lobby Chat Panel */
+:root[data-theme="dark"] .lobby-chat-panel {
+  background: #191b20;
+  border-left-color: #2c2f38;
+  border-top-color: #2c2f38;
+}
+
+:root[data-theme="dark"] .lobby-chat-empty,
+:root[data-theme="dark"] .lobby-chat-system {
+  color: #79808f;
+}
+
+:root[data-theme="dark"] .lobby-chat-row {
+  color: #dfe2e8;
+}
+
+:root[data-theme="dark"] .lobby-chat-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+:root[data-theme="dark"] .lobby-chat-author {
+  color: #f3f4f6;
+}
+
+:root[data-theme="dark"] .lobby-chat-author.is-self {
+  color: #7ab0ff;
+}
+
+:root[data-theme="dark"] .lobby-invite-card {
+  background: linear-gradient(180deg, #232732 0%, #1d212b 100%);
+  border-color: #364156;
+}
+
+:root[data-theme="dark"] .lobby-invite-who {
+  color: #8fa3c2;
+}
+
+:root[data-theme="dark"] .lobby-invite-title {
+  color: #f3f4f6;
+}
+
+:root[data-theme="dark"] .lobby-chatbar {
+  background: linear-gradient(180deg, #24272e 0%, #1d1f25 100%);
+  border-top-color: #2e323c;
+}
+
+:root[data-theme="dark"] .lobby-chat-input {
+  background: #131519;
+  color: #f1f3f7;
+  border-color: #3a3e49;
+}
+
+:root[data-theme="dark"] .lobby-chat-input::placeholder {
+  color: #6b7280;
+}
+
+:root[data-theme="dark"] .lobby-invite-btn {
+  color: #d4d8e0;
+}
+
+/* Popovers & Modals */
+:root[data-theme="dark"] .zone-popover,
+:root[data-theme="dark"] .invite-popover,
+:root[data-theme="dark"] .modal-window,
+:root[data-theme="dark"] .aqua-dropdown-menu {
+  background: #1e2026;
+  border-color: #3c404c;
+  color: #eceef2;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme="dark"] .zone-popover-head,
+:root[data-theme="dark"] .invite-popover-head,
+:root[data-theme="dark"] .modal-titlebar {
+  background: linear-gradient(180deg, #2c2f37 0%, #22252c 100%);
+  border-bottom-color: #383c47;
+  color: #f3f4f6;
+}
+
+:root[data-theme="dark"] .modal-title,
+:root[data-theme="dark"] .zone-popover-title {
+  color: #f3f4f6;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="dark"] .modal-footer {
+  background: #191b20;
+  border-top-color: #2e323c;
+}
+
+:root[data-theme="dark"] .modal-body,
+:root[data-theme="dark"] .modal-body p,
+:root[data-theme="dark"] .rules-list,
+:root[data-theme="dark"] .rules-list li {
+  color: #d6dae3;
+}
+
+:root[data-theme="dark"] .modal-body strong,
+:root[data-theme="dark"] .rules-list strong {
+  color: #f5f6fa;
+}
+
+:root[data-theme="dark"] .zone-popover-close {
+  color: #a4aab6;
+}
+
+:root[data-theme="dark"] .zone-popover-close:hover {
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .zone-room-row {
+  border-bottom-color: #2c2f38;
+}
+
+:root[data-theme="dark"] .zone-room-title,
+:root[data-theme="dark"] .invite-pick-title {
+  color: #f3f4f6;
+}
+
+:root[data-theme="dark"] .zone-room-sub,
+:root[data-theme="dark"] .invite-pick-cat,
+:root[data-theme="dark"] .invite-divider {
+  color: #8f96a4;
+}
+
+:root[data-theme="dark"] .invite-pick-btn,
+:root[data-theme="dark"] .aqua-dropdown-item {
+  background: #252830;
+  border-color: #363a45;
+  color: #e4e7ee;
+}
+
+:root[data-theme="dark"] .invite-pick-btn:hover,
+:root[data-theme="dark"] .aqua-dropdown-item:hover,
+:root[data-theme="dark"] .aqua-dropdown-item.is-selected {
+  background: #2a3447;
+  border-color: #4c6ea3;
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .form-input,
+:root[data-theme="dark"] .form-select,
+:root[data-theme="dark"] .form-textarea,
+:root[data-theme="dark"] .beveled-search-input,
+:root[data-theme="dark"] .invite-create-input,
+:root[data-theme="dark"] .invite-create-select {
+  background: #14161a;
+  border-color: #3b404c;
+  color: #f1f3f7;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="dark"] .form-label {
+  color: #d6dae2;
+}
+
+/* Avatar Setup Sketchpad stays clean crisp white paper inside modal so black ink stays visible while drawing */
+:root[data-theme="dark"] .avatar-carousel,
+:root[data-theme="dark"] .sketchpad-frame {
+  border-color: #434857;
+}
+
+:root[data-theme="dark"] .sketchpad-tool-btn {
+  background: #272a32;
+  border-color: #3e4250;
+  color: #d5d9e2;
+}
+
+:root[data-theme="dark"] .sketchpad-tool-btn.is-active {
+  background: #233859;
+  border-color: #4f85dc;
+  color: #9dc3ff;
+}
+
+/* Directory & Cards */
+:root[data-theme="dark"] .category-tab {
+  color: #cfd4de;
+  background: linear-gradient(180deg, #2c2f37 0%, #22252c 100%);
+  border-color: #3d414e;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme="dark"] .category-tab:hover {
+  color: #ffffff;
+  border-color: #545a6b;
+}
+
+:root[data-theme="dark"] .meet-card {
+  background: #1c1e24;
+  border-color: #323640;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+:root[data-theme="dark"] .meet-card:hover {
+  border-color: #4a5060;
+}
+
+:root[data-theme="dark"] .meet-card-title {
+  color: #f3f4f6;
+}
+
+:root[data-theme="dark"] .meet-card-desc,
+:root[data-theme="dark"] .meet-meta-item,
+:root[data-theme="dark"] .site-footer {
+  color: #9ba2b0;
+}
+
+:root[data-theme="dark"] .site-footer {
+  border-top-color: #272a33;
+  background: #16181c;
+}
+
+:root[data-theme="dark"] .micro-tab-badge {
+  background: #262932;
+  border-color: #3c404c;
+  color: #cfd4de;
+}
+
+:root[data-theme="dark"] .meet-expiry-stamp {
+  color: #c5cbd7;
+}
+
+:root[data-theme="dark"] .meet-expiry-stamp.is-live-active {
+  color: #72e098;
+}
+
+:root[data-theme="dark"] .freshness-stamp.freshness-new {
+  background: linear-gradient(180deg, #1b3224 0%, #15271c 100%);
+  border-color: #2f6c45;
+  color: #76e89f;
+}
+
+:root[data-theme="dark"] .freshness-stamp.freshness-active {
+  background: linear-gradient(180deg, #2c291c 0%, #232016 100%);
+  border-color: #5c532c;
+  color: #ebd07a;
+}
+
+:root[data-theme="dark"] .freshness-stamp.freshness-expiring {
+  background: linear-gradient(180deg, #351f22 0%, #29181a 100%);
+  border-color: #70353c;
+  color: #f4979f;
+}
+
+:root[data-theme="dark"] .joined-count-stamp.is-live {
+  background: linear-gradient(180deg, #1b3224 0%, #15271c 100%);
+  border-color: #2f6c45;
+  color: #76e89f;
+}
+
+:root[data-theme="dark"] .joined-count-stamp.is-visits,
+:root[data-theme="dark"] .joined-count-stamp.is-private {
+  background: #252831;
+  border-color: #3d424f;
+  color: #cfd4de;
+}
+
+:root[data-theme="dark"] .joined-count-stamp.is-full {
+  background: #351f22;
+  border-color: #70353c;
+  color: #f4979f;
+}
+
+:root[data-theme="dark"] .card-icon-btn {
+  color: #9ea5b3;
+}
+
+:root[data-theme="dark"] .card-icon-btn:hover {
+  color: #ffffff;
+  background: #2a2e38;
+}
+
+/* Mini-Games Boards in Graphite Dark Mode */
+:root[data-theme="dark"] .lobby-game-status {
+  color: #a6adbc;
+}
+
+:root[data-theme="dark"] .game-seat-pill {
+  background: #252830;
+  border-color: #3d424f;
+  color: #e6e8ee;
+}
+
+:root[data-theme="dark"] .game-seat-pill.is-turn {
+  border-color: #4f85dc;
+  background: #1d2d47;
+  color: #9dc4ff;
+}
+
+:root[data-theme="dark"] .game-seat-dot {
+  border-color: #cfd4de;
+}
+
+:root[data-theme="dark"] .chess-board {
+  border-color: #4b505f;
+  background: #23262e;
+}
+
+:root[data-theme="dark"] .chess-sq {
+  background: #3a3e49;
+}
+
+:root[data-theme="dark"] .chess-sq.is-dark {
+  background: #262932;
+}
+
+:root[data-theme="dark"] .chess-sq.is-last {
+  background: #2e4568;
+}
+
+:root[data-theme="dark"] .chess-sq.is-dark.is-last {
+  background: #243754;
+}
+
+:root[data-theme="dark"] .chess-sq.is-check {
+  background: #5b2529;
+}
+
+:root[data-theme="dark"] .pong-score-row,
+:root[data-theme="dark"] .tetris-stat-val {
+  color: #f3f4f6;
+}
+
+:root[data-theme="dark"] .pong-canvas-wrap,
+:root[data-theme="dark"] .tetris-canvas-wrap,
+:root[data-theme="dark"] .bomber-canvas-wrap {
+  border-color: #4b505f;
+  background: #17181c;
+}
+
+:root[data-theme="dark"] .ttt-board {
+  border-color: #4b505f;
+  background: #4b505f;
+}
+
+:root[data-theme="dark"] .ttt-cell {
+  background: #1c1e24;
+}
+
+:root[data-theme="dark"] .ttt-cell:hover:not(:disabled) {
+  background: #262a34;
+}
+
+:root[data-theme="dark"] .ttt-cell.is-win {
+  background: #1f3352;
+}
+
+:root[data-theme="dark"] .ttt-cell svg path,
+:root[data-theme="dark"] .ttt-cell svg circle {
+  stroke: #eceef2;
+}
+
+:root[data-theme="dark"] .c4-board {
+  border-color: #4b505f;
+  background: #1c1e24;
+}
+
+:root[data-theme="dark"] .c4-cell {
+  border-color: #4b505f;
+  background: #272a33;
+}
+
+:root[data-theme="dark"] .c4-cell:not(.is-p1):not(.is-p2):hover:not(:disabled) {
+  background: #263957;
+}
+
+:root[data-theme="dark"] .c4-cell.is-p1 {
+  background: #0d0e11;
+  border-color: #8b93a6;
+}
+
+:root[data-theme="dark"] .c4-cell.is-p2 {
+  background: #f0f2f6;
+  border-color: #16181c;
+  box-shadow: inset 0 0 0 3px #f0f2f6, inset 0 0 0 5px #16181c;
+}
+
+:root[data-theme="dark"] .tetris-side-card {
+  background: #23262e;
+  border-color: #3a3e49;
+  color: #dfe2e8;
+}
+
+:root[data-theme="dark"] .tetris-side-label,
+:root[data-theme="dark"] .game-mini-hint {
+  color: #9097a6;
+}
+
+:root[data-theme="dark"] .game-touch-btn {
+  background: #282b33;
+  border-color: #3f4452;
+  color: #eceef2;
+}
+
+/* About / Legal Cards */
+:root[data-theme="dark"] .about-card,
+:root[data-theme="dark"] .content-card,
+:root[data-theme="dark"] .info-panel,
+:root[data-theme="dark"] .content-window {
+  background: #1c1e24;
+  border-color: #343843;
+  color: #dfe2ea;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="dark"] .content-window-titlebar {
+  background: linear-gradient(180deg, #2d3038 0%, #22252c 100%);
+  border-bottom-color: #383c47;
+}
+
+:root[data-theme="dark"] .content-window-title {
+  color: #e6e8ee;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="dark"] .content-window-body {
+  background: #1c1e24;
+  color: #cfd4de;
+}
+
+:root[data-theme="dark"] .content-window-body h1,
+:root[data-theme="dark"] .content-window-body h2,
+:root[data-theme="dark"] .content-window-body h3,
+:root[data-theme="dark"] .content-window-body strong {
+  color: #f3f4f6;
+}
+
+:root[data-theme="dark"] .content-window-body code {
+  background: #262932;
+  border-color: #3b404c;
+  color: #9dc4ff;
+}

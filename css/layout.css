@@ -523,7 +523,8 @@
   flex-shrink: 0;
 }
 
-.dir-bgm-btn svg[hidden] {
+.dir-bgm-btn svg[hidden],
+.dir-theme-btn svg[hidden] {
   display: none;
 }
 

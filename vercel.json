@@ -2,6 +2,44 @@
   "version": 2,
   "cleanUrls": true,
   "trailingSlash": false,
+  "functions": {
+    "api/og.js": {
+      "includeFiles": "{index.html,room.html}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "game"
+        }
+      ],
+      "destination": "/api/og?mode=game"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "room",
+          "value": "games"
+        }
+      ],
+      "destination": "/api/og?mode=game"
+    },
+    {
+      "source": "/room",
+      "has": [
+        {
+          "type": "query",
+          "key": "r"
+        }
+      ],
+      "destination": "/api/og?mode=room"
+    }
+  ],
   "redirects": [
     {
       "source": "/(.*)",

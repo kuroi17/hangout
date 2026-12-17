@@ -6,6 +6,9 @@
     <script>
       (function () {
         try {
+          if (localStorage.getItem("hngt_theme_v1") === "dark") {
+            document.documentElement.dataset.theme = "dark";
+          }
           if (!localStorage.getItem("hngt_lobby_profile_v1")) {
             window.location.replace(
               window.location.pathname.endsWith(".html") ? "index.html" : "/"
@@ -28,6 +31,7 @@
     <link rel="stylesheet" href="css/aqua-system.css" />
     <link rel="stylesheet" href="css/layout.css?v=2" />
     <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/dark-mode.css?v=2" />
 
     <!-- Open Graph / Facebook / Messenger Meta Tags -->
     <meta property="og:type" content="website" />
@@ -385,6 +389,7 @@
 
 
     <script src="js/config.js"></script>
+    <script src="js/theme.js?v=1"></script>
     <script src="js/footer-modals.js?v=2"></script>
   </body>
 </html>

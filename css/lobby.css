@@ -144,11 +144,20 @@ body.lobby-page {
   max-height: 100%;
   min-width: 280px;
   aspect-ratio: 1120 / 750;
-  background: #ffffff url("../assets/lobby-room.webp?v=3") center / 100% 100% no-repeat;
+  background: transparent;
   user-select: none;
   -webkit-user-select: none;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+.lobby-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #ffffff url("../assets/lobby-room.webp?v=3") center / 100% 100% no-repeat;
+  pointer-events: none;
+  z-index: 0;
 }
 
 .lobby-zone[hidden],
@@ -156,8 +165,8 @@ body.lobby-page {
   display: none;
 }
 
-.lobby-stage[data-room="games"] {
-  background-image: url("../assets/lobby-games.webp?v=3");
+.lobby-stage[data-room="games"]::before {
+  background-image: url("../assets/lobby-games.webp?v=4");
 }
 
 /* Interactive Furniture Zones */
