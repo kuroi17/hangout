@@ -16,7 +16,7 @@
   const MOVE_COOLDOWN_MS = 180;
   const PRESENCE_SYNC_DEBOUNCE_MS = 2200;
   const HIDDEN_DISCONNECT_GRACE_MS = 75000; // 75s grace so Alt-Tab & quick tab switches stay live
-  const CHAT_COOLDOWN_MS = 2000;
+  const CHAT_COOLDOWN_MS = 1000;
   const INVITE_COOLDOWN_MS = 6000;
   const BUBBLE_DURATION_MS = 7500;
   const CHAT_VANISH_MS = 3 * 60 * 1000; // 3 minutes auto-vanish in chat panel

@@ -131,7 +131,12 @@
 
       const lettersOnly = alnum.replace(/[^a-z]/gi, "");
       const lowerLetters = lettersOnly.toLowerCase();
-      const isHarmlessLaugh = /^(?:ha|he|hi|ho|lo|wk|ja|ah)+h?$/.test(lowerLetters);
+
+      // Allow natural laughs & expressive PH/EN elongations ("hahhahaha", "bwahahaha", "huhuhuhu", "hahahas", "lololol", "wkwkwk", "sksksk")
+      const isHarmlessLaugh =
+        /^(?:[abwmpny]*h+[aeio]+)+[hsa]*$/.test(lowerLetters) ||
+        /^(?:[aeou]+h+)+[aeouh]*$/.test(lowerLetters) ||
+        /^(?:lo|ol|lm|ao|wk|ja|ke|sk|he|hi|ha|ho|hu)+[a-z]?$/.test(lowerLetters);
       if (isHarmlessLaugh) continue;
 
       const hasDigits = /\d/.test(alnum);
@@ -143,12 +148,17 @@
       if (/[bcdfghjklmnpqrstvwxz]{6,}/i.test(lettersOnly)) {
         return true;
       }
-      // 2. Low unique-letter keyboard mash (catches "sdsadasdsadadsd", "asdasdasda", "qweqweqwe")
-      if (lowerLetters.length >= 9 && uniqueLetters <= 4) {
+      // 2. Very long low-variety mash (catches "asdasdasdas", "sdsadasdsadadsd", "qweqweqweqw") without flagging real words like "sleepless" or "malalaman"
+      if (lowerLetters.length >= 11 && uniqueLetters <= 3) {
         return true;
       }
-      // 3. Left-hand keyboard mash (e.g. "asdfsadgfasd")
-      if (lowerLetters.length >= 10 && uniqueLetters <= 5 && /^[asdfgqwerzxc]+$/.test(lowerLetters)) {
+      // 3. Left-hand keyboard row mash (e.g. "asdfsadgfasd", "asdasdasda", "qwerqwerqwer")
+      if (
+        lowerLetters.length >= 10 &&
+        uniqueLetters <= 5 &&
+        vowelRatio < 0.34 &&
+        /^[asdfgqwerzxc]+$/.test(lowerLetters)
+      ) {
         return true;
       }
       // 4. Long mixed letter+digit keyboard mash with very low vowel ratio
@@ -159,8 +169,8 @@
       if (lettersOnly.length >= 14 && vowelRatio < 0.14) {
         return true;
       }
-      // 6. Long repeating chunk mash
-      if (alnum.length >= 14 && /(.{2,4})\1{3,}/i.test(alnum)) {
+      // 6. Long repeating chunk mash (e.g. "zxcvzxcvzxcvzxcv")
+      if (alnum.length >= 16 && /(.{2,4})\1{3,}/i.test(alnum)) {
         return true;
       }
     }
