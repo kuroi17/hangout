@@ -1995,10 +1995,17 @@
               newRecord.expires_at,
             );
             const isLocked = Boolean(newRecord.passcode_hash);
+            const rawTitle = newRecord.title || "";
+            const normCategory = normalizeRoomCategory(newRecord.category);
+            const displayTitle =
+              !newRecord.description &&
+              rawTitle.trim().toLowerCase() === "coding sesh"
+                ? "music & chill"
+                : rawTitle;
             const roomObj = {
               id: newRecord.id,
-              title: newRecord.title,
-              category: newRecord.category,
+              title: displayTitle,
+              category: normCategory,
               description: (newRecord.description || "").trim(),
               meetUrl: isLocked ? null : newRecord.meet_url,
               isLocked,
@@ -2037,20 +2044,43 @@
               newRecord.expires_at,
             );
             const idx = state.rooms.findIndex((r) => r.id === newRecord.id);
+            const isLocked = Boolean(newRecord.passcode_hash);
+            const rawTitle = newRecord.title || "";
+            const normCategory = normalizeRoomCategory(newRecord.category);
+            const displayTitle =
+              !newRecord.description &&
+              rawTitle.trim().toLowerCase() === "coding sesh"
+                ? "music & chill"
+                : rawTitle;
             if (idx !== -1) {
-              const isLocked = Boolean(newRecord.passcode_hash);
               state.rooms[idx] = {
                 ...state.rooms[idx],
-                title: newRecord.title,
-                category: newRecord.category,
+                title: displayTitle,
+                category: normCategory,
                 description: (newRecord.description || "").trim(),
                 meetUrl: isLocked ? null : newRecord.meet_url,
                 isLocked,
+                expiresAt: newRecord.expires_at,
                 joinCount: Number(newRecord.join_count) || 0,
                 postedMinutesAgo: meta.postedMinutesAgo,
                 expiresInMinutes: meta.expiresInMinutes,
                 freshness: meta.freshness,
               };
+            } else {
+              state.rooms.unshift({
+                id: newRecord.id,
+                title: displayTitle,
+                category: normCategory,
+                description: (newRecord.description || "").trim(),
+                meetUrl: isLocked ? null : newRecord.meet_url,
+                isLocked,
+                createdAt: newRecord.created_at,
+                expiresAt: newRecord.expires_at,
+                joinCount: Number(newRecord.join_count) || 0,
+                postedMinutesAgo: meta.postedMinutesAgo,
+                expiresInMinutes: meta.expiresInMinutes,
+                freshness: meta.freshness,
+              });
             }
           }
           renderRooms();

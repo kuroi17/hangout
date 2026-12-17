@@ -178,9 +178,15 @@
     const iconOn = document.getElementById("dirBgmIconOn");
     const iconOff = document.getElementById("dirBgmIconOff");
 
+    const setSvgVisible = (el, visible) => {
+      if (!el) return;
+      el.toggleAttribute("hidden", !visible);
+      el.style.display = visible ? "" : "none";
+    };
+
     const syncUi = (isMuted) => {
-      if (iconOn) iconOn.hidden = isMuted;
-      if (iconOff) iconOff.hidden = !isMuted;
+      setSvgVisible(iconOn, !isMuted);
+      setSvgVisible(iconOff, isMuted);
       btn.setAttribute("aria-pressed", String(!isMuted));
       btn.title = isMuted ? "unmute music" : "mute music";
       btn.setAttribute("aria-label", isMuted ? "Unmute background music" : "Mute background music");

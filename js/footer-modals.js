@@ -68,6 +68,23 @@
     const config = window.HANGOUT_CONFIG || window.OPENROOM_CONFIG || {};
     if (!config.SUPABASE_URL || !config.SUPABASE_ANON_KEY) return;
 
+    let highestShown = 0;
+    const renderCount = (val) => {
+      const n = Number(val);
+      if (!Number.isFinite(n) || n <= 0) return;
+      if (n > highestShown) {
+        highestShown = n;
+        countEl.textContent = n.toLocaleString();
+      }
+    };
+
+    if (
+      window.OpenRoomDB &&
+      typeof window.OpenRoomDB.onVisitorCountUpdate === "function"
+    ) {
+      window.OpenRoomDB.onVisitorCountUpdate(renderCount);
+    }
+
     const headers = {
       apikey: config.SUPABASE_ANON_KEY,
       Authorization: `Bearer ${config.SUPABASE_ANON_KEY}`,
@@ -87,6 +104,13 @@
         if (res.ok) {
           count = await res.json();
           sessionStorage.setItem(countedKey, "1");
+          if (
+            typeof count === "number" &&
+            window.OpenRoomDB &&
+            typeof window.OpenRoomDB.broadcastVisitorCount === "function"
+          ) {
+            window.OpenRoomDB.broadcastVisitorCount(count);
+          }
         }
       } else {
         const res = await fetch(
@@ -102,7 +126,7 @@
       }
 
       if (typeof count === "number") {
-        countEl.textContent = count.toLocaleString();
+        renderCount(count);
       }
     } catch (e) {
       // Keep fallback "--" silently if offline

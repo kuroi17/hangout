@@ -318,23 +318,58 @@
       const el = document.querySelector(`[data-game-live="${key}"]`);
       if (!el) return;
       let totalHumans = 0;
-      let hasBot = false;
       tables[key].forEach((st) => {
+        if (st.seats.some((seat) => seat && seat.isBot)) return;
         st.seats.forEach((seat) => {
-          if (!seat) return;
-          if (seat.isBot) hasBot = true;
-          else totalHumans += 1;
+          if (seat) totalHumans += 1;
         });
       });
-      const n = totalHumans + (hasBot && totalHumans === 1 ? 1 : 0);
-      if (n > 0) {
-        const label = n >= 2 ? `${n} playing` : "1 waiting";
+      if (totalHumans > 0) {
+        const label = totalHumans >= 2 ? `${totalHumans} playing` : "1 waiting";
         el.innerHTML = `<span class="lobby-zone-live-dot"></span>${label}`;
         el.hidden = false;
       } else {
         el.hidden = true;
       }
     });
+  }
+
+  function pickDefaultMatchId(gameKey) {
+    const map = tables[gameKey];
+    if (!map) return "main";
+    const me = selfInfo().id;
+    let waitingId = null;
+    let fullId = null;
+    for (const [id, st] of map.entries()) {
+      const isBot = st.seats.some((s) => s && s.isBot);
+      if (isBot) continue;
+      if ((st.seats[0] && st.seats[0].id === me) || (st.seats[1] && st.seats[1].id === me)) {
+        return id;
+      }
+      const count = (st.seats[0] ? 1 : 0) + (st.seats[1] ? 1 : 0);
+      if (count === 1 && !waitingId) waitingId = id;
+      else if (count === 2 && !fullId) fullId = id;
+    }
+    if (waitingId) return waitingId;
+    const mainSt = map.get("main");
+    if (mainSt && !mainSt.seats.some((s) => s && s.isBot) && (mainSt.seats[0] || mainSt.seats[1])) {
+      return "main";
+    }
+    if (fullId) return fullId;
+    return "main";
+  }
+
+  function releaseHumanSeatBeforeBot(gameKey, st, meId) {
+    const wasBot = st.seats.some((s) => s && s.isBot);
+    if (wasBot) return;
+    const wasSeated =
+      (st.seats[0] && st.seats[0].id === meId) ||
+      (st.seats[1] && st.seats[1].id === meId);
+    if (!wasSeated) return;
+    if (gameKey === "chess") chessReleaseSeat(st, meId, true);
+    else if (gameKey === "pong") pongReleaseSeat(st, meId, true);
+    else if (gameKey === "ttt") tttReleaseSeat(st, meId, true);
+    else if (gameKey === "c4") c4ReleaseSeat(st, meId, true);
   }
 
   function clearPendingAutoJoin() {
@@ -363,7 +398,7 @@
       chessBroadcastState(st);
       if (isViewing("chess", st)) renderChess(st);
     } else if (gameKey === "pong") {
-      if (st.seats[0] && st.seats[1]) pongStartMatch(st, true);
+      if (st.seats[0] && st.seats[1] && openIdx === 0) pongStartMatch(st, true);
       else {
         pongBroadcastSnapshot(st, true);
         if (isViewing("pong", st)) updatePongHeaderAndFooter(st);
@@ -831,6 +866,7 @@
           renderChess(st);
         } else if (act === "bot") {
           const humanSlot = st.seats[1] && st.seats[1].id === me.id ? 1 : 0;
+          releaseHumanSeatBeforeBot("chess", st, me.id);
           const humanSeat = { id: me.id, name: me.name };
           const botSeat = { id: "bot:chess", name: "notion bot", isBot: true };
           st.seats = humanSlot === 1 ? [botSeat, humanSeat] : [humanSeat, botSeat];
@@ -1241,8 +1277,9 @@
             st.phase = "idle";
           }
           st.seats[idx] = { id: me.id, name: me.name };
+          st.lastSelfSeatAt = Date.now();
           updateTableBadges();
-          if (st.seats[0] && st.seats[1]) {
+          if (st.seats[0] && st.seats[1] && idx === 0) {
             pongStartMatch(st, true);
           } else {
             pongBroadcastSnapshot(st, true);
@@ -1250,6 +1287,7 @@
           }
         } else if (act === "bot") {
           const humanSlot = st.seats[1] && st.seats[1].id === me.id ? 1 : 0;
+          releaseHumanSeatBeforeBot("pong", st, me.id);
           const humanSeat = { id: me.id, name: me.name };
           const botSeat = { id: "bot:pong", name: "notion bot", isBot: true };
           st.seats = humanSlot === 1 ? [botSeat, humanSeat] : [humanSeat, botSeat];
@@ -1260,7 +1298,11 @@
           updateTableBadges();
           pongStartMatch(st, false);
         } else if (act === "rematch") {
-          pongStartMatch(st, !isBot);
+          if (isBot || pongSelfSlot(st) === 0) {
+            pongStartMatch(st, !isBot);
+          } else {
+            send({ game: "pong", matchId: st.matchId, action: "rematch" });
+          }
         } else if (act === "leave") {
           pongReleaseSeat(st, me.id, !isBot);
           updatePongHeaderAndFooter(st);
@@ -1593,6 +1635,7 @@
           renderTtt(st);
         } else if (act === "bot") {
           const humanSlot = st.seats[1] && st.seats[1].id === me.id ? 1 : 0;
+          releaseHumanSeatBeforeBot("ttt", st, me.id);
           const humanSeat = { id: me.id, name: me.name };
           const botSeat = { id: "bot:ttt", name: "notion bot", isBot: true };
           st.seats = humanSlot === 1 ? [botSeat, humanSeat] : [humanSeat, botSeat];
@@ -1981,6 +2024,7 @@
           renderC4(st);
         } else if (act === "bot") {
           const humanSlot = st.seats[1] && st.seats[1].id === me.id ? 1 : 0;
+          releaseHumanSeatBeforeBot("c4", st, me.id);
           const humanSeat = { id: me.id, name: me.name };
           const botSeat = { id: "bot:c4", name: "notion bot", isBot: true };
           st.seats = humanSlot === 1 ? [botSeat, humanSeat] : [humanSeat, botSeat];
@@ -2049,8 +2093,34 @@
     st.seats = next;
   }
 
+  function broadcastAllMyHumanTables() {
+    const me = selfInfo().id;
+    GAME_KEYS.forEach((key) => {
+      tables[key].forEach((st) => {
+        if (st.seats.some((s) => s && s.isBot)) return;
+        const isSeat0 = st.seats[0] && st.seats[0].id === me;
+        const isOnlySeat1 = !st.seats[0] && st.seats[1] && st.seats[1].id === me;
+        if (!isSeat0 && !isOnlySeat1) return;
+        const jitter = 25 + Math.floor(Math.random() * 95);
+        setTimeout(() => {
+          if (st.seats.some((s) => s && s.isBot)) return;
+          if (!st.seats[0] && !st.seats[1]) return;
+          if (key === "chess") chessBroadcastState(st);
+          else if (key === "pong") pongBroadcastSnapshot(st, true);
+          else if (key === "ttt") tttBroadcastState(st);
+          else if (key === "c4") c4BroadcastState(st);
+        }, jitter);
+      });
+    });
+  }
+
   function handleIncomingGameEvent(msg) {
-    if (!msg || !GAME_KEYS.includes(msg.game)) return;
+    if (!msg) return;
+    if (msg.action === "sync_all") {
+      broadcastAllMyHumanTables();
+      return;
+    }
+    if (!GAME_KEYS.includes(msg.game)) return;
     const matchId = cleanMatchId(msg.matchId);
     const st = getMatch(msg.game, matchId);
     if (!st) return;
@@ -2079,19 +2149,37 @@
         if (isViewing("chess", st)) renderChess(st);
       }
     } else if (msg.game === "pong") {
-      if (msg.action === "sync_req" && pongSelfSlot(st) === 0 && !pongIsBot(st)) {
-        pongBroadcastSnapshot(st, true);
+      if (msg.action === "sync_req" && pongSelfSlot(st) >= 0 && !pongIsBot(st)) {
+        if (pongSelfSlot(st) === 0 || !st.seats[0]) {
+          pongBroadcastSnapshot(st, true);
+        }
+        return;
+      }
+      if (msg.action === "rematch" && pongSelfSlot(st) === 0 && !pongIsBot(st) && st.seats[0] && st.seats[1]) {
+        pongStartMatch(st, true);
         return;
       }
       if (msg.action === "state") {
         applyIncomingSeats(st, msg.seats);
-        if (pongSelfSlot(st) !== 0) {
+        const mySlot = pongSelfSlot(st);
+        if (mySlot === 0 && !pongIsBot(st)) {
+          // Host is authoritative: start match automatically once guest joins Seat 1, or reset if guest left
+          if (st.seats[0] && st.seats[1] && st.phase === "idle") {
+            pongStartMatch(st, true);
+          } else if (!st.seats[1] && st.phase !== "idle") {
+            st.phase = "idle";
+            st.s0 = 0;
+            st.s1 = 0;
+            st.winner = "";
+            pongBroadcastSnapshot(st, true);
+          }
+        } else if (mySlot !== 0) {
           if (typeof msg.bx === "number") st.bx = msg.bx;
           if (typeof msg.by === "number") st.by = msg.by;
           if (typeof msg.vx === "number") st.vx = msg.vx;
           if (typeof msg.vy === "number") st.vy = msg.vy;
           if (typeof msg.ly === "number") st.ly = msg.ly;
-          if (pongSelfSlot(st) !== 1 && typeof msg.ry === "number") st.ry = msg.ry;
+          if (mySlot !== 1 && typeof msg.ry === "number") st.ry = msg.ry;
           if (typeof msg.s0 === "number") st.s0 = msg.s0;
           if (typeof msg.s1 === "number") st.s1 = msg.s1;
           if (msg.phase) st.phase = msg.phase;
@@ -2100,7 +2188,10 @@
         updateTableBadges();
         pruneEmptyTable("pong", st);
         maybeCompletePendingAutoJoin("pong", st);
-        if (isViewing("pong", st)) updatePongHeaderAndFooter(st);
+        if (isViewing("pong", st)) {
+          updatePongHeaderAndFooter(st);
+          startPongLoop(st);
+        }
       } else if (msg.action === "paddle" && pongSelfSlot(st) === 0 && typeof msg.y === "number") {
         st.ry = Math.max(PADDLE_H / 2 + 6, Math.min(PONG_H - PADDLE_H / 2 - 6, msg.y));
       }
@@ -2166,12 +2257,12 @@
   // Modal Lifecycle & Ping Pong Keyboard Controls
   // =========================================================================
 
-  function openGame(gameKey, matchId = "main", opts = {}) {
+  function openGame(gameKey, matchId, opts = {}) {
     if (!modalEl || !GAME_KEYS.includes(gameKey)) return;
     stopAllPongLoops();
     clearPendingAutoJoin();
 
-    const safeId = cleanMatchId(matchId);
+    const safeId = matchId ? cleanMatchId(matchId) : pickDefaultMatchId(gameKey);
     const st = getMatch(gameKey, safeId);
     activeGame = gameKey;
     activeMatchId = safeId;
@@ -2225,8 +2316,9 @@
     if (st) {
       if (closing === "chess" && st.seats.some((s) => s && s.isBot)) {
         chessReleaseSeat(st, me, false);
-      } else if (closing === "pong" && pongIsBot(st)) {
-        pongReleaseSeat(st, me, false);
+      } else if (closing === "pong") {
+        // Real-time Pong stops its rAF loop on close, so always release seat to avoid freezing opponent
+        pongReleaseSeat(st, me, !pongIsBot(st));
       } else if (closing === "ttt" && tttIsBot(st)) {
         tttReleaseSeat(st, me, false);
       } else if (closing === "c4" && c4IsBot(st)) {
@@ -2234,6 +2326,24 @@
       }
       pruneEmptyTable(closing, st);
     }
+  }
+
+  function releaseAllMySeats() {
+    closeGame();
+    const me = selfInfo().id;
+    GAME_KEYS.forEach((key) => {
+      Array.from(tables[key].values()).forEach((st) => {
+        const isBot = st.seats.some((s) => s && s.isBot);
+        const seated =
+          (st.seats[0] && st.seats[0].id === me) ||
+          (st.seats[1] && st.seats[1].id === me);
+        if (!seated) return;
+        if (key === "chess") chessReleaseSeat(st, me, !isBot);
+        else if (key === "pong") pongReleaseSeat(st, me, !isBot);
+        else if (key === "ttt") tttReleaseSeat(st, me, !isBot);
+        else if (key === "c4") c4ReleaseSeat(st, me, !isBot);
+      });
+    });
   }
 
   async function copyShareLink() {
@@ -2350,6 +2460,11 @@
     if (!api) return;
     api.onGameEvent(handleIncomingGameEvent);
     api.onPresenceUpdate(handlePresencePrune);
+    if (typeof api.onChannelReady === "function") {
+      api.onChannelReady(() => {
+        send({ game: "all", action: "sync_all" });
+      });
+    }
   }
 
   if (window.HngtLobby) {
@@ -2361,6 +2476,7 @@
   window.HngtGames = {
     openGame,
     close: closeGame,
+    onLeaveGamesRoom: releaseAllMySeats,
     isOpen() {
       return Boolean(activeGame);
     },

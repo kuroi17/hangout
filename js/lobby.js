@@ -294,6 +294,9 @@
     users: new Map(),
     gameListeners: [],
     presenceListeners: [],
+    channelReadyListeners: [],
+    roomsRefreshTimer: null,
+    unknownSlugCheckedAt: {},
     hiddenDoodles: new Set(),
     mutedUsers: new Set(),
     pendingReport: null, // { userId, userName, text }
@@ -562,10 +565,16 @@
   // Sound Toggle Control
   // =========================================================================
 
+  function setSvgVisible(el, visible) {
+    if (!el) return;
+    el.toggleAttribute("hidden", !visible);
+    el.style.display = visible ? "" : "none";
+  }
+
   function renderSfxToggle() {
     const isMuted = MacSfx.isMuted();
-    if (sfxIconOn) sfxIconOn.hidden = isMuted;
-    if (sfxIconOff) sfxIconOff.hidden = !isMuted;
+    setSvgVisible(sfxIconOn, !isMuted);
+    setSvgVisible(sfxIconOff, isMuted);
     if (sfxToggleBtn) {
       sfxToggleBtn.classList.toggle("is-muted", isMuted);
       sfxToggleBtn.setAttribute("aria-pressed", String(!isMuted));
@@ -1570,8 +1579,8 @@
 
   function syncInviteControlForRoom(room) {
     const isGames = room === "games";
-    if (inviteIconVideo) inviteIconVideo.hidden = isGames;
-    if (inviteIconGame) inviteIconGame.hidden = !isGames;
+    setSvgVisible(inviteIconVideo, !isGames);
+    setSvgVisible(inviteIconGame, isGames);
     if (inviteBtn) {
       inviteBtn.title = isGames ? "invite to game" : "invite to video room";
       inviteBtn.setAttribute(
@@ -1584,9 +1593,18 @@
   function switchLobbyRoom(nextRoom) {
     const target = nextRoom === "games" ? "games" : "lounge";
     if (target === state.currentRoom) return;
+    const prevRoom = state.currentRoom;
     stopKeyboardWalk();
     closeZonePopover();
     closeInvitePopover();
+    if (
+      prevRoom === "games" &&
+      target !== "games" &&
+      window.HngtGames &&
+      typeof window.HngtGames.onLeaveGamesRoom === "function"
+    ) {
+      window.HngtGames.onLeaveGamesRoom();
+    }
     state.currentRoom = target;
     syncInviteControlForRoom(target);
     state.selfStatus = "";
@@ -2276,6 +2294,13 @@
         state.channelReady = true;
         trackSelfPresence();
         consumePendingDeepLinkGame();
+        state.channelReadyListeners.forEach((fn) => {
+          try {
+            fn();
+          } catch (err) {
+            // Ignore listener error
+          }
+        });
       } else if (status === "CLOSED" || status === "CHANNEL_ERROR") {
         state.channelReady = false;
       }
@@ -2305,6 +2330,19 @@
     state.channel = null;
   }
 
+  function scheduleRoomsCacheRefresh() {
+    if (state.roomsRefreshTimer) return;
+    state.roomsRefreshTimer = setTimeout(async () => {
+      state.roomsRefreshTimer = null;
+      state.roomsCache.fetchedAt = 0;
+      await fetchCachedRooms(true);
+      if (state.activeZoneCategory && zonePopover && !zonePopover.hidden) {
+        const activeBtn = document.querySelector(".lobby-zone.is-active");
+        openZonePopover(state.activeZoneCategory, activeBtn);
+      }
+    }, 350);
+  }
+
   function connectRoomCountsListener() {
     if (
       state.roomCountsChannel ||
@@ -2313,13 +2351,27 @@
     ) {
       return;
     }
-    state.roomCountsChannel = window.OpenRoomDB.subscribeToRoomCounts((counts) => {
-      state.roomPresenceCounts = counts || {};
-      updateFurnitureLiveBadges();
-    });
+    state.roomCountsChannel = window.OpenRoomDB.subscribeToRoomCounts(
+      (counts) => {
+        state.roomPresenceCounts = counts || {};
+        updateFurnitureLiveBadges();
+        if (state.activeZoneCategory && zonePopover && !zonePopover.hidden) {
+          const activeBtn = document.querySelector(".lobby-zone.is-active");
+          openZonePopover(state.activeZoneCategory, activeBtn);
+        }
+      },
+      () => {
+        // Real-time INSERT / UPDATE / DELETE on public.rooms from Directory or elsewhere
+        scheduleRoomsCacheRefresh();
+      }
+    );
   }
 
   function disconnectRoomCountsListener() {
+    if (state.roomsRefreshTimer) {
+      clearTimeout(state.roomsRefreshTimer);
+      state.roomsRefreshTimer = null;
+    }
     if (
       state.roomCountsChannel &&
       window.OpenRoomDB &&
@@ -2333,14 +2385,39 @@
   function updateFurnitureLiveBadges() {
     const rooms = state.roomsCache.rooms || [];
     const countsByCategory = {};
+    const knownSlugs = new Set();
+    let totalLive = 0;
+
     rooms.forEach((room) => {
       const slug = getEmbeddedRoomSlug(room.meet_url);
       if (!slug) return;
+      knownSlugs.add(slug);
       const live = Math.max(0, Number(state.roomPresenceCounts[slug]) || 0);
-      if (live > 0 && room.category) {
-        countsByCategory[room.category] = (countsByCategory[room.category] || 0) + live;
+      if (live > 0) {
+        totalLive += live;
+        if (room.category) {
+          countsByCategory[room.category] = (countsByCategory[room.category] || 0) + live;
+        }
       }
     });
+
+    // Fallback safety net: if someone joined a newly created room not yet in our cache, refresh once (15s cooldown per slug)
+    const nowTs = Date.now();
+    let shouldRefresh = false;
+    Object.keys(state.roomPresenceCounts).forEach((slug) => {
+      if (Number(state.roomPresenceCounts[slug]) > 0 && !knownSlugs.has(slug)) {
+        const lastChecked = state.unknownSlugCheckedAt[slug] || 0;
+        if (nowTs - lastChecked > 15000) {
+          state.unknownSlugCheckedAt[slug] = nowTs;
+          shouldRefresh = true;
+        }
+      }
+    });
+    if (shouldRefresh) {
+      scheduleRoomsCacheRefresh();
+    }
+
+    countsByCategory.all = totalLive;
 
     document.querySelectorAll("[data-zone-live]").forEach((badge) => {
       const cat = badge.getAttribute("data-zone-live");
@@ -2895,9 +2972,9 @@
     return room.meet_url || "directory.html";
   }
 
-  async function fetchCachedRooms() {
+  async function fetchCachedRooms(force = false) {
     const now = Date.now();
-    if (now - state.roomsCache.fetchedAt < ROOMS_CACHE_TTL_MS && state.roomsCache.rooms.length) {
+    if (!force && now - state.roomsCache.fetchedAt < ROOMS_CACHE_TTL_MS && state.roomsCache.rooms.length) {
       return state.roomsCache.rooms;
     }
     if (!window.OpenRoomDB || typeof window.OpenRoomDB.fetchActiveRooms !== "function") {
@@ -3171,6 +3248,7 @@
         }
         LobbyBgm.resume();
         connectRoomCountsListener();
+        scheduleRoomsCacheRefresh();
         if (state.hasEnteredLobby && state.profile) {
           if (!state.channel) {
             connectLobbyRealtime();
@@ -3219,6 +3297,18 @@
       },
       onPresenceUpdate(fn) {
         if (typeof fn === "function") state.presenceListeners.push(fn);
+      },
+      onChannelReady(fn) {
+        if (typeof fn === "function") {
+          state.channelReadyListeners.push(fn);
+          if (state.channelReady) {
+            try {
+              fn();
+            } catch (err) {
+              // Ignore listener error
+            }
+          }
+        }
       },
       playSfx(kind) {
         if (kind === "pongHit") MacSfx.pongHit();

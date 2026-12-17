@@ -8,6 +8,94 @@
   "use strict";
 
   let client = null;
+  let activeFeedChannel = null;
+  let activeFeedReady = false;
+  let pendingVisitorBroadcast = null;
+  const visitorListeners = [];
+
+  function getOrCreatePresenceId() {
+    try {
+      let id = sessionStorage.getItem("hangout_presence_id") || "";
+      if (!id) {
+        id =
+          "u-" +
+          Math.random().toString(36).slice(2, 10) +
+          Date.now().toString(36);
+        sessionStorage.setItem("hangout_presence_id", id);
+      }
+      return id;
+    } catch (e) {
+      return "u-" + Math.random().toString(36).slice(2, 10);
+    }
+  }
+
+  function computeFeedPresence(presenceState) {
+    const state = presenceState || {};
+    const keys = Object.keys(state);
+    const uniqueUsers = new Set();
+    const roomCounts = {};
+
+    keys.forEach((k) => {
+      uniqueUsers.add(k.split(":")[0]);
+      const metas = state[k];
+      if (!Array.isArray(metas)) return;
+      const seenRoomsForUser = new Set();
+      metas.forEach((m) => {
+        if (m && m.room_id && !seenRoomsForUser.has(m.room_id)) {
+          seenRoomsForUser.add(m.room_id);
+          roomCounts[m.room_id] = (roomCounts[m.room_id] || 0) + 1;
+        }
+      });
+    });
+
+    return {
+      onlineCount: Math.max(1, uniqueUsers.size),
+      roomCounts,
+    };
+  }
+
+  function notifyVisitorCount(count) {
+    const n = Number(count);
+    if (!Number.isFinite(n) || n <= 0) return;
+    visitorListeners.forEach((fn) => {
+      try {
+        fn(n);
+      } catch (e) {
+        // Ignore listener error
+      }
+    });
+  }
+
+  function attachVisitorFeedListeners(channel) {
+    channel.on("broadcast", { event: "visitor_count" }, ({ payload }) => {
+      if (payload && typeof payload.count === "number") {
+        notifyVisitorCount(payload.count);
+      }
+    });
+    channel.on(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "site_stats" },
+      (payload) => {
+        const next = payload && payload.new && payload.new.visitor_count;
+        if (typeof next === "number") notifyVisitorCount(next);
+      }
+    );
+  }
+
+  function flushPendingVisitorBroadcast(channel) {
+    if (pendingVisitorBroadcast == null || !channel) return;
+    const count = pendingVisitorBroadcast;
+    pendingVisitorBroadcast = null;
+    try {
+      channel.send({
+        type: "broadcast",
+        event: "visitor_count",
+        payload: { count },
+      });
+    } catch (e) {
+      // Ignore transient broadcast error
+    }
+  }
 
   function getClient() {
     if (client) return client;
@@ -173,22 +261,12 @@
       if (!db) return null;
 
       try {
-        let presenceKey = "";
-        try {
-          presenceKey = sessionStorage.getItem("hangout_presence_id") || "";
-          if (!presenceKey) {
-            presenceKey =
-              "u-" +
-              Math.random().toString(36).slice(2, 10) +
-              Date.now().toString(36);
-            sessionStorage.setItem("hangout_presence_id", presenceKey);
-          }
-        } catch (e) {
-          presenceKey = "u-" + Math.random().toString(36).slice(2, 10);
-        }
-
+        const presenceKey = getOrCreatePresenceId();
         const channel = db.channel("public:rooms:feed", {
-          config: { presence: { key: presenceKey } },
+          config: {
+            presence: { key: presenceKey },
+            broadcast: { self: false },
+          },
         });
 
         channel.on(
@@ -201,33 +279,36 @@
           }
         );
 
+        attachVisitorFeedListeners(channel);
+
         if (typeof onPresenceChange === "function") {
           channel.on("presence", { event: "sync" }, () => {
-            const state = channel.presenceState() || {};
-            const keys = Object.keys(state);
-            const roomCounts = {};
-            keys.forEach((k) => {
-              const metas = state[k];
-              if (!Array.isArray(metas)) return;
-              const seenRoomsForUser = new Set();
-              metas.forEach((m) => {
-                if (m && m.room_id && !seenRoomsForUser.has(m.room_id)) {
-                  seenRoomsForUser.add(m.room_id);
-                  roomCounts[m.room_id] = (roomCounts[m.room_id] || 0) + 1;
-                }
-              });
-            });
-            onPresenceChange(Math.max(1, keys.length), roomCounts);
+            const { onlineCount, roomCounts } = computeFeedPresence(
+              channel.presenceState()
+            );
+            onPresenceChange(onlineCount, roomCounts);
           });
         }
 
+        activeFeedChannel = channel;
+        activeFeedReady = false;
+
         channel.subscribe(async (status) => {
-          if (status === "SUBSCRIBED" && typeof onPresenceChange === "function") {
-            try {
-              await channel.track({ online_at: new Date().toISOString() });
-            } catch (err) {
-              // Ignore transient track failure
+          if (status === "SUBSCRIBED") {
+            activeFeedReady = true;
+            flushPendingVisitorBroadcast(channel);
+            if (typeof onPresenceChange === "function") {
+              try {
+                await channel.track({
+                  page: "directory",
+                  online_at: new Date().toISOString(),
+                });
+              } catch (err) {
+                // Ignore transient track failure
+              }
             }
+          } else if (status === "CLOSED" || status === "CHANNEL_ERROR") {
+            if (activeFeedChannel === channel) activeFeedReady = false;
           }
         });
 
@@ -240,40 +321,21 @@
 
     /**
      * Track a participant's live presence inside an embedded /room?r=<slug> page.
-     * Shares the exact same public:rooms:feed channel so index.html updates in real time.
+     * Shares the exact same public:rooms:feed channel so Lobby & Directory update in real time.
      */
     trackRoomPresence(roomSlug, onRoomCountChange) {
       const db = getClient();
       if (!db || !roomSlug) return null;
 
       try {
-        let presenceKey = "";
-        try {
-          presenceKey = sessionStorage.getItem("hangout_presence_id") || "";
-          if (!presenceKey) {
-            presenceKey =
-              "u-" +
-              Math.random().toString(36).slice(2, 10) +
-              Date.now().toString(36);
-            sessionStorage.setItem("hangout_presence_id", presenceKey);
-          }
-        } catch (e) {
-          presenceKey = "u-" + Math.random().toString(36).slice(2, 10);
-        }
-
+        const presenceKey = getOrCreatePresenceId();
         const channel = db.channel("public:rooms:feed", {
           config: { presence: { key: `${presenceKey}:${roomSlug}` } },
         });
 
         channel.on("presence", { event: "sync" }, () => {
-          const state = channel.presenceState() || {};
-          let count = 0;
-          Object.keys(state).forEach((k) => {
-            const metas = state[k];
-            if (Array.isArray(metas) && metas.some((m) => m && m.room_id === roomSlug)) {
-              count += 1;
-            }
-          });
+          const { roomCounts } = computeFeedPresence(channel.presenceState());
+          const count = Number(roomCounts[roomSlug]) || 0;
           if (typeof onRoomCountChange === "function") {
             onRoomCountChange(Math.max(1, count));
           }
@@ -284,6 +346,7 @@
             try {
               await channel.track({
                 room_id: roomSlug,
+                page: "room",
                 online_at: new Date().toISOString(),
               });
             } catch (err) {
@@ -316,33 +379,87 @@
     },
 
     /**
-     * Read-only listener for live video room occupancy counts (no postgres_changes or duplicate presence tracking).
+     * Shared Lobby listener on public:rooms:feed:
+     * - Receives real-time room occupancy counts (presence)
+     * - Receives real-time room INSERT/UPDATE/DELETE notifications (postgres_changes)
+     * - Tracks Lobby visitor presence so Directory Online count includes Lobby users
+     * - Shares live visitor counter broadcasts with zero extra channels
      */
-    subscribeToRoomCounts(onRoomCountsChange) {
+    subscribeToRoomCounts(onRoomCountsChange, onRoomsChange) {
       const db = getClient();
       if (!db || typeof onRoomCountsChange !== "function") return null;
       try {
-        const channel = db.channel("public:rooms:feed");
-        channel.on("presence", { event: "sync" }, () => {
-          const state = channel.presenceState() || {};
-          const roomCounts = {};
-          Object.keys(state).forEach((k) => {
-            const metas = state[k];
-            if (!Array.isArray(metas)) return;
-            const seen = new Set();
-            metas.forEach((m) => {
-              if (m && m.room_id && !seen.has(m.room_id)) {
-                seen.add(m.room_id);
-                roomCounts[m.room_id] = (roomCounts[m.room_id] || 0) + 1;
-              }
-            });
-          });
-          onRoomCountsChange(roomCounts);
+        const presenceKey = getOrCreatePresenceId();
+        const channel = db.channel("public:rooms:feed", {
+          config: {
+            presence: { key: presenceKey },
+            broadcast: { self: false },
+          },
         });
-        channel.subscribe();
+
+        channel.on("presence", { event: "sync" }, () => {
+          const { onlineCount, roomCounts } = computeFeedPresence(
+            channel.presenceState()
+          );
+          onRoomCountsChange(roomCounts, onlineCount);
+        });
+
+        if (typeof onRoomsChange === "function") {
+          channel.on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "rooms" },
+            (payload) => {
+              onRoomsChange(payload);
+            }
+          );
+        }
+
+        attachVisitorFeedListeners(channel);
+
+        activeFeedChannel = channel;
+        activeFeedReady = false;
+
+        channel.subscribe(async (status) => {
+          if (status === "SUBSCRIBED") {
+            activeFeedReady = true;
+            flushPendingVisitorBroadcast(channel);
+            try {
+              await channel.track({
+                page: "lobby",
+                online_at: new Date().toISOString(),
+              });
+            } catch (err) {
+              // Ignore transient track failure
+            }
+          } else if (status === "CLOSED" || status === "CHANNEL_ERROR") {
+            if (activeFeedChannel === channel) activeFeedReady = false;
+          }
+        });
         return channel;
       } catch (err) {
         return null;
+      }
+    },
+
+    onVisitorCountUpdate(fn) {
+      if (typeof fn === "function") visitorListeners.push(fn);
+    },
+
+    broadcastVisitorCount(count) {
+      const n = Number(count);
+      if (!Number.isFinite(n) || n <= 0) return;
+      if (activeFeedChannel && activeFeedReady) {
+        try {
+          activeFeedChannel.send({
+            type: "broadcast",
+            event: "visitor_count",
+            payload: { count: n },
+          });
+        } catch (e) {
+          // Ignore transient broadcast error
+        }
+      } else {
+        pendingVisitorBroadcast = n;
       }
     },
 
@@ -369,6 +486,10 @@
     unsubscribeFromRooms(channel) {
       const db = getClient();
       if (!db || !channel) return;
+      if (activeFeedChannel === channel) {
+        activeFeedChannel = null;
+        activeFeedReady = false;
+      }
       try {
         db.removeChannel(channel);
       } catch (err) {
