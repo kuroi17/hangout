@@ -18,6 +18,7 @@
   let shareResetTimer = null;
 
   const GAME_KEYS = ["chess", "pong", "ttt", "c4"];
+  const WAIT_EXPIRE_MS = 3 * 60 * 1000; // Matches 3-min chat invite vanish so "1 waiting" never lingers
   const GAME_TITLES = {
     chess: "chess",
     pong: "ping pong",
@@ -231,6 +232,7 @@
       lastMove: null,
       resultText: "",
       botTimer: null,
+      waitTimer: null,
     };
   }
 
@@ -255,6 +257,7 @@
       heldDir: 0,
       botAimOffset: 0,
       botLastVxDir: 0,
+      waitTimer: null,
       canvas: null,
       ctx: null,
     };
@@ -269,6 +272,7 @@
       winLine: null,
       resultText: "",
       botTimer: null,
+      waitTimer: null,
     };
   }
 
@@ -281,6 +285,7 @@
       winLine: null,
       resultText: "",
       botTimer: null,
+      waitTimer: null,
     };
   }
 
@@ -308,9 +313,81 @@
     if (!st || st.matchId === "main") return;
     if (!st.seats[0] && !st.seats[1] && !isViewing(gameKey, st)) {
       if (st.botTimer) clearTimeout(st.botTimer);
+      if (st.waitTimer) clearTimeout(st.waitTimer);
       if (st.rafId) cancelAnimationFrame(st.rafId);
       tables[gameKey].delete(st.matchId);
     }
+  }
+
+  function isSelfSeatedInHumanGame(gameKey, st) {
+    if (!gameKey || !st) return false;
+    if (st.seats.some((s) => s && s.isBot)) return false;
+    const me = selfInfo().id;
+    return Boolean(
+      (st.seats[0] && st.seats[0].id === me) ||
+        (st.seats[1] && st.seats[1].id === me)
+    );
+  }
+
+  function syncCloseDotState() {
+    if (!closeDot) return;
+    const st = activeGame ? getMatch(activeGame, activeMatchId) : null;
+    const locked = isSelfSeatedInHumanGame(activeGame, st);
+    closeDot.classList.toggle("is-locked", locked);
+    closeDot.title = locked ? "use leave seat to exit" : "close";
+  }
+
+  function nudgeLeaveButton() {
+    sfx("reject");
+    if (!footerEl) return;
+    const leaveBtn = footerEl.querySelector(
+      '[data-chess-act="leave"], [data-pong-act="leave"], [data-ttt-act="leave"], [data-c4-act="leave"]'
+    );
+    if (!leaveBtn) return;
+    leaveBtn.classList.remove("is-nudge");
+    void leaveBtn.offsetWidth;
+    leaveBtn.classList.add("is-nudge");
+    setTimeout(() => leaveBtn.classList.remove("is-nudge"), 550);
+  }
+
+  function syncAllWaitingTimers() {
+    const me = selfInfo().id;
+    GAME_KEYS.forEach((key) => {
+      tables[key].forEach((st) => {
+        const isBot = st.seats.some((s) => s && s.isBot);
+        const s0 = st.seats[0];
+        const s1 = st.seats[1];
+        const onlyMeWaiting =
+          !isBot &&
+          ((s0 && s0.id === me && !s1) || (s1 && s1.id === me && !s0));
+
+        if (!onlyMeWaiting) {
+          if (st.waitTimer) {
+            clearTimeout(st.waitTimer);
+            st.waitTimer = null;
+          }
+          return;
+        }
+        if (!st.waitTimer) {
+          st.waitTimer = setTimeout(() => {
+            st.waitTimer = null;
+            const stillAlone =
+              !st.seats.some((s) => s && s.isBot) &&
+              ((st.seats[0] && st.seats[0].id === me && !st.seats[1]) ||
+                (st.seats[1] && st.seats[1].id === me && !st.seats[0]));
+            if (!stillAlone) return;
+            if (key === "chess") chessReleaseSeat(st, me, true);
+            else if (key === "pong") pongReleaseSeat(st, me, true);
+            else if (key === "ttt") tttReleaseSeat(st, me, true);
+            else if (key === "c4") c4ReleaseSeat(st, me, true);
+            if (isViewing(key, st)) {
+              closeGame(true);
+            }
+          }, WAIT_EXPIRE_MS);
+        }
+      });
+    });
+    syncCloseDotState();
   }
 
   function updateTableBadges() {
@@ -332,6 +409,7 @@
         el.hidden = true;
       }
     });
+    syncAllWaitingTimers();
   }
 
   function pickDefaultMatchId(gameKey) {
@@ -889,7 +967,7 @@
           chessResetBoard(st, !isBotMatch);
         } else if (act === "leave") {
           chessReleaseSeat(st, me.id, !isBotMatch);
-          renderChess(st);
+          closeGame(true);
         }
       });
     });
@@ -1305,7 +1383,7 @@
           }
         } else if (act === "leave") {
           pongReleaseSeat(st, me.id, !isBot);
-          updatePongHeaderAndFooter(st);
+          closeGame(true);
         }
       });
     });
@@ -1649,7 +1727,7 @@
           tttReset(st, !isBot);
         } else if (act === "leave") {
           tttReleaseSeat(st, me.id, !isBot);
-          renderTtt(st);
+          closeGame(true);
         }
       });
     });
@@ -2038,7 +2116,7 @@
           c4Reset(st, !isBot);
         } else if (act === "leave") {
           c4ReleaseSeat(st, me.id, !isBot);
-          renderC4(st);
+          closeGame(true);
         }
       });
     });
@@ -2301,12 +2379,20 @@
     else if (gameKey === "pong") renderPong(st);
     else if (gameKey === "ttt") renderTtt(st);
     else if (gameKey === "c4") renderC4(st);
+    syncCloseDotState();
   }
 
-  function closeGame() {
-    if (!activeGame) return;
+  function closeGame(force = false) {
+    if (!activeGame) return true;
     const closing = activeGame;
     const st = getMatch(closing, activeMatchId);
+
+    // Require explicit "leave seat / leave table" click when seated in a human game so no ghost "1 waiting" stays behind
+    if (!force && isSelfSeatedInHumanGame(closing, st)) {
+      nudgeLeaveButton();
+      return false;
+    }
+
     clearPendingAutoJoin();
     activeGame = null;
     stopAllPongLoops();
@@ -2326,10 +2412,12 @@
       }
       pruneEmptyTable(closing, st);
     }
+    syncCloseDotState();
+    return true;
   }
 
   function releaseAllMySeats() {
-    closeGame();
+    closeGame(true);
     const me = selfInfo().id;
     GAME_KEYS.forEach((key) => {
       Array.from(tables[key].values()).forEach((st) => {
@@ -2418,14 +2506,13 @@
 
   if (closeDot) {
     closeDot.addEventListener("click", () => {
-      sfx("click");
-      closeGame();
+      if (closeGame(false)) sfx("click");
     });
   }
 
   if (modalEl) {
     modalEl.addEventListener("click", (e) => {
-      if (e.target === modalEl) closeGame();
+      if (e.target === modalEl) closeGame(false);
     });
   }
 

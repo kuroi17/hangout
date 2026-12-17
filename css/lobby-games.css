@@ -103,6 +103,23 @@
   margin-left: 10px;
 }
 
+.lobby-game-window .window-dot-red.is-locked {
+  opacity: 0.42;
+  cursor: not-allowed !important;
+}
+
+.game-btn-group .is-nudge {
+  border-color: #2c76df;
+  box-shadow: 0 0 0 2.5px rgba(44, 118, 223, 0.35);
+  animation: gameLeaveNudge 0.38s ease;
+}
+
+@keyframes gameLeaveNudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  65% { transform: translateX(3px); }
+}
+
 .lobby-game-status {
   margin-left: auto;
   font-size: 10.5px;

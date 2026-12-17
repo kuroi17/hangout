@@ -5,6 +5,8 @@
 
 body.lobby-page {
   height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -819,8 +821,10 @@ body.lobby-page {
   align-items: center;
   gap: 5px;
   padding: 8px;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
   background: linear-gradient(180deg, #fafafa 0%, #efefef 100%);
   border-top: 1px solid #d4d4d8;
+  flex-shrink: 0;
 }
 
 .lobby-invite-btn {
@@ -1342,7 +1346,7 @@ body.lobby-page {
 
   .lobby-stage {
     max-width: 100%;
-    max-height: 44dvh;
+    max-height: 38dvh;
   }
 
   .lobby-reaction-bar {
@@ -1378,7 +1382,38 @@ body.lobby-page {
   }
 
   .lobby-titlebar {
-    padding: 0 8px;
+    height: auto;
+    min-height: 36px;
+    padding: 5px 8px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .lobby-titlebar-left {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .lobby-titlebar-right {
+    gap: 4px;
+    margin-left: auto;
+  }
+
+  .lobby-live-pill {
+    font-size: 10px;
+    padding: 2px 7px;
+    gap: 4px;
+  }
+
+  .lobby-edit-btn {
+    font-size: 10px;
+    padding: 2px 8px;
+    white-space: nowrap;
+  }
+
+  .lobby-icon-btn {
+    width: 24px;
+    height: 22px;
   }
 
   .lobby-titlebar .window-dots {

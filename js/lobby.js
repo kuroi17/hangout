@@ -864,35 +864,55 @@
     out.height = h;
     const octx = out.getContext("2d");
     if (!octx) return sourceCanvas;
-    octx.drawImage(sourceCanvas, 0, 0);
 
-    const imgData = octx.getImageData(0, 0, w, h);
-    const d = imgData.data;
+    // 1. Build a gap-bridged silhouette mask (bridges <= 18px hand-drawn gaps & creates crisp Notion sticker backing)
+    const mask = document.createElement("canvas");
+    mask.width = w;
+    mask.height = h;
+    const mctx = mask.getContext("2d");
+    if (!mctx) {
+      octx.drawImage(sourceCanvas, 0, 0);
+      return out;
+    }
+
+    const rOuter = Math.max(4, Math.round(w * 0.055)); // ~11px on 192x192
+    const rInner = Math.max(2, Math.round(rOuter * 0.5));
+    mctx.drawImage(sourceCanvas, 0, 0);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      mctx.drawImage(sourceCanvas, Math.round(Math.cos(a) * rInner), Math.round(Math.sin(a) * rInner));
+    }
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      mctx.drawImage(sourceCanvas, Math.round(Math.cos(a) * rOuter), Math.round(Math.sin(a) * rOuter));
+    }
+
+    const maskData = mctx.getImageData(0, 0, w, h).data;
     const total = w * h;
     const exterior = new Uint8Array(total);
     const stack = [];
 
-    // Seed flood-fill from all 4 outer edges across transparent pixels
+    // 2. Flood-fill exterior transparent region from all 4 borders on the gap-bridged mask
     for (let x = 0; x < w; x++) {
       const topIdx = x;
-      if (d[topIdx * 4 + 3] < 32 && !exterior[topIdx]) {
+      if (maskData[topIdx * 4 + 3] < 24 && !exterior[topIdx]) {
         exterior[topIdx] = 1;
         stack.push(topIdx);
       }
       const botIdx = (h - 1) * w + x;
-      if (d[botIdx * 4 + 3] < 32 && !exterior[botIdx]) {
+      if (maskData[botIdx * 4 + 3] < 24 && !exterior[botIdx]) {
         exterior[botIdx] = 1;
         stack.push(botIdx);
       }
     }
     for (let y = 1; y < h - 1; y++) {
       const leftIdx = y * w;
-      if (d[leftIdx * 4 + 3] < 32 && !exterior[leftIdx]) {
+      if (maskData[leftIdx * 4 + 3] < 24 && !exterior[leftIdx]) {
         exterior[leftIdx] = 1;
         stack.push(leftIdx);
       }
       const rightIdx = y * w + (w - 1);
-      if (d[rightIdx * 4 + 3] < 32 && !exterior[rightIdx]) {
+      if (maskData[rightIdx * 4 + 3] < 24 && !exterior[rightIdx]) {
         exterior[rightIdx] = 1;
         stack.push(rightIdx);
       }
@@ -904,54 +924,81 @@
       const y = (idx - x) / w;
       if (x > 0) {
         const n = idx - 1;
-        if (!exterior[n] && d[n * 4 + 3] < 32) {
+        if (!exterior[n] && maskData[n * 4 + 3] < 24) {
           exterior[n] = 1;
           stack.push(n);
         }
       }
       if (x + 1 < w) {
         const n = idx + 1;
-        if (!exterior[n] && d[n * 4 + 3] < 32) {
+        if (!exterior[n] && maskData[n * 4 + 3] < 24) {
           exterior[n] = 1;
           stack.push(n);
         }
       }
       if (y > 0) {
         const n = idx - w;
-        if (!exterior[n] && d[n * 4 + 3] < 32) {
+        if (!exterior[n] && maskData[n * 4 + 3] < 24) {
           exterior[n] = 1;
           stack.push(n);
         }
       }
       if (y + 1 < h) {
         const n = idx + w;
-        if (!exterior[n] && d[n * 4 + 3] < 32) {
+        if (!exterior[n] && maskData[n * 4 + 3] < 24) {
           exterior[n] = 1;
           stack.push(n);
         }
       }
     }
 
-    // Fill every enclosed interior pixel with solid white underneath strokes so rug/bg lines never bleed through
+    // 3. Paint opaque solid #FFFFFF sticker backing for all interior + stroke-halo pixels, then draw crisp strokes on top
+    const bgImg = octx.createImageData(w, h);
+    const bd = bgImg.data;
     for (let idx = 0; idx < total; idx++) {
       if (exterior[idx]) continue;
       const off = idx * 4;
-      const a = d[off + 3];
-      if (a < 255) {
-        const inv = 255 - a;
-        d[off] = Math.round((d[off] * a + 255 * inv) / 255);
-        d[off + 1] = Math.round((d[off + 1] * a + 255 * inv) / 255);
-        d[off + 2] = Math.round((d[off + 2] * a + 255 * inv) / 255);
-        d[off + 3] = 255;
-      }
+      bd[off] = 255;
+      bd[off + 1] = 255;
+      bd[off + 2] = 255;
+      bd[off + 3] = 255;
     }
-    octx.putImageData(imgData, 0, 0);
+    octx.putImageData(bgImg, 0, 0);
+    octx.drawImage(sourceCanvas, 0, 0);
     return out;
   }
 
-  function exportCompressedDoodle(sourceCanvas) {
+  function upgradeSavedDoodleBacking(dataUrl) {
+    return new Promise((resolve) => {
+      if (!dataUrl || typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) {
+        resolve(null);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = 192;
+        c.height = 192;
+        const cctx = c.getContext("2d");
+        if (!cctx) {
+          resolve(null);
+          return;
+        }
+        cctx.imageSmoothingEnabled = true;
+        cctx.imageSmoothingQuality = "high";
+        cctx.drawImage(img, 0, 0, 192, 192);
+        const opaque = buildOpaqueInteriorCanvas(c);
+        const exported = exportCompressedDoodle(opaque, true);
+        resolve(exported ? { hd: opaque.toDataURL("image/png"), avatar: exported } : null);
+      };
+      img.onerror = () => resolve(null);
+      img.src = dataUrl;
+    });
+  }
+
+  function exportCompressedDoodle(sourceCanvas, skipStrokeCheck = false) {
     const src = sourceCanvas || sketchpadCanvas;
-    if (!src || !sketch.hasStrokes) return null;
+    if (!src || (!skipStrokeCheck && !sketch.hasStrokes)) return null;
     // Try crisp 72x72 first, then 56/48/36 fallback WebP <= 2.2 KB so Supabase Presence never drops it
     const sizes = [72, 56, 48, 36];
     for (const dim of sizes) {
@@ -1252,7 +1299,7 @@
           finalAvatar = sketch.selectedSource;
         }
 
-        state.profile = { name: finalName, avatar: finalAvatar };
+        state.profile = { name: finalName, avatar: finalAvatar, opaqueV2: true };
         saveProfile(state.profile);
         state.hasEnteredLobby = true;
         closeAvatarModal(false);
@@ -3206,10 +3253,21 @@
 
     const saved = loadSavedProfile();
     if (saved) {
-      // Auto-compact any previously saved oversized color doodle so Supabase Presence stays rock-solid
-      if (!PRESET_SOURCES[saved.avatar] && saved.avatar.length > MAX_CUSTOM_AVATAR_BYTES) {
-        saved.avatar = await compactAvatarDataUrl(saved.avatar);
-        saveProfile(saved);
+      // Auto-upgrade existing custom doodles to opaque sticker backing + <= 2.2 KB Presence size
+      if (!PRESET_SOURCES[saved.avatar]) {
+        if (!saved.opaqueV2) {
+          const upgraded = await upgradeSavedDoodleBacking(state.selfHdSketch || saved.avatar);
+          if (upgraded) {
+            state.selfHdSketch = upgraded.hd;
+            saveHdSketch(upgraded.hd);
+            saved.avatar = upgraded.avatar;
+          }
+          saved.opaqueV2 = true;
+          saveProfile(saved);
+        } else if (saved.avatar.length > MAX_CUSTOM_AVATAR_BYTES) {
+          saved.avatar = await compactAvatarDataUrl(saved.avatar);
+          saveProfile(saved);
+        }
       }
       state.profile = saved;
       state.hasEnteredLobby = true;
