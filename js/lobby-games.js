@@ -353,8 +353,8 @@
       winner: "",
       grid: [], // 9x11: 0 empty, 1 wall, 2 crate
       players: [
-        { x: 1.5, y: 1.5, alive: true, maxBombs: 1, range: 2, dirX: 0, dirY: 0 },
-        { x: 9.5, y: 7.5, alive: true, maxBombs: 1, range: 2, dirX: 0, dirY: 0 },
+        { x: 1.5, y: 1.5, tx: 1.5, ty: 1.5, alive: true, maxBombs: 1, range: 2, dirX: 0, dirY: 0 },
+        { x: 9.5, y: 7.5, tx: 9.5, ty: 7.5, alive: true, maxBombs: 1, range: 2, dirX: 0, dirY: 0 },
       ],
       bombs: [], // { r, c, owner, timer, range }
       flames: [], // { r, c, timer }
@@ -2365,7 +2365,7 @@
         }
       }
     }
-    return copy.map((row) => row.map((v) => (v ? "1" : "0")).join("")).join("");
+    return copy.map((row) => row.map((v) => (v === 2 ? "2" : v ? "1" : "0")).join("")).join("");
   }
 
   function tetrisDecodeGrid(str) {
@@ -2373,10 +2373,36 @@
     if (typeof str !== "string" || str.length < TETRIS_W * TETRIS_H) return g;
     for (let r = 0; r < TETRIS_H; r++) {
       for (let c = 0; c < TETRIS_W; c++) {
-        g[r][c] = str[r * TETRIS_W + c] === "1" ? 1 : 0;
+        const ch = str[r * TETRIS_W + c];
+        g[r][c] = ch === "2" ? 2 : ch === "1" ? 1 : 0;
       }
     }
     return g;
+  }
+
+  function tetrisTriggerLocalTopout(st) {
+    if (st.phase === "over") return;
+    const slot = tetrisSelfSlot(st);
+    const oppSeat = st.seats[slot === 0 ? 1 : 0];
+    const wName = (oppSeat && oppSeat.name) || "opponent";
+    st.phase = "over";
+    st.winner = wName;
+    stopTetrisLoops(st);
+    sfx("reject");
+    if (!tetrisIsBot(st)) {
+      send({
+        game: "tetris",
+        matchId: st.matchId,
+        action: "topout",
+        winner: wName,
+        seats: st.seats,
+      });
+      announce(`${wName} won at tetris!`);
+    }
+    if (isViewing("tetris", st)) {
+      updateTetrisFooterAndPills(st);
+      drawTetrisAll(st);
+    }
   }
 
   function tetrisSpawnPiece(st) {
@@ -2387,25 +2413,7 @@
     const y = 0;
     st.piece = { type, shape, x, y };
     if (tetrisCollides(st.grid, shape, x, y)) {
-      // Local player topped out -> opponent wins
-      const slot = tetrisSelfSlot(st);
-      const oppSeat = st.seats[slot === 0 ? 1 : 0];
-      const wName = (oppSeat && oppSeat.name) || "opponent";
-      st.phase = "over";
-      st.winner = wName;
-      stopTetrisLoops(st);
-      sfx("reject");
-      if (!tetrisIsBot(st)) {
-        send({
-          game: "tetris",
-          matchId: st.matchId,
-          action: "topout",
-          winner: wName,
-          seats: st.seats,
-        });
-        announce(`${wName} won at tetris!`);
-      }
-      if (isViewing("tetris", st)) updateTetrisFooterAndPills(st);
+      tetrisTriggerLocalTopout(st);
     }
   }
 
@@ -2418,6 +2426,23 @@
       row[hole] = 0;
       grid.push(row);
     }
+  }
+
+  function tetrisApplyGarbageToSelf(st, count) {
+    if (!count || count <= 0 || st.phase !== "playing") return;
+    tetrisAddGarbage(st.grid, count);
+    if (st.piece && st.piece.shape) {
+      st.piece.y = Math.max(0, st.piece.y - count);
+      while (st.piece.y > 0 && tetrisCollides(st.grid, st.piece.shape, st.piece.x, st.piece.y)) {
+        st.piece.y -= 1;
+      }
+      if (tetrisCollides(st.grid, st.piece.shape, st.piece.x, st.piece.y)) {
+        tetrisTriggerLocalTopout(st);
+        return;
+      }
+    }
+    sfx("reject");
+    if (isViewing("tetris", st)) drawTetrisAll(st);
   }
 
   function tetrisLockPiece(st) {
@@ -2479,11 +2504,12 @@
   function tetrisRotate(st) {
     if (st.phase !== "playing" || !st.piece) return;
     const rot = tetrisRotateMatrix(st.piece.shape);
-    const kicks = [0, -1, 1, -2, 2];
-    for (const k of kicks) {
-      if (!tetrisCollides(st.grid, rot, st.piece.x + k, st.piece.y)) {
+    const kicks = [[0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [0, -1]];
+    for (const [kx, ky] of kicks) {
+      if (!tetrisCollides(st.grid, rot, st.piece.x + kx, st.piece.y + ky)) {
         st.piece.shape = rot;
-        st.piece.x += k;
+        st.piece.x += kx;
+        st.piece.y += ky;
         sfx("click");
         drawTetrisAll(st);
         return;
@@ -2549,7 +2575,7 @@
         const aggH = heights.reduce((a, b) => a + b, 0);
         let bump = 0;
         for (let c = 0; c < TETRIS_W - 1; c++) bump += Math.abs(heights[c] - heights[c + 1]);
-        const evalScore = cleared * 3.2 - aggH * 0.52 - holes * 3.6 - bump * 0.24 + (Math.random() * 0.25);
+        const evalScore = cleared * 3.0 - aggH * 0.52 - holes * 3.4 - bump * 0.24 + (Math.random() * 0.85);
         if (evalScore > bestScore) {
           bestScore = evalScore;
           bestGrid = g;
@@ -2566,7 +2592,10 @@
       st.winner = me;
       stopTetrisLoops(st);
       sfx("win");
-      if (isViewing("tetris", st)) updateTetrisFooterAndPills(st);
+      if (isViewing("tetris", st)) {
+        updateTetrisFooterAndPills(st);
+        drawTetrisAll(st);
+      }
       return;
     }
 
@@ -2576,8 +2605,7 @@
       st.oppScore += [0, 100, 300, 500, 800][bestCleared] || 800;
       const garbage = bestCleared >= 4 ? 3 : bestCleared >= 2 ? bestCleared - 1 : 0;
       if (garbage > 0 && st.phase === "playing") {
-        tetrisAddGarbage(st.grid, garbage);
-        sfx("reject");
+        tetrisApplyGarbageToSelf(st, garbage);
       }
     }
     if (isViewing("tetris", st)) {
@@ -2599,14 +2627,16 @@
   }
 
   function tetrisSendBoardSnap(st, force = false) {
-    if (tetrisIsBot(st) || tetrisSelfSlot(st) < 0) return;
+    const slot = tetrisSelfSlot(st);
+    if (tetrisIsBot(st) || slot < 0) return;
     const now = performance.now();
-    if (!force && now - st.lastSnapAt < 450) return;
+    if (!force && now - st.lastSnapAt < 350) return;
     st.lastSnapAt = now;
     send({
       game: "tetris",
       matchId: st.matchId,
       action: "snap",
+      slot,
       board: tetrisEncodeGrid(st.grid, st.piece),
       score: st.score,
       lines: st.lines,
@@ -2647,7 +2677,7 @@
     tetrisSpawnPiece(st);
     if (broadcast) tetrisBroadcastState(st);
     if (tetrisIsBot(st)) {
-      st.botTimer = setInterval(() => tetrisStepBot(st), 1150);
+      st.botTimer = setInterval(() => tetrisStepBot(st), 1300);
     }
     if (isViewing("tetris", st)) {
       updateTetrisFooterAndPills(st);
@@ -2746,7 +2776,12 @@
         st.ctx.font = "700 12px -apple-system, BlinkMacSystemFont, sans-serif";
         st.ctx.textAlign = "center";
         st.ctx.textBaseline = "middle";
-        const msg = st.phase === "over" ? `${st.winner} wins!` : "join or play vs bot";
+        const msg =
+          st.phase === "over"
+            ? `${st.winner} wins!`
+            : tetrisSelfSlot(st) >= 0
+              ? "waiting for opponent..."
+              : "join or play vs bot";
         st.ctx.fillText(msg, 100, 198);
       }
     }
@@ -2766,7 +2801,7 @@
       }
     }
     if (st.oppCtx) {
-      drawTetrisBoard(st.oppCtx, st.oppGrid, null, 8.4, false);
+      drawTetrisBoard(st.oppCtx, st.oppGrid, null, 8, false);
     }
   }
 
@@ -2861,6 +2896,7 @@
     footerEl.innerHTML = `<div class="game-btn-group">${btns.join("")}</div>`;
     footerEl.querySelectorAll("[data-tetris-act]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (btn.blur) btn.blur();
         sfx("click");
         const act = btn.dataset.tetrisAct;
         const me = selfInfo();
@@ -2928,10 +2964,11 @@
           </div>
           <div class="tetris-side-card">
             <span class="tetris-side-label">opponent</span>
-            <canvas class="tetris-opp-canvas" id="tetrisOppCanvas" width="84" height="168"></canvas>
+            <canvas class="tetris-opp-canvas" id="tetrisOppCanvas" width="80" height="160"></canvas>
           </div>
         </div>
       </div>
+      <div class="game-mini-hint">←/→ move · ↑ rotate · space drop</div>
       <div class="game-touch-bar">
         <button type="button" class="game-touch-btn" data-tkey="left">◀</button>
         <button type="button" class="game-touch-btn" data-tkey="rot">rot</button>
@@ -2949,12 +2986,19 @@
     st.oppCtx = st.oppCanvas ? st.oppCanvas.getContext("2d") : null;
 
     bodyEl.querySelectorAll("[data-tkey]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        if (st.phase !== "playing" || tetrisSelfSlot(st) < 0) return;
         const k = btn.dataset.tkey;
         if (k === "left") tetrisMove(st, -1, 0);
         else if (k === "right") tetrisMove(st, 1, 0);
-        else if (k === "down") tetrisMove(st, 0, 1);
-        else if (k === "rot") tetrisRotate(st);
+        else if (k === "down") {
+          if (tetrisMove(st, 0, 1)) {
+            st.score += 1;
+            st.dropAcc = 0;
+            updateTetrisStatsDom(st);
+          }
+        } else if (k === "rot") tetrisRotate(st);
         else if (k === "drop") tetrisHardDrop(st);
         drawTetrisAll(st);
       });
@@ -3030,14 +3074,15 @@
   function bomberStartMatch(st, broadcast = false) {
     st.grid = bomberBuildGrid();
     st.players = [
-      { x: 1.5, y: 1.5, alive: true, maxBombs: 1, range: 2, dirX: 0, dirY: 0 },
-      { x: BM_COLS - 1.5, y: BM_ROWS - 1.5, alive: true, maxBombs: 1, range: 2, dirX: 0, dirY: 0 },
+      { x: 1.5, y: 1.5, tx: 1.5, ty: 1.5, alive: true, maxBombs: 1, range: 2, dirX: 0, dirY: 0 },
+      { x: BM_COLS - 1.5, y: BM_ROWS - 1.5, tx: BM_COLS - 1.5, ty: BM_ROWS - 1.5, alive: true, maxBombs: 1, range: 2, dirX: 0, dirY: 0 },
     ];
     st.bombs = [];
     st.flames = [];
     st.pickups = [];
     st.guestInput = { dx: 0, dy: 0 };
     st.botMove = { dx: 0, dy: 0 };
+    st.botDecisionAt = 0;
     st.winner = "";
     st.phase = "playing";
     if (broadcast) bomberBroadcastSnapshot(st, true);
@@ -3050,7 +3095,7 @@
   function bomberBroadcastSnapshot(st, force = false) {
     if (bomberIsBot(st)) return;
     const now = performance.now();
-    if (!force && now - st.lastSyncAt < 115) return;
+    if (!force && now - st.lastSyncAt < 55) return;
     st.lastSyncAt = now;
     const gridStr = st.grid.length
       ? st.grid.map((row) => row.join("")).join("")
@@ -3089,12 +3134,17 @@
     tables.bomber.forEach((st) => stopBomberLoop(st));
   }
 
-  function bomberIsTileBlocked(st, r, c, ignoreBombAt) {
+  function bomberIsTileBlocked(st, r, c, ignoredBombs) {
     if (r < 0 || r >= BM_ROWS || c < 0 || c >= BM_COLS) return true;
     if (st.grid[r] && st.grid[r][c] !== 0) return true;
     for (const b of st.bombs) {
       if (b.r === r && b.c === c) {
-        if (ignoreBombAt && ignoreBombAt.r === r && ignoreBombAt.c === c) continue;
+        if (
+          ignoredBombs &&
+          ignoredBombs.some((ib) => ib.r === r && ib.c === c)
+        ) {
+          continue;
+        }
         return true;
       }
     }
@@ -3103,11 +3153,13 @@
 
   function bomberMovePlayer(st, p, dx, dy, dt) {
     if (!p.alive || (dx === 0 && dy === 0)) return;
-    const speed = 3.7;
-    const rad = 0.34;
-    const curR = Math.floor(p.y);
-    const curC = Math.floor(p.x);
-    const standingOnBomb = st.bombs.find((b) => b.r === curR && b.c === curC) || null;
+    const speed = 3.85;
+    const rad = 0.32;
+
+    // Any bomb the player's hitbox currently overlaps stays passable until fully cleared (prevents self-bomb trap!)
+    const ignoredBombs = st.bombs.filter(
+      (b) => p.x + rad > b.c && p.x - rad < b.c + 1 && p.y + rad > b.r && p.y - rad < b.r + 1
+    );
 
     const canStand = (nx, ny) => {
       const checks = [
@@ -3116,7 +3168,7 @@
         [Math.floor(ny + rad), Math.floor(nx - rad)],
         [Math.floor(ny + rad), Math.floor(nx + rad)],
       ];
-      return checks.every(([r, c]) => !bomberIsTileBlocked(st, r, c, standingOnBomb));
+      return checks.every(([r, c]) => !bomberIsTileBlocked(st, r, c, ignoredBombs));
     };
 
     const len = Math.hypot(dx, dy);
@@ -3127,11 +3179,20 @@
       if (canStand(p.x + vx, p.y)) {
         p.x += vx;
       } else {
-        // Gentle corridor alignment assist (classic Bomberman feel!)
-        const centerY = Math.floor(p.y) + 0.5;
-        const nudge = Math.sign(centerY - p.y) * Math.min(Math.abs(centerY - p.y), speed * dt);
-        if (Math.abs(centerY - p.y) < 0.42 && canStand(p.x, p.y + nudge)) {
-          p.y += nudge;
+        // Arcade corner-sliding into open horizontal lane
+        const stepC = Math.floor(p.x) + Math.sign(vx);
+        const curR = Math.floor(p.y);
+        let targetY = null;
+        if (!bomberIsTileBlocked(st, curR, stepC, ignoredBombs)) {
+          targetY = curR + 0.5;
+        } else if (p.y - curR < 0.45 && !bomberIsTileBlocked(st, curR - 1, stepC, ignoredBombs)) {
+          targetY = curR - 0.5;
+        } else if (curR + 1 - p.y < 0.45 && !bomberIsTileBlocked(st, curR + 1, stepC, ignoredBombs)) {
+          targetY = curR + 1.5;
+        }
+        if (targetY !== null) {
+          const nudge = Math.sign(targetY - p.y) * Math.min(Math.abs(targetY - p.y), speed * dt);
+          if (canStand(p.x, p.y + nudge)) p.y += nudge;
         }
       }
     }
@@ -3139,10 +3200,20 @@
       if (canStand(p.x, p.y + vy)) {
         p.y += vy;
       } else {
-        const centerX = Math.floor(p.x) + 0.5;
-        const nudge = Math.sign(centerX - p.x) * Math.min(Math.abs(centerX - p.x), speed * dt);
-        if (Math.abs(centerX - p.x) < 0.42 && canStand(p.x + nudge, p.y)) {
-          p.x += nudge;
+        // Arcade corner-sliding into open vertical lane
+        const stepR = Math.floor(p.y) + Math.sign(vy);
+        const curC = Math.floor(p.x);
+        let targetX = null;
+        if (!bomberIsTileBlocked(st, stepR, curC, ignoredBombs)) {
+          targetX = curC + 0.5;
+        } else if (p.x - curC < 0.45 && !bomberIsTileBlocked(st, stepR, curC - 1, ignoredBombs)) {
+          targetX = curC - 0.5;
+        } else if (curC + 1 - p.x < 0.45 && !bomberIsTileBlocked(st, stepR, curC + 1, ignoredBombs)) {
+          targetX = curC + 1.5;
+        }
+        if (targetX !== null) {
+          const nudge = Math.sign(targetX - p.x) * Math.min(Math.abs(targetX - p.x), speed * dt);
+          if (canStand(p.x + nudge, p.y)) p.x += nudge;
         }
       }
     }
@@ -3209,10 +3280,11 @@
     });
   }
 
-  function bomberDangerSet(st) {
+  function bomberDangerSet(st, extraBomb = null) {
     const danger = new Set();
     st.flames.forEach((f) => danger.add(`${f.r},${f.c}`));
-    st.bombs.forEach((b) => {
+    const list = extraBomb ? st.bombs.concat([extraBomb]) : st.bombs;
+    list.forEach((b) => {
       danger.add(`${b.r},${b.c}`);
       [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dr, dc]) => {
         for (let k = 1; k <= b.range; k++) {
@@ -3227,80 +3299,105 @@
     return danger;
   }
 
+  function bomberFindEscapeStep(st, startR, startC, dangerSet, maxDist = 5) {
+    const visited = new Set([`${startR},${startC}`]);
+    const queue = [{ r: startR, c: startC, first: null, dist: 0 }];
+    const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    while (queue.length) {
+      const cur = queue.shift();
+      if (cur.dist > 0 && !dangerSet.has(`${cur.r},${cur.c}`)) {
+        return cur.first;
+      }
+      if (cur.dist >= maxDist) continue;
+      for (const [dr, dc] of dirs) {
+        const nr = cur.r + dr;
+        const nc = cur.c + dc;
+        const key = `${nr},${nc}`;
+        if (visited.has(key)) continue;
+        if (bomberIsTileBlocked(st, nr, nc, null)) continue;
+        if (st.flames.some((f) => f.r === nr && f.c === nc)) continue;
+        visited.add(key);
+        queue.push({
+          r: nr,
+          c: nc,
+          first: cur.first || { dx: dc, dy: dr },
+          dist: cur.dist + 1,
+        });
+      }
+    }
+    return null;
+  }
+
   function bomberUpdateBot(st, nowMs, dt) {
     const botIdx = st.seats[0] && st.seats[0].isBot ? 0 : 1;
     const bot = st.players[botIdx];
     const opp = st.players[botIdx === 0 ? 1 : 0];
     if (!bot || !bot.alive) return;
 
-    if (nowMs - st.botDecisionAt > 170) {
+    if (nowMs - st.botDecisionAt > 140) {
       st.botDecisionAt = nowMs;
       const danger = bomberDangerSet(st);
       const br = Math.floor(bot.y);
       const bc = Math.floor(bot.x);
       const inDanger = danger.has(`${br},${bc}`);
 
-      const dirs = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]];
-      let bestMove = { dx: 0, dy: 0 };
-      let bestScore = -999;
+      if (inDanger) {
+        // BFS straight to the nearest guaranteed-safe tile!
+        const esc = bomberFindEscapeStep(st, br, bc, danger, 6);
+        st.botMove = esc || { dx: 0, dy: 0 };
+      } else {
+        // Safe: check whether planting a bomb right here has a real BFS escape route
+        let planted = false;
+        if (st.bombs.filter((b) => b.owner === botIdx).length < bot.maxBombs) {
+          const adjCrate = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(
+            ([dr, dc]) => st.grid[br + dr] && st.grid[br + dr][bc + dc] === 2
+          );
+          const nearOpp = opp && Math.hypot(bot.x - opp.x, bot.y - opp.y) <= 2.3;
+          if (adjCrate || nearOpp) {
+            const simDanger = bomberDangerSet(st, { r: br, c: bc, range: bot.range });
+            const escapeStep = bomberFindEscapeStep(st, br, bc, simDanger, 4);
+            if (escapeStep) {
+              bomberPlaceBomb(st, botIdx);
+              st.botMove = escapeStep;
+              planted = true;
+            }
+          }
+        }
 
-      dirs.forEach(([dr, dc]) => {
-        const nr = br + dr;
-        const nc = bc + dc;
-        if ((dr !== 0 || dc !== 0) && bomberIsTileBlocked(st, nr, nc, null)) return;
-        let score = Math.random() * 0.4;
-        const isSafe = !danger.has(`${nr},${nc}`);
-        if (inDanger) {
-          score += isSafe ? 50 : -10;
-          // Prefer tiles that lead to more escape options
-          let exits = 0;
-          [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([er, ec]) => {
-            if (!bomberIsTileBlocked(st, nr + er, nc + ec, null) && !danger.has(`${nr + er},${nc + ec}`)) {
-              exits += 1;
+        if (!planted) {
+          const dirs = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]];
+          let bestMove = { dx: 0, dy: 0 };
+          let bestScore = -999;
+          dirs.forEach(([dr, dc]) => {
+            const nr = br + dr;
+            const nc = bc + dc;
+            if ((dr !== 0 || dc !== 0) && bomberIsTileBlocked(st, nr, nc, null)) return;
+            if (danger.has(`${nr},${nc}`)) return;
+            let score = Math.random() * 0.6;
+            const distOpp = opp ? Math.hypot(nr + 0.5 - opp.y, nc + 0.5 - opp.x) : 6;
+            score -= distOpp * 0.9;
+            if (st.pickups.some((u) => u.r === nr && u.c === nc)) score += 16;
+            if (score > bestScore) {
+              bestScore = score;
+              bestMove = { dx: dc, dy: dr };
             }
           });
-          score += exits * 4;
-        } else {
-          if (!isSafe) score -= 40;
-          const distOpp = opp ? Math.hypot(nr + 0.5 - opp.y, nc + 0.5 - opp.x) : 6;
-          score -= distOpp * 0.9;
-          if (st.pickups.some((u) => u.r === nr && u.c === nc)) score += 14;
-        }
-        if (score > bestScore) {
-          bestScore = score;
-          bestMove = { dx: dc, dy: dr };
-        }
-      });
-
-      st.botMove = bestMove;
-
-      // Plant bomb if safe & adjacent to a crate or near opponent, with at least 1 safe escape tile
-      if (!inDanger && st.bombs.filter((b) => b.owner === botIdx).length < bot.maxBombs) {
-        const adjCrate = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(
-          ([dr, dc]) => st.grid[br + dr] && st.grid[br + dr][bc + dc] === 2
-        );
-        const nearOpp = opp && Math.hypot(bot.x - opp.x, bot.y - opp.y) <= 2.3;
-        if (adjCrate || nearOpp) {
-          // Verify at least 1 diagonal-adjacent safe escape exists within 2 steps
-          let hasEscape = false;
-          [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dr, dc]) => {
-            const r1 = br + dr;
-            const c1 = bc + dc;
-            if (bomberIsTileBlocked(st, r1, c1, null)) return;
-            [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([er, ec]) => {
-              const r2 = r1 + er;
-              const c2 = c1 + ec;
-              if ((r2 !== br && c2 !== bc) && !bomberIsTileBlocked(st, r2, c2, null) && !danger.has(`${r2},${c2}`)) {
-                hasEscape = true;
-              }
-            });
-          });
-          if (hasEscape) bomberPlaceBomb(st, botIdx);
+          st.botMove = bestMove;
         }
       }
     }
 
-    bomberMovePlayer(st, bot, st.botMove.dx, st.botMove.dy, dt);
+    // Gently center-align perpendicular axis so bot cleanly clears pillar corners
+    let mdx = st.botMove.dx;
+    let mdy = st.botMove.dy;
+    if (mdx !== 0 && mdy === 0) {
+      const cy = Math.floor(bot.y) + 0.5;
+      if (Math.abs(cy - bot.y) > 0.08) mdy = Math.sign(cy - bot.y) * 0.5;
+    } else if (mdy !== 0 && mdx === 0) {
+      const cx = Math.floor(bot.x) + 0.5;
+      if (Math.abs(cx - bot.x) > 0.08) mdx = Math.sign(cx - bot.x) * 0.5;
+    }
+    bomberMovePlayer(st, bot, mdx, mdy, dt);
   }
 
   function bomberLocalDir(st) {
@@ -3380,21 +3477,27 @@
       ctx.fillText(u.kind === "range" ? "+F" : "+B", cx, cy + 0.5);
     });
 
-    // Bombs (classic round ink bomb + pulsing spark)
+    // Bombs (classic round ink bomb + pulsing warning ring so it stays visible even under a player!)
     st.bombs.forEach((b) => {
       const cx = (b.c + 0.5) * BM_TILE;
       const cy = (b.r + 0.5) * BM_TILE;
       const pulse = 1 + Math.sin(b.timer * 14) * 0.1;
+      ctx.strokeStyle = b.timer < 0.7 ? "#ff5f56" : "rgba(224, 68, 62, 0.55)";
+      ctx.lineWidth = b.timer < 0.7 ? 2.4 : 1.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 15.5 * pulse, 0, Math.PI * 2);
+      ctx.stroke();
+
       ctx.fillStyle = ink;
       ctx.beginPath();
       ctx.arc(cx, cy + 2, 11 * pulse, 0, Math.PI * 2);
       ctx.fill();
-      // Fuse spark
+      // Tall visible fuse spark
       ctx.strokeStyle = "#e0443e";
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(cx + 4, cy - 8);
-      ctx.lineTo(cx + 9, cy - 14);
+      ctx.lineTo(cx + 11, cy - 16);
       ctx.stroke();
     });
 
@@ -3443,7 +3546,9 @@
           ? st.winner === "draw"
             ? "double ko — draw!"
             : `${st.winner} wins!`
-          : "join a side or play vs bot";
+          : bomberSelfSlot(st) >= 0
+            ? "waiting for opponent..."
+            : "join a side or play vs bot";
       ctx.fillText(label, BM_W / 2, BM_H / 2);
     }
   }
@@ -3512,8 +3617,19 @@
         }
 
         bomberBroadcastSnapshot(st, false);
-      } else if (slot === 1) {
-        bomberSendGuestInput(st, false);
+      } else {
+        // Smooth 60fps interpolation on guest & spectator clients between host snapshots
+        const alpha = Math.min(1, dt * 18);
+        st.players.forEach((p) => {
+          if (typeof p.tx === "number") p.x += (p.tx - p.x) * alpha;
+          if (typeof p.ty === "number") p.y += (p.ty - p.y) * alpha;
+        });
+        st.bombs.forEach((b) => {
+          b.timer = Math.max(0.05, b.timer - dt);
+        });
+        if (slot === 1) {
+          bomberSendGuestInput(st, false);
+        }
       }
     }
 
@@ -3537,12 +3653,12 @@
     const p2El = document.getElementById("bomberP2Pill");
     if (p1El) {
       const name = st.seats[0] ? st.seats[0].name : "";
-      p1El.textContent = name;
+      p1El.innerHTML = name ? `<span class="game-seat-dot is-black" style="border-color:#2c76df"></span>${escapeHTML(name)}` : "";
       p1El.style.visibility = name ? "visible" : "hidden";
     }
     if (p2El) {
       const name = st.seats[1] ? st.seats[1].name : "";
-      p2El.textContent = name;
+      p2El.innerHTML = name ? `<span class="game-seat-dot is-white"></span>${escapeHTML(name)}` : "";
       p2El.style.visibility = name ? "visible" : "hidden";
     }
 
@@ -3581,6 +3697,7 @@
     footerEl.innerHTML = `<div class="game-btn-group">${btns.join("")}</div>`;
     footerEl.querySelectorAll("[data-bomber-act]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (btn.blur) btn.blur();
         sfx("click");
         const act = btn.dataset.bomberAct;
         const me = selfInfo();
@@ -3710,9 +3827,13 @@
       changed = true;
     }
     if (changed) {
+      st.guestInput = { dx: 0, dy: 0 };
       if (!st.seats[0] || !st.seats[1]) {
         st.phase = "idle";
         st.winner = "";
+        st.bombs = [];
+        st.flames = [];
+        st.pickups = [];
       }
       updateTableBadges();
       if (broadcast) bomberBroadcastSnapshot(st, true);
@@ -3892,32 +4013,53 @@
       }
       if (msg.action === "state") {
         applyIncomingSeats(st, msg.seats);
-        if (msg.phase === "playing" && st.phase !== "playing" && st.seats[0] && st.seats[1]) {
+        const bothSeated = Boolean(st.seats[0] && st.seats[1]);
+        if (msg.phase === "playing" && st.phase !== "playing" && bothSeated) {
           tetrisStartMatch(st, false);
-        } else {
-          if (msg.phase) st.phase = msg.phase;
+        } else if (!bothSeated) {
+          st.phase = "idle";
+          st.winner = "";
+          stopTetrisLoops(st);
+          st.piece = null;
+          st.grid = tetrisEmptyGrid();
+          st.oppGrid = tetrisEmptyGrid();
+        } else if (msg.phase && !(msg.phase === "idle" && st.phase === "playing")) {
+          st.phase = msg.phase;
           st.winner = msg.winner || "";
         }
         updateTableBadges();
         pruneEmptyTable("tetris", st);
         maybeCompletePendingAutoJoin("tetris", st);
-        if (isViewing("tetris", st)) updateTetrisFooterAndPills(st);
+        if (isViewing("tetris", st)) {
+          updateTetrisFooterAndPills(st);
+          drawTetrisAll(st);
+        }
       } else if (msg.action === "snap" && typeof msg.board === "string") {
-        st.oppGrid = tetrisDecodeGrid(msg.board);
-        if (typeof msg.score === "number") st.oppScore = msg.score;
-        if (typeof msg.lines === "number") st.oppLines = msg.lines;
+        const mySlot = tetrisSelfSlot(st);
+        const decoded = tetrisDecodeGrid(msg.board);
+        if (mySlot === -1 && msg.slot === 0) {
+          st.grid = decoded;
+          if (typeof msg.score === "number") st.score = msg.score;
+          if (typeof msg.lines === "number") st.lines = msg.lines;
+          if (isViewing("tetris", st)) updateTetrisStatsDom(st);
+        } else {
+          st.oppGrid = decoded;
+          if (typeof msg.score === "number") st.oppScore = msg.score;
+          if (typeof msg.lines === "number") st.oppLines = msg.lines;
+        }
         if (isViewing("tetris", st)) drawTetrisAll(st);
       } else if (msg.action === "garbage" && st.phase === "playing" && tetrisSelfSlot(st) >= 0) {
         const cnt = Math.min(4, Math.max(1, Number(msg.lines) || 1));
-        tetrisAddGarbage(st.grid, cnt);
-        sfx("reject");
-        if (isViewing("tetris", st)) drawTetrisAll(st);
+        tetrisApplyGarbageToSelf(st, cnt);
       } else if (msg.action === "topout") {
         st.phase = "over";
         st.winner = msg.winner || selfInfo().name;
         stopTetrisLoops(st);
         sfx("win");
-        if (isViewing("tetris", st)) updateTetrisFooterAndPills(st);
+        if (isViewing("tetris", st)) {
+          updateTetrisFooterAndPills(st);
+          drawTetrisAll(st);
+        }
       }
     } else if (msg.game === "bomber") {
       if (msg.action === "sync_req" && bomberSelfSlot(st) >= 0 && !bomberIsBot(st)) {
@@ -3946,10 +4088,20 @@
           } else if (!st.seats[1] && st.phase !== "idle") {
             st.phase = "idle";
             st.winner = "";
+            st.bombs = [];
+            st.flames = [];
+            st.pickups = [];
+            st.guestInput = { dx: 0, dy: 0 };
             bomberBroadcastSnapshot(st, true);
           }
         } else if (mySlot !== 0) {
-          if (msg.phase) st.phase = msg.phase;
+          const prevPhase = st.phase;
+          const bothSeated = Boolean(st.seats[0] && st.seats[1]);
+          if (msg.phase === "idle" && bothSeated && st.phase === "playing") {
+            // Ignore stale pre-start sync_req reply while 2P match is already live
+          } else if (msg.phase) {
+            st.phase = msg.phase;
+          }
           st.winner = msg.winner || "";
           if (typeof msg.g === "string" && msg.g.length === BM_ROWS * BM_COLS) {
             const g = Array.from({ length: BM_ROWS }, () => Array(BM_COLS).fill(0));
@@ -3963,8 +4115,18 @@
           if (Array.isArray(msg.p) && msg.p.length === 2) {
             msg.p.forEach((arr, idx) => {
               if (!Array.isArray(arr)) return;
-              st.players[idx].x = Number(arr[0]) || st.players[idx].x;
-              st.players[idx].y = Number(arr[1]) || st.players[idx].y;
+              const nx = Number(arr[0]);
+              const ny = Number(arr[1]);
+              if (Number.isFinite(nx) && Number.isFinite(ny)) {
+                const snapJump =
+                  prevPhase !== st.phase || Math.hypot(nx - st.players[idx].x, ny - st.players[idx].y) > 2.2;
+                st.players[idx].tx = nx;
+                st.players[idx].ty = ny;
+                if (snapJump) {
+                  st.players[idx].x = nx;
+                  st.players[idx].y = ny;
+                }
+              }
               st.players[idx].alive = Boolean(arr[2]);
             });
           }
@@ -4293,15 +4455,18 @@
         drawTetrisAll(st);
       } else if (k === "arrowdown" || k === "s") {
         e.preventDefault();
-        if (tetrisMove(st, 0, 1)) st.score += 1;
+        if (tetrisMove(st, 0, 1)) {
+          st.score += 1;
+          st.dropAcc = 0;
+        }
         updateTetrisStatsDom(st);
         drawTetrisAll(st);
       } else if (k === "arrowup" || k === "w" || k === "x") {
         e.preventDefault();
-        tetrisRotate(st);
+        if (!e.repeat) tetrisRotate(st);
       } else if (k === " ") {
         e.preventDefault();
-        tetrisHardDrop(st);
+        if (!e.repeat) tetrisHardDrop(st);
       }
     } else if (activeGame === "bomber") {
       const st = getMatch("bomber", activeMatchId);
@@ -4318,7 +4483,7 @@
         bomberSendGuestInput(st, true);
       } else if (k === " ") {
         e.preventDefault();
-        triggerLocalBomberPlant(st);
+        if (!e.repeat) triggerLocalBomberPlant(st);
       }
     }
   });
@@ -4330,9 +4495,15 @@
       if (!st) return;
       if ((k === "w" || k === "arrowup") && st.heldDir === -1) st.heldDir = 0;
       else if ((k === "s" || k === "arrowdown") && st.heldDir === 1) st.heldDir = 0;
+    } else if (activeGame === "tetris" && k === " ") {
+      e.preventDefault();
     } else if (activeGame === "bomber") {
       const st = getMatch("bomber", activeMatchId);
       if (!st) return;
+      if (k === " ") {
+        e.preventDefault();
+        return;
+      }
       const dirMap = {
         w: "up", arrowup: "up",
         s: "down", arrowdown: "down",
@@ -4344,6 +4515,18 @@
         bomberSendGuestInput(st, true);
       }
     }
+  });
+
+  window.addEventListener("blur", () => {
+    tables.pong.forEach((st) => {
+      st.heldDir = 0;
+    });
+    tables.bomber.forEach((st) => {
+      if (st.heldDirs && st.heldDirs.size) {
+        st.heldDirs.clear();
+        bomberSendGuestInput(st, true);
+      }
+    });
   });
 
   if (window.HngtTheme && typeof window.HngtTheme.onChange === "function") {

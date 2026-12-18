@@ -533,8 +533,8 @@
 }
 
 .tetris-opp-canvas {
-  width: 84px;
-  height: 168px;
+  width: 80px;
+  height: 160px;
   border: 1.5px solid #111111;
   border-radius: 4px;
   display: block;
