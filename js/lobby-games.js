@@ -4319,10 +4319,10 @@
       seatSelfInFirstOpenSlot(activeGame, st);
     }
 
-    const base =
-      window.location.origin +
-      (window.location.pathname.endsWith(".html") ? window.location.pathname : "/");
-    const shareUrl = `${base}?game=${encodeURIComponent(activeGame)}&table=${encodeURIComponent(st.matchId)}`;
+    const isLocalHtml = window.location.pathname.endsWith(".html");
+    const shareUrl = isLocalHtml
+      ? `${window.location.origin}${window.location.pathname}?game=${encodeURIComponent(activeGame)}&table=${encodeURIComponent(st.matchId)}`
+      : `${window.location.origin}/play/${encodeURIComponent(activeGame)}/${encodeURIComponent(st.matchId)}`;
 
     let copied = false;
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {

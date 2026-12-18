@@ -3243,7 +3243,10 @@
       window.HngtGames.openGame(game, matchId, { autoJoin: true });
     }
     try {
-      window.history.replaceState({}, "", window.location.pathname);
+      const cleanPath = window.location.pathname.endsWith(".html")
+        ? window.location.pathname
+        : "/";
+      window.history.replaceState({}, "", cleanPath);
     } catch (e) {
       // Ignore history error
     }
@@ -3264,12 +3267,23 @@
       return;
     }
 
-    // Deep-link game invite (?game=chess&table=m-abc12)
-    const deepGame = String(urlParams.get("game") || "").toLowerCase();
+    // Deep-link game invite (/play/chess/m-abc12, /play, or legacy ?game=chess&table=m-abc12)
+    const playMatch = window.location.pathname.match(/^\/play(?:\/([^/?#]+))?(?:\/([^/?#]+))?/i);
+    const deepGame = String(
+      (playMatch && playMatch[1] ? decodeURIComponent(playMatch[1]) : "") ||
+        urlParams.get("game") ||
+        ""
+    ).toLowerCase();
     if (GAME_INVITE_LABELS[deepGame]) {
-      const rawTable = String(urlParams.get("table") || "main");
+      const rawTable = String(
+        (playMatch && playMatch[2] ? decodeURIComponent(playMatch[2]) : "") ||
+          urlParams.get("table") ||
+          "main"
+      );
       const safeTable = /^[a-z0-9_-]{2,24}$/i.test(rawTable) ? rawTable : "main";
       state.pendingDeepLinkGame = { game: deepGame, matchId: safeTable };
+    } else if (playMatch) {
+      state.currentRoom = "games";
     }
 
     if (window.HngtGuard && typeof window.HngtGuard.checkAccess === "function") {

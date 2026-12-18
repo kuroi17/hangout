@@ -1393,7 +1393,16 @@
     if (shareCopyLinkBtn) {
       shareCopyLinkBtn.addEventListener("click", async () => {
         if (!currentShareRoom) return;
-        const shareUrl = `${window.location.origin}/?room=${encodeURIComponent(currentShareRoom.id)}`;
+        const embeddedSlug = getEmbeddedRoomSlug(currentShareRoom.meetUrl);
+        let shareUrl;
+        if (embeddedSlug) {
+          const q = [];
+          if (currentShareRoom.title) q.push(`t=${encodeURIComponent(currentShareRoom.title)}`);
+          if (currentShareRoom.category) q.push(`c=${encodeURIComponent(currentShareRoom.category)}`);
+          shareUrl = `${window.location.origin}/meet/${encodeURIComponent(embeddedSlug)}${q.length ? `?${q.join("&")}` : ""}`;
+        } else {
+          shareUrl = `${window.location.origin}/directory?room=${encodeURIComponent(currentShareRoom.id)}`;
+        }
         const inviteText = `Join "${currentShareRoom.title}" on hngt: ${shareUrl}`;
         try {
           await navigator.clipboard.writeText(inviteText);

@@ -9,35 +9,20 @@
   },
   "rewrites": [
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "query",
-          "key": "game"
-        }
-      ],
+      "source": "/play/:game/:table",
+      "destination": "/api/og?mode=game&game=:game&table=:table"
+    },
+    {
+      "source": "/play/:game",
+      "destination": "/api/og?mode=game&game=:game"
+    },
+    {
+      "source": "/play",
       "destination": "/api/og?mode=game"
     },
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "query",
-          "key": "room",
-          "value": "games"
-        }
-      ],
-      "destination": "/api/og?mode=game"
-    },
-    {
-      "source": "/room",
-      "has": [
-        {
-          "type": "query",
-          "key": "r"
-        }
-      ],
-      "destination": "/api/og?mode=room"
+      "source": "/meet/:slug",
+      "destination": "/api/og?mode=room&r=:slug"
     }
   ],
   "redirects": [

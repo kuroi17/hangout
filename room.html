@@ -3,8 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>live room — hngt</title>
+    <title>Join Live Video Room — hngt</title>
+    <meta
+      name="description"
+      content="Drop into this instant zero-account live video room on hngt."
+    />
     <meta name="robots" content="noindex, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="hngt" />
+    <meta property="og:url" content="https://hangouttt.me/room" />
+    <meta property="og:title" content="Join Live Video Room — hngt" />
+    <meta
+      property="og:description"
+      content="Drop into this instant zero-account live video room on hngt."
+    />
+    <meta property="og:image" content="https://hangouttt.me/assets/og-room.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Join Live Video Room — hngt" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://hangouttt.me/room" />
+    <meta name="twitter:title" content="Join Live Video Room — hngt" />
+    <meta
+      name="twitter:description"
+      content="Drop into this instant zero-account live video room on hngt."
+    />
+    <meta name="twitter:image" content="https://hangouttt.me/assets/og-room.png" />
     <link rel="preconnect" href="https://hngt-meet.onrender.com" crossorigin />
     <link rel="dns-prefetch" href="https://hngt-meet.onrender.com" />
     <link rel="icon" type="image/png" href="assets/favicon.png" />
@@ -433,7 +458,11 @@
         "use strict";
 
         const params = new URLSearchParams(window.location.search);
-        const rawSlug = (params.get("r") || "").trim();
+        const pathMatch = window.location.pathname.match(/^\/meet\/([^/?#]+)/i);
+        const rawSlug = (
+          params.get("r") ||
+          (pathMatch ? decodeURIComponent(pathMatch[1]) : "")
+        ).trim();
         const safeSlug = /^[a-z0-9][a-z0-9_-]{2,64}$/i.test(rawSlug)
           ? rawSlug.toLowerCase()
           : "";
@@ -855,10 +884,22 @@
           });
         }
 
-        // 5. Copy direct room link
+        // 5. Copy direct room link (uses /meet/<slug> on prod so social link previews render og-room.png + room title)
         if (copyBtn) {
           copyBtn.addEventListener("click", async () => {
-            const shareUrl = `${window.location.origin}/room?r=${encodeURIComponent(safeSlug)}`;
+            const isLocalHtml = window.location.pathname.endsWith(".html");
+            const curTitle = (activeRoomTitle || "").trim();
+            const curCat = (catEl && catEl.textContent ? catEl.textContent : "").trim();
+            const qParts = [];
+            if (curTitle && curTitle !== "live room") {
+              qParts.push(`t=${encodeURIComponent(curTitle)}`);
+            }
+            if (curCat) {
+              qParts.push(`c=${encodeURIComponent(curCat)}`);
+            }
+            const shareUrl = isLocalHtml
+              ? `${window.location.origin}${window.location.pathname}?r=${encodeURIComponent(safeSlug)}${qParts.length ? `&${qParts.join("&")}` : ""}`
+              : `${window.location.origin}/meet/${encodeURIComponent(safeSlug)}${qParts.length ? `?${qParts.join("&")}` : ""}`;
             try {
               await navigator.clipboard.writeText(shareUrl);
             } catch (e) {

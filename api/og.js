@@ -36,13 +36,31 @@ function escapeAttr(str) {
     .replace(/>/g, "&gt;");
 }
 
-function replaceMeta(html, { title, description, image, url, width = "1200", height = "630" }) {
+function readTemplate(filename) {
+  const candidates = [
+    path.join(process.cwd(), filename),
+    path.join(__dirname, "..", filename),
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return fs.readFileSync(p, "utf8");
+  }
+  throw new Error(`Template not found: ${filename}`);
+}
+
+function replaceMeta(html, { title, description, image, imageAlt, url, width = "1200", height = "630" }) {
   const safeTitle = escapeAttr(title);
   const safeDesc = escapeAttr(description);
   const safeImg = escapeAttr(image);
+  const safeAlt = escapeAttr(imageAlt || title);
   const safeUrl = escapeAttr(url);
 
   let out = html;
+
+  // Ensure relative CSS/JS/asset URLs always resolve from root even on /play/... or /meet/...
+  if (!/<base\s/i.test(out)) {
+    out = out.replace(/<head([^>]*)>/i, `<head$1>\n    <base href="/" />`);
+  }
+
   out = out.replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`);
 
   const setOrInject = (regex, tag) => {
@@ -53,6 +71,7 @@ function replaceMeta(html, { title, description, image, url, width = "1200", hei
     }
   };
 
+  setOrInject(/<link\s+rel="canonical"[^>]*>/i, `<link rel="canonical" href="${safeUrl}" />`);
   setOrInject(/<meta\s+name="description"[^>]*>/i, `<meta name="description" content="${safeDesc}" />`);
   setOrInject(/<meta\s+property="og:type"[^>]*>/i, `<meta property="og:type" content="website" />`);
   setOrInject(/<meta\s+property="og:site_name"[^>]*>/i, `<meta property="og:site_name" content="hngt" />`);
@@ -60,8 +79,10 @@ function replaceMeta(html, { title, description, image, url, width = "1200", hei
   setOrInject(/<meta\s+property="og:description"[^>]*>/i, `<meta property="og:description" content="${safeDesc}" />`);
   setOrInject(/<meta\s+property="og:url"[^>]*>/i, `<meta property="og:url" content="${safeUrl}" />`);
   setOrInject(/<meta\s+property="og:image"[^>]*>/i, `<meta property="og:image" content="${safeImg}" />`);
+  setOrInject(/<meta\s+property="og:image:type"[^>]*>/i, `<meta property="og:image:type" content="image/png" />`);
   setOrInject(/<meta\s+property="og:image:width"[^>]*>/i, `<meta property="og:image:width" content="${width}" />`);
   setOrInject(/<meta\s+property="og:image:height"[^>]*>/i, `<meta property="og:image:height" content="${height}" />`);
+  setOrInject(/<meta\s+property="og:image:alt"[^>]*>/i, `<meta property="og:image:alt" content="${safeAlt}" />`);
   setOrInject(/<meta\s+name="twitter:card"[^>]*>/i, `<meta name="twitter:card" content="summary_large_image" />`);
   setOrInject(/<meta\s+name="twitter:url"[^>]*>/i, `<meta name="twitter:url" content="${safeUrl}" />`);
   setOrInject(/<meta\s+name="twitter:title"[^>]*>/i, `<meta name="twitter:title" content="${safeTitle}" />`);
@@ -73,28 +94,29 @@ function replaceMeta(html, { title, description, image, url, width = "1200", hei
 
 module.exports = function handler(req, res) {
   const mode = String((req.query && req.query.mode) || "game").toLowerCase();
-  const host = (req.headers && req.headers.host) || "hangouttt.me";
+  const forwardedHost = req.headers && req.headers["x-forwarded-host"];
+  const host = String(forwardedHost || (req.headers && req.headers.host) || "hangouttt.me").split(",")[0].trim();
   const proto = host.includes("localhost") || host.startsWith("127.") ? "http" : "https";
   const origin = `${proto}://${host}`;
 
   try {
     if (mode === "room") {
-      const htmlPath = path.join(process.cwd(), "room.html");
-      const rawHtml = fs.readFileSync(htmlPath, "utf8");
-      const rawTitle = String((req.query && req.query.t) || "").trim().slice(0, 32);
-      const rawCat = String((req.query && req.query.c) || "").trim().slice(0, 24);
+      const rawHtml = readTemplate("room.html");
+      const rawTitle = String((req.query && req.query.t) || "").trim().slice(0, 48);
+      const rawCat = String((req.query && req.query.c) || "").trim().slice(0, 28);
       const slug = String((req.query && req.query.r) || "").trim().slice(0, 64);
 
       const title = rawTitle ? `${rawTitle} — Live Room on hngt` : "Join Live Video Room — hngt";
       const description = rawCat
         ? `Drop into this live ${rawCat} video hangout on hngt — zero account needed.`
         : "Drop into this instant zero-account live video room on hngt.";
-      const url = slug ? `${origin}/room?r=${encodeURIComponent(slug)}` : `${origin}/room`;
+      const url = slug ? `${origin}/meet/${encodeURIComponent(slug)}` : `${origin}/room`;
 
       const html = replaceMeta(rawHtml, {
         title,
         description,
         image: `${origin}/assets/og-room.png`,
+        imageAlt: title,
         url,
       });
 
@@ -104,9 +126,8 @@ module.exports = function handler(req, res) {
       return;
     }
 
-    // Default: Game invite link preview (/?game=c4&table=m-xxxxx)
-    const htmlPath = path.join(process.cwd(), "index.html");
-    const rawHtml = fs.readFileSync(htmlPath, "utf8");
+    // Default: Game Room / specific Game invite (/play, /play/chess, /play/chess/m-xxxxx)
+    const rawHtml = readTemplate("index.html");
     const gameKey = String((req.query && req.query.game) || "").toLowerCase();
     const table = String((req.query && req.query.table) || "").trim().slice(0, 24);
     const meta = GAME_META[gameKey];
@@ -116,13 +137,14 @@ module.exports = function handler(req, res) {
       ? meta.desc
       : "Play Chess, Ping Pong, Connect 4, Tic-Tac-Toe, Tetris & Bomb Man live — zero account needed.";
     const url = meta
-      ? `${origin}/?game=${encodeURIComponent(gameKey)}${table ? `&table=${encodeURIComponent(table)}` : ""}`
-      : `${origin}/`;
+      ? `${origin}/play/${encodeURIComponent(gameKey)}${table ? `/${encodeURIComponent(table)}` : ""}`
+      : `${origin}/play`;
 
     const html = replaceMeta(rawHtml, {
       title,
       description,
       image: `${origin}/assets/og-games.png`,
+      imageAlt: title,
       url,
     });
 
