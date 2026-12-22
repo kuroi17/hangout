@@ -1,19 +1,25 @@
 /* =========================================================================
    hngt — Holiday Edition (Christmas 2026)
-   Tasteful early-2001 Mac OS Aqua / Graphite + Notion B&W festive layer.
-   One-switch removable: clear HOLIDAY_MODE in js/holiday.js to restore default.
+   Tasteful early-2001 Mac OS Aqua / Graphite + Colored Notion Christmas accents.
+   One-switch removable: set HOLIDAY_MODE = "" in js/holiday.js to restore default.
    ========================================================================= */
 
-/* 1. Christmas Edition Notion B&W Lobby & Games Room Artwork */
+/* 1. Christmas Edition Notion Rooms (Colored holiday props on crisp B&W furniture) */
 :root[data-holiday="christmas"] .lobby-stage::before {
-  background-image: url("../assets/lobby-room-xmas.webp?v=1");
+  background-image: url("../assets/lobby-room-xmas.webp?v=2");
 }
 
 :root[data-holiday="christmas"] .lobby-stage[data-room="games"]::before {
-  background-image: url("../assets/lobby-games-xmas.webp?v=1");
+  background-image: url("../assets/lobby-games-xmas.webp?v=2");
 }
 
-/* 2. Frosted Snowfall Canvas */
+/* Dark Mode: invert(0.905) + hue-rotate(180deg) turns white floor -> charcoal & black ink -> chalk white
+   WHILE keeping red Santa hats, pine green trees, and gold stars true to their real holiday colors! */
+:root[data-holiday="christmas"][data-theme="dark"] .lobby-stage::before {
+  filter: invert(0.905) hue-rotate(180deg) contrast(1.08) saturate(1.15);
+}
+
+/* 2. Layered Snowfall Canvas */
 .hngt-snow-canvas {
   position: fixed;
   inset: 0;
@@ -32,22 +38,27 @@
 
 :root[data-holiday="christmas"] .apple-tab-bar {
   overflow: visible;
+  border-color: #b7c5d4;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .apple-tab-bar {
+  border-color: #364152;
 }
 
 :root[data-holiday="christmas"] .apple-tab-logo::before,
 :root[data-holiday="christmas"] .room-brand::before {
   content: "";
   position: absolute;
-  top: -9px;
-  left: 4px;
-  width: 24px;
-  height: 20px;
+  top: -10px;
+  left: 3px;
+  width: 26px;
+  height: 22px;
   pointer-events: none;
-  z-index: 4;
+  z-index: 5;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 26'%3E%3Cpath d='M5 19 C7 7 16 2 25 6 C27 7 28 9 27 11 C24 10 21 11 19 15 L22 19 Z' fill='%23d63638' stroke='%2318181b' stroke-width='1.8' stroke-linejoin='round'/%3E%3Crect x='3' y='17' width='20' height='5.5' rx='2.75' fill='%23ffffff' stroke='%2318181b' stroke-width='1.7'/%3E%3Ccircle cx='27.5' cy='10.5' r='3.3' fill='%23ffffff' stroke='%2318181b' stroke-width='1.6'/%3E%3C/svg%3E")
     center / contain no-repeat;
   transform: rotate(-10deg);
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.22));
 }
 
 :root[data-holiday="christmas"] .room-brand::before {
@@ -57,19 +68,19 @@
   height: 16px;
 }
 
-/* 4. Delicate Twinkling Holiday Fairy Lights Under Top Mac Tab Bar */
+/* 4. Glowing Scalloped Holiday Fairy Lights Under Top Mac Tab Bar */
 .hngt-holiday-lights {
   position: relative;
   width: 100%;
-  height: 12px;
+  height: 18px;
   margin-top: -1px;
   display: flex;
   align-items: flex-start;
   justify-content: space-around;
-  padding: 0 18px;
+  padding: 0 14px;
   pointer-events: none;
-  overflow: hidden;
-  z-index: 3;
+  overflow: visible;
+  z-index: 4;
 }
 
 .hngt-holiday-lights::before {
@@ -78,130 +89,186 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(60, 75, 65, 0.35) 10%,
-    rgba(60, 75, 65, 0.35) 90%,
-    transparent 100%
-  );
+  height: 7px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='7' viewBox='0 0 64 7'%3E%3Cpath d='M0 1 Q32 7 64 1' fill='none' stroke='%232f5e42' stroke-width='1.4' stroke-opacity='0.6'/%3E%3C/svg%3E")
+    repeat-x top left;
 }
 
 :root[data-theme="dark"] .hngt-holiday-lights::before {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(180, 195, 210, 0.25) 10%,
-    rgba(180, 195, 210, 0.25) 90%,
-    transparent 100%
-  );
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='7' viewBox='0 0 64 7'%3E%3Cpath d='M0 1 Q32 7 64 1' fill='none' stroke='%237aa88c' stroke-width='1.4' stroke-opacity='0.48'/%3E%3C/svg%3E")
+    repeat-x top left;
 }
 
 .hngt-light-bulb {
   position: relative;
-  width: 5px;
-  height: 7px;
-  margin-top: 2px;
-  border-radius: 50% 50% 55% 55%;
-  opacity: 0.92;
-  animation: hngtBulbTwinkle 3.2s ease-in-out infinite;
+  width: 7px;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 50% 50% 58% 58%;
+  opacity: 0.96;
+  animation: hngtBulbTwinkle 2.8s ease-in-out infinite;
 }
 
 .hngt-light-bulb::before {
   content: "";
   position: absolute;
-  top: -2px;
-  left: 1px;
-  width: 3px;
-  height: 2px;
+  top: -3px;
+  left: 1.5px;
+  width: 4px;
+  height: 3px;
   border-radius: 1px;
-  background: #4b5563;
+  background: #2f5e42;
+}
+
+.hngt-light-bulb::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 1.5px;
+  width: 2px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.72);
 }
 
 .hngt-light-bulb.is-red {
-  background: #e03e3e;
-  box-shadow: 0 1px 6px rgba(224, 62, 62, 0.65);
+  background: #e53935;
+  box-shadow: 0 2px 9px rgba(229, 57, 53, 0.72);
 }
 
 .hngt-light-bulb.is-gold {
-  background: #f5b82e;
-  box-shadow: 0 1px 6px rgba(245, 184, 46, 0.72);
-  animation-delay: 0.8s;
+  background: #f6b926;
+  box-shadow: 0 2px 10px rgba(246, 185, 38, 0.8);
+  animation-delay: 0.7s;
 }
 
 .hngt-light-bulb.is-pine {
-  background: #2f9e5b;
-  box-shadow: 0 1px 6px rgba(47, 158, 91, 0.62);
-  animation-delay: 1.6s;
+  background: #2fa35e;
+  box-shadow: 0 2px 9px rgba(47, 163, 94, 0.7);
+  animation-delay: 1.4s;
 }
 
 .hngt-light-bulb.is-ice {
-  background: #4e9af1;
-  box-shadow: 0 1px 6px rgba(78, 154, 241, 0.65);
-  animation-delay: 2.4s;
+  background: #4897f2;
+  box-shadow: 0 2px 9px rgba(72, 151, 242, 0.72);
+  animation-delay: 2.1s;
 }
 
 @keyframes hngtBulbTwinkle {
   0%,
   100% {
-    opacity: 0.95;
+    opacity: 1;
     transform: scale(1);
   }
   50% {
-    opacity: 0.42;
+    opacity: 0.52;
     transform: scale(0.9);
   }
 }
 
-/* 5. Frosted Winter Chrome Accents (Light & Dark Mode) */
+/* 5. Tasteful Festive Winter Chrome & Color Accents (Light & Dark Mode) */
 :root[data-holiday="christmas"] .pinstripe-header {
-  border-bottom-color: #c8d6e4;
+  background-color: #f3f6fa;
+  border-bottom-color: #c2d2e3;
 }
 
 :root[data-holiday="christmas"][data-theme="dark"] .pinstripe-header {
-  border-bottom-color: #2b3544;
+  background-color: #161920;
+  border-bottom-color: #2b3647;
+}
+
+/* Festive Pine/Crimson trim on active nav tab & frosted visitor badge */
+:root[data-holiday="christmas"] .apple-tab-item.active .apple-tab-link {
+  box-shadow: inset 0 -2.5px 0 #d63638;
+}
+
+:root[data-holiday="christmas"] .visitor-counter-badge {
+  border-color: #bfd0e2;
+  background: linear-gradient(180deg, #ffffff 0%, #edf3fa 100%);
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .visitor-counter-badge {
+  border-color: #36475e;
+  background: linear-gradient(180deg, #252b36 0%, #1d222b 100%);
 }
 
 :root[data-holiday="christmas"] .visitor-counter-badge::before {
   content: "❄";
-  font-size: 10px;
-  color: #4b86c8;
+  font-size: 11px;
+  color: #3a7ec9;
   margin-right: 4px;
   line-height: 1;
 }
 
 :root[data-holiday="christmas"][data-theme="dark"] .visitor-counter-badge::before {
-  color: #8cc2ff;
+  color: #8cc4ff;
 }
 
+/* Subtle festive pine/crimson border & frosted titlebar touch on windows & cards */
 :root[data-holiday="christmas"] .lobby-window,
-:root[data-holiday="christmas"] .content-window,
-:root[data-holiday="christmas"] .meet-card {
+:root[data-holiday="christmas"] .content-window {
+  border-color: #aebdce;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 2px 10px rgba(28, 56, 88, 0.08);
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 4px 18px rgba(24, 56, 92, 0.1);
 }
 
 :root[data-holiday="christmas"][data-theme="dark"] .lobby-window,
-:root[data-holiday="christmas"][data-theme="dark"] .content-window,
-:root[data-holiday="christmas"][data-theme="dark"] .meet-card {
+:root[data-holiday="christmas"][data-theme="dark"] .content-window {
+  border-color: #354052;
   box-shadow:
-    inset 0 1px 0 rgba(160, 200, 255, 0.12),
-    0 4px 16px rgba(0, 0, 0, 0.42);
+    inset 0 1px 0 rgba(160, 200, 255, 0.14),
+    0 6px 22px rgba(0, 0, 0, 0.46);
+}
+
+:root[data-holiday="christmas"] .lobby-titlebar {
+  background: linear-gradient(180deg, #f4f7fb 0%, #dde5ee 100%);
+  border-bottom-color: #bcc8d6;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .lobby-titlebar {
+  background: linear-gradient(180deg, #2a303b 0%, #20252f 100%);
+  border-bottom-color: #364050;
+}
+
+/* Festive crimson active room pill & warm pine live indicator */
+:root[data-holiday="christmas"] .lobby-live-pill {
+  background: linear-gradient(180deg, #eefaf2 0%, #d8f2e1 100%);
+  border-color: #8bc9a1;
+  color: #1f7340;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .lobby-live-pill {
+  background: linear-gradient(180deg, #193224 0%, #14271c 100%);
+  border-color: #2f704a;
+  color: #79eaa2;
+}
+
+:root[data-holiday="christmas"] .lobby-room-tab.is-active {
+  border-color: rgba(214, 54, 56, 0.45);
+  box-shadow: 0 1px 2px rgba(214, 54, 56, 0.15);
 }
 
 :root[data-holiday="christmas"] .meet-card {
-  border-top: 2px solid rgba(47, 158, 91, 0.32);
+  border-top: 2.5px solid #2f9e5b;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 2px 10px rgba(28, 56, 88, 0.08);
 }
 
 :root[data-holiday="christmas"] .meet-card:hover {
   border-top-color: #d63638;
 }
 
-/* Festive Pine / Crimson micro-accent on active nav tab */
-:root[data-holiday="christmas"] .apple-tab-item.active .apple-tab-link {
-  box-shadow: inset 0 -2px 0 rgba(214, 54, 56, 0.72);
+:root[data-holiday="christmas"][data-theme="dark"] .meet-card {
+  border-top-color: #36a965;
+  box-shadow:
+    inset 0 1px 0 rgba(160, 200, 255, 0.12),
+    0 4px 16px rgba(0, 0, 0, 0.42);
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .meet-card:hover {
+  border-top-color: #e24c4e;
 }
 
 /* 6. Cozy Mini Santa Hat Perched Above Every Lobby Avatar */
@@ -221,7 +288,7 @@
   z-index: 3;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 26'%3E%3Cpath d='M5 19 C7 7 16 2 25 6 C27 7 28 9 27 11 C24 10 21 11 19 15 L22 19 Z' fill='%23d63638' stroke='%2318181b' stroke-width='1.9' stroke-linejoin='round'/%3E%3Crect x='3' y='17' width='20' height='5.5' rx='2.75' fill='%23ffffff' stroke='%2318181b' stroke-width='1.8'/%3E%3Ccircle cx='27.5' cy='10.5' r='3.3' fill='%23ffffff' stroke='%2318181b' stroke-width='1.7'/%3E%3C/svg%3E")
     center / contain no-repeat;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.16));
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
 }
 
 :root[data-holiday="christmas"] .lobby-avatar.is-facing-left .lobby-avatar-sprite-wrap::after {
@@ -239,14 +306,20 @@
 
 @media (max-width: 760px) {
   :root[data-holiday="christmas"] .apple-tab-logo::before {
-    top: -7px;
+    top: -8px;
     left: 2px;
-    width: 19px;
-    height: 16px;
+    width: 20px;
+    height: 17px;
   }
 
   .hngt-holiday-lights {
     padding: 0 8px;
+    height: 16px;
+  }
+
+  .hngt-light-bulb {
+    width: 6px;
+    height: 9px;
   }
 
   :root[data-holiday="christmas"] .lobby-avatar-sprite-wrap::after {
