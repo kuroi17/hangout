@@ -1253,14 +1253,34 @@
       const label =
         st.phase === "over"
           ? `${st.winner} wins! (${st.s0}–${st.s1})`
-          : "join a side or play vs bot";
+          : pongSelfSlot(st) >= 0
+            ? "waiting for opponent..."
+            : "join a side or play vs bot";
       ctx.fillText(label, PONG_W / 2, PONG_H / 2);
+    }
+
+    const padEl = document.getElementById("pongTouchPad");
+    const thumbEl = document.getElementById("pongPadThumb");
+    if (padEl && thumbEl) {
+      const slot = pongSelfSlot(st);
+      padEl.classList.toggle("is-right", slot === 1);
+      const py = slot === 1 ? st.ry : st.ly;
+      const minY = PADDLE_H / 2 + 6;
+      const maxY = PONG_H - PADDLE_H / 2 - 6;
+      const pct = Math.max(0, Math.min(1, (py - minY) / (maxY - minY)));
+      thumbEl.style.top = `${Math.round(12 + pct * 76)}%`;
     }
   }
 
   function tickPong(st, ts) {
     if (!isViewing("pong", st)) {
       stopPongLoop(st);
+      return;
+    }
+    if (st.phase !== "playing") {
+      st.rafId = null;
+      st.lastTs = 0;
+      drawPongCanvas(st);
       return;
     }
     const dt = st.lastTs ? Math.min(0.04, (ts - st.lastTs) / 1000) : 0.016;
@@ -1389,7 +1409,12 @@
     }
 
     drawPongCanvas(st);
-    st.rafId = requestAnimationFrame((nextTs) => tickPong(st, nextTs));
+    if (st.phase === "playing") {
+      st.rafId = requestAnimationFrame((nextTs) => tickPong(st, nextTs));
+    } else {
+      st.rafId = null;
+      st.lastTs = 0;
+    }
   }
 
   function checkPongWin(st, scorerIdx) {
@@ -1418,6 +1443,11 @@
   }
 
   function startPongLoop(st) {
+    if (!isViewing("pong", st)) return;
+    if (st.phase !== "playing") {
+      drawPongCanvas(st);
+      return;
+    }
     if (!st.rafId) {
       st.lastTs = 0;
       st.rafId = requestAnimationFrame((ts) => tickPong(st, ts));
@@ -1479,6 +1509,7 @@
     footerEl.innerHTML = `<div class="game-btn-group">${btns.join("")}</div>`;
     footerEl.querySelectorAll("[data-pong-act]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (btn.blur) btn.blur();
         sfx("click");
         const act = btn.dataset.pongAct;
         const me = selfInfo();
@@ -1500,6 +1531,7 @@
           } else {
             pongBroadcastSnapshot(st, true);
             updatePongHeaderAndFooter(st);
+            drawPongCanvas(st);
           }
         } else if (act === "bot") {
           const humanSlot = st.seats[1] && st.seats[1].id === me.id ? 1 : 0;
@@ -1542,27 +1574,90 @@
       <div class="pong-canvas-wrap">
         <canvas class="pong-canvas" id="pongCanvas" width="${PONG_W}" height="${PONG_H}"></canvas>
       </div>
+      <div class="pong-touch-pad" id="pongTouchPad" aria-label="Slide up or down to move paddle">
+        <div class="pong-pad-rail"><span class="pong-pad-thumb" id="pongPadThumb"></span></div>
+        <span class="pong-pad-label">slide up / down to move paddle</span>
+      </div>
     `;
 
     const canvas = document.getElementById("pongCanvas");
+    const touchPad = document.getElementById("pongTouchPad");
     st.canvas = canvas;
     st.ctx = canvas ? canvas.getContext("2d") : null;
 
+    const setPongPaddleY = (nextY) => {
+      const slot = pongSelfSlot(st);
+      if (slot === -1) return;
+      const clamped = Math.max(PADDLE_H / 2 + 6, Math.min(PONG_H - PADDLE_H / 2 - 6, nextY));
+      if (slot === 0) st.ly = clamped;
+      else {
+        st.ry = clamped;
+        sendPongGuestPaddle(st);
+      }
+      if (st.phase !== "playing") drawPongCanvas(st);
+    };
+
     if (canvas) {
+      let canvasDragId = null;
       const moveFromPointer = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.height) return;
+        const normY = ((e.clientY - rect.top) / rect.height) * PONG_H;
+        setPongPaddleY(normY);
+      };
+      canvas.addEventListener("pointerdown", (e) => {
+        if (pongSelfSlot(st) === -1) return;
+        e.preventDefault();
+        canvasDragId = e.pointerId;
+        if (canvas.setPointerCapture) {
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        moveFromPointer(e);
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "mouse" || canvasDragId === e.pointerId) {
+          moveFromPointer(e);
+        }
+      });
+      const stopCanvasDrag = (e) => {
+        if (canvasDragId === e.pointerId) canvasDragId = null;
+      };
+      canvas.addEventListener("pointerup", stopCanvasDrag);
+      canvas.addEventListener("pointercancel", stopCanvasDrag);
+    }
+
+    if (touchPad) {
+      let padPointerId = null;
+      let startClientY = 0;
+      let startPaddleY = PONG_H / 2;
+      touchPad.addEventListener("pointerdown", (e) => {
         const slot = pongSelfSlot(st);
         if (slot === -1) return;
-        const rect = canvas.getBoundingClientRect();
-        const normY = ((e.clientY - rect.top) / rect.height) * PONG_H;
-        const clamped = Math.max(PADDLE_H / 2 + 6, Math.min(PONG_H - PADDLE_H / 2 - 6, normY));
-        if (slot === 0) st.ly = clamped;
-        else {
-          st.ry = clamped;
-          sendPongGuestPaddle(st);
+        e.preventDefault();
+        padPointerId = e.pointerId;
+        startClientY = e.clientY;
+        startPaddleY = slot === 0 ? st.ly : st.ry;
+        touchPad.classList.add("is-active");
+        if (touchPad.setPointerCapture) {
+          try { touchPad.setPointerCapture(e.pointerId); } catch (err) {}
         }
+      });
+      touchPad.addEventListener("pointermove", (e) => {
+        if (padPointerId !== e.pointerId) return;
+        e.preventDefault();
+        const padH = Math.max(56, touchPad.clientHeight || 82);
+        const dy = e.clientY - startClientY;
+        // Relative vertical glide: ~80px thumb slide spans full 300px court with zero finger obstruction
+        const deltaCourt = (dy / padH) * (PONG_H * 1.18);
+        setPongPaddleY(startPaddleY + deltaCourt);
+      });
+      const stopPad = (e) => {
+        if (padPointerId !== e.pointerId) return;
+        padPointerId = null;
+        touchPad.classList.remove("is-active");
       };
-      canvas.addEventListener("pointermove", moveFromPointer);
-      canvas.addEventListener("pointerdown", moveFromPointer);
+      touchPad.addEventListener("pointerup", stopPad);
+      touchPad.addEventListener("pointercancel", stopPad);
     }
 
     updatePongHeaderAndFooter(st);
@@ -2643,8 +2738,21 @@
     });
   }
 
+  function clearTetrisTouchRepeat(st) {
+    if (!st) return;
+    if (st.dasTimeout) {
+      clearTimeout(st.dasTimeout);
+      st.dasTimeout = null;
+    }
+    if (st.dasInterval) {
+      clearInterval(st.dasInterval);
+      st.dasInterval = null;
+    }
+  }
+
   function stopTetrisLoops(st) {
     if (!st) return;
+    clearTetrisTouchRepeat(st);
     if (st.rafId) {
       cancelAnimationFrame(st.rafId);
       st.rafId = null;
@@ -2820,10 +2928,16 @@
       }
       return;
     }
+    if (st.phase !== "playing") {
+      st.rafId = null;
+      st.lastTs = 0;
+      drawTetrisAll(st);
+      return;
+    }
     const dt = st.lastTs ? Math.min(0.1, (ts - st.lastTs) / 1000) : 0.016;
     st.lastTs = ts;
 
-    if (st.phase === "playing" && tetrisSelfSlot(st) >= 0) {
+    if (tetrisSelfSlot(st) >= 0) {
       const interval = Math.max(0.14, 0.72 - Math.floor(st.lines / 6) * 0.07);
       st.dropAcc += dt;
       if (st.dropAcc >= interval) {
@@ -2836,10 +2950,20 @@
     }
 
     drawTetrisAll(st);
-    st.rafId = requestAnimationFrame((nextTs) => tickTetris(st, nextTs));
+    if (st.phase === "playing") {
+      st.rafId = requestAnimationFrame((nextTs) => tickTetris(st, nextTs));
+    } else {
+      st.rafId = null;
+      st.lastTs = 0;
+    }
   }
 
   function startTetrisLoop(st) {
+    if (!isViewing("tetris", st)) return;
+    if (st.phase !== "playing") {
+      drawTetrisAll(st);
+      return;
+    }
     if (!st.rafId) {
       st.lastTs = 0;
       st.rafId = requestAnimationFrame((ts) => tickTetris(st, ts));
@@ -2919,6 +3043,7 @@
           } else {
             tetrisBroadcastState(st);
             updateTetrisFooterAndPills(st);
+            drawTetrisAll(st);
           }
         } else if (act === "bot") {
           releaseHumanSeatBeforeBot("tetris", st, me.id);
@@ -2969,12 +3094,18 @@
         </div>
       </div>
       <div class="game-mini-hint">←/→ move · ↑ rotate · space drop</div>
-      <div class="game-touch-bar">
-        <button type="button" class="game-touch-btn" data-tkey="left">◀</button>
-        <button type="button" class="game-touch-btn" data-tkey="rot">rot</button>
-        <button type="button" class="game-touch-btn" data-tkey="down">▼</button>
-        <button type="button" class="game-touch-btn" data-tkey="right">▶</button>
-        <button type="button" class="game-touch-btn" data-tkey="drop">drop</button>
+      <div class="game-pad-deck" aria-label="Handheld game controls">
+        <div class="vba-dpad" id="tetrisDpad" role="group" aria-label="Directional pad">
+          <div class="vba-dpad-arm is-up" data-arm="up"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></div>
+          <div class="vba-dpad-arm is-left" data-arm="left"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></div>
+          <div class="vba-dpad-center"></div>
+          <div class="vba-dpad-arm is-right" data-arm="right"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></div>
+          <div class="vba-dpad-arm is-down" data-arm="down"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+        </div>
+        <div class="vba-actions is-dual">
+          <button type="button" class="vba-action-btn" data-tkey="rot" aria-label="Rotate">rot</button>
+          <button type="button" class="vba-action-btn is-raised" data-tkey="drop" aria-label="Hard drop">drop</button>
+        </div>
       </div>
     `;
 
@@ -2985,23 +3116,91 @@
     st.oppCanvas = document.getElementById("tetrisOppCanvas");
     st.oppCtx = st.oppCanvas ? st.oppCanvas.getContext("2d") : null;
 
+    const triggerTetrisDir = (dir) => {
+      if (st.phase !== "playing" || tetrisSelfSlot(st) < 0) return;
+      if (dir === "left") tetrisMove(st, -1, 0);
+      else if (dir === "right") tetrisMove(st, 1, 0);
+      else if (dir === "down") {
+        if (tetrisMove(st, 0, 1)) {
+          st.score += 1;
+          st.dropAcc = 0;
+          updateTetrisStatsDom(st);
+        }
+      } else if (dir === "up") {
+        tetrisRotate(st);
+      }
+      drawTetrisAll(st);
+    };
+
+    const dpadEl = document.getElementById("tetrisDpad");
+    if (dpadEl) {
+      let dpadPid = null;
+      let activeDir = null;
+      const setArmVisual = (dir) => {
+        dpadEl.querySelectorAll("[data-arm]").forEach((arm) => {
+          arm.classList.toggle("is-pressed", arm.dataset.arm === dir);
+        });
+      };
+      const resolveDir = (e) => {
+        const rect = dpadEl.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
+        if (Math.hypot(dx, dy) < 9) return null;
+        return Math.abs(dx) >= Math.abs(dy)
+          ? dx < 0 ? "left" : "right"
+          : dy < 0 ? "up" : "down";
+      };
+      const applyDir = (nextDir) => {
+        if (nextDir === activeDir) return;
+        clearTetrisTouchRepeat(st);
+        activeDir = nextDir;
+        setArmVisual(nextDir);
+        if (!nextDir) return;
+        triggerTetrisDir(nextDir);
+        if (nextDir === "left" || nextDir === "right" || nextDir === "down") {
+          st.dasTimeout = setTimeout(() => {
+            st.dasInterval = setInterval(() => triggerTetrisDir(nextDir), 55);
+          }, 145);
+        }
+      };
+      dpadEl.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        dpadPid = e.pointerId;
+        if (dpadEl.setPointerCapture) {
+          try { dpadEl.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        applyDir(resolveDir(e));
+      });
+      dpadEl.addEventListener("pointermove", (e) => {
+        if (dpadPid !== e.pointerId) return;
+        e.preventDefault();
+        applyDir(resolveDir(e));
+      });
+      const releaseDpad = (e) => {
+        if (dpadPid !== e.pointerId) return;
+        dpadPid = null;
+        applyDir(null);
+      };
+      dpadEl.addEventListener("pointerup", releaseDpad);
+      dpadEl.addEventListener("pointercancel", releaseDpad);
+    }
+
     bodyEl.querySelectorAll("[data-tkey]").forEach((btn) => {
       btn.addEventListener("pointerdown", (e) => {
         e.preventDefault();
+        btn.classList.add("is-pressed");
         if (st.phase !== "playing" || tetrisSelfSlot(st) < 0) return;
         const k = btn.dataset.tkey;
-        if (k === "left") tetrisMove(st, -1, 0);
-        else if (k === "right") tetrisMove(st, 1, 0);
-        else if (k === "down") {
-          if (tetrisMove(st, 0, 1)) {
-            st.score += 1;
-            st.dropAcc = 0;
-            updateTetrisStatsDom(st);
-          }
-        } else if (k === "rot") tetrisRotate(st);
+        if (k === "rot") tetrisRotate(st);
         else if (k === "drop") tetrisHardDrop(st);
         drawTetrisAll(st);
       });
+      const unpress = () => btn.classList.remove("is-pressed");
+      btn.addEventListener("pointerup", unpress);
+      btn.addEventListener("pointercancel", unpress);
+      btn.addEventListener("pointerleave", unpress);
     });
 
     updateTetrisFooterAndPills(st);
@@ -3558,6 +3757,12 @@
       stopBomberLoop(st);
       return;
     }
+    if (st.phase !== "playing") {
+      st.rafId = null;
+      st.lastTs = 0;
+      drawBomberCanvas(st);
+      return;
+    }
     const dt = st.lastTs ? Math.min(0.05, (ts - st.lastTs) / 1000) : 0.016;
     st.lastTs = ts;
 
@@ -3634,10 +3839,20 @@
     }
 
     drawBomberCanvas(st);
-    st.rafId = requestAnimationFrame((nextTs) => tickBomber(st, nextTs));
+    if (st.phase === "playing") {
+      st.rafId = requestAnimationFrame((nextTs) => tickBomber(st, nextTs));
+    } else {
+      st.rafId = null;
+      st.lastTs = 0;
+    }
   }
 
   function startBomberLoop(st) {
+    if (!isViewing("bomber", st)) return;
+    if (st.phase !== "playing") {
+      drawBomberCanvas(st);
+      return;
+    }
     if (!st.rafId) {
       st.lastTs = 0;
       st.rafId = requestAnimationFrame((ts) => tickBomber(st, ts));
@@ -3719,6 +3934,7 @@
           } else {
             bomberBroadcastSnapshot(st, true);
             updateBomberFooterAndPills(st);
+            drawBomberCanvas(st);
           }
         } else if (act === "bot") {
           const humanSlot = st.seats[1] && st.seats[1].id === me.id ? 1 : 0;
@@ -3762,40 +3978,85 @@
       <div class="bomber-canvas-wrap">
         <canvas class="bomber-canvas" id="bomberCanvas" width="${BM_W}" height="${BM_H}"></canvas>
       </div>
-      <div class="game-touch-bar">
-        <button type="button" class="game-touch-btn" data-bdir="left">◀</button>
-        <button type="button" class="game-touch-btn" data-bdir="up">▲</button>
-        <button type="button" class="game-touch-btn" data-bdir="down">▼</button>
-        <button type="button" class="game-touch-btn" data-bdir="right">▶</button>
-        <button type="button" class="game-touch-btn" data-bbomb="1">bomb</button>
+      <div class="game-pad-deck" aria-label="Handheld game controls">
+        <div class="vba-dpad" id="bomberDpad" role="group" aria-label="Directional pad">
+          <div class="vba-dpad-arm is-up" data-arm="up"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></div>
+          <div class="vba-dpad-arm is-left" data-arm="left"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></div>
+          <div class="vba-dpad-center"></div>
+          <div class="vba-dpad-arm is-right" data-arm="right"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></div>
+          <div class="vba-dpad-arm is-down" data-arm="down"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+        </div>
+        <div class="vba-actions">
+          <button type="button" class="vba-action-btn is-primary" id="bomberActionBtn" data-bbomb="1" aria-label="Plant bomb">bomb</button>
+        </div>
       </div>
     `;
 
     st.canvas = document.getElementById("bomberCanvas");
     st.ctx = st.canvas ? st.canvas.getContext("2d") : null;
 
-    bodyEl.querySelectorAll("[data-bdir]").forEach((btn) => {
-      const dir = btn.dataset.bdir;
-      const start = (e) => {
+    const dpadEl = document.getElementById("bomberDpad");
+    if (dpadEl) {
+      let dpadPid = null;
+      const syncDpadDirs = (nextDirs) => {
+        st.heldDirs.clear();
+        nextDirs.forEach((d) => st.heldDirs.add(d));
+        dpadEl.querySelectorAll("[data-arm]").forEach((arm) => {
+          arm.classList.toggle("is-pressed", st.heldDirs.has(arm.dataset.arm));
+        });
+        bomberSendGuestInput(st, true);
+      };
+      const resolveDirs = (e) => {
+        const rect = dpadEl.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 8) return [];
+        const dirs = [];
+        // Allow smooth cardinal + subtle diagonal cornering
+        const nx = dx / dist;
+        const ny = dy / dist;
+        if (nx <= -0.45) dirs.push("left");
+        else if (nx >= 0.45) dirs.push("right");
+        if (ny <= -0.45) dirs.push("up");
+        else if (ny >= 0.45) dirs.push("down");
+        return dirs;
+      };
+      dpadEl.addEventListener("pointerdown", (e) => {
         e.preventDefault();
-        st.heldDirs.add(dir);
-        bomberSendGuestInput(st, true);
+        dpadPid = e.pointerId;
+        if (dpadEl.setPointerCapture) {
+          try { dpadEl.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        syncDpadDirs(resolveDirs(e));
+      });
+      dpadEl.addEventListener("pointermove", (e) => {
+        if (dpadPid !== e.pointerId) return;
+        e.preventDefault();
+        syncDpadDirs(resolveDirs(e));
+      });
+      const releaseDpad = (e) => {
+        if (dpadPid !== e.pointerId) return;
+        dpadPid = null;
+        syncDpadDirs([]);
       };
-      const end = () => {
-        st.heldDirs.delete(dir);
-        bomberSendGuestInput(st, true);
-      };
-      btn.addEventListener("pointerdown", start);
-      btn.addEventListener("pointerup", end);
-      btn.addEventListener("pointerleave", end);
-      btn.addEventListener("pointercancel", end);
-    });
-    const bombBtn = bodyEl.querySelector("[data-bbomb]");
+      dpadEl.addEventListener("pointerup", releaseDpad);
+      dpadEl.addEventListener("pointercancel", releaseDpad);
+    }
+
+    const bombBtn = document.getElementById("bomberActionBtn");
     if (bombBtn) {
       bombBtn.addEventListener("pointerdown", (e) => {
         e.preventDefault();
+        bombBtn.classList.add("is-pressed");
         triggerLocalBomberPlant(st);
       });
+      const unpress = () => bombBtn.classList.remove("is-pressed");
+      bombBtn.addEventListener("pointerup", unpress);
+      bombBtn.addEventListener("pointercancel", unpress);
+      bombBtn.addEventListener("pointerleave", unpress);
     }
 
     updateBomberFooterAndPills(st);
@@ -4392,6 +4653,7 @@
 
     bar.addEventListener("pointerdown", (e) => {
       if (window.innerWidth <= 760) return;
+      if (window.matchMedia && !window.matchMedia("(pointer: fine)").matches) return;
       if (e.button !== 0 || e.target.closest("button, a, input")) return;
       dragging = true;
       startX = e.clientX;

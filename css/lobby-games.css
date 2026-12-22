@@ -117,6 +117,10 @@
     -webkit-user-select: none;
   }
 
+  .lobby-game-window.is-dragging {
+    transition: none;
+  }
+
   .lobby-game-window.is-dragging .modal-titlebar {
     cursor: grabbing;
   }
@@ -561,41 +565,242 @@
   display: block;
 }
 
-/* Shared Touch / Mini Controls (Shown on touch/narrow viewports) */
-.game-touch-bar {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.game-touch-btn {
-  min-width: 38px;
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid #b8b8be;
-  border-radius: 6px;
-  background: #f4f4f6;
-  color: #111111;
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
-}
+/* =========================================================================
+   Handheld VBA-Style Controller Deck & Pong Touch Trackpad (Mobile + Tablet)
+   ========================================================================= */
 
 .game-mini-hint {
   font-size: 10px;
   color: #6b6e76;
   text-align: center;
+  user-select: none;
 }
 
-@media (hover: none), (max-width: 760px) {
-  .game-touch-bar {
+.game-pad-deck {
+  display: none;
+  width: 100%;
+  max-width: 360px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 14px 2px;
+  gap: 16px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.vba-dpad {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  flex-shrink: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.vba-dpad-arm {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #f8f8fa 0%, #e5e6eb 100%);
+  border: 1.5px solid #222328;
+  color: #18181b;
+  pointer-events: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.08);
+  transition: background-color 0.06s ease, transform 0.06s ease;
+}
+
+.vba-dpad-arm.is-up {
+  grid-column: 2;
+  grid-row: 1;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+}
+
+.vba-dpad-arm.is-down {
+  grid-column: 2;
+  grid-row: 3;
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+}
+
+.vba-dpad-arm.is-left {
+  grid-column: 1;
+  grid-row: 2;
+  border-right: none;
+  border-radius: 6px 0 0 6px;
+}
+
+.vba-dpad-arm.is-right {
+  grid-column: 3;
+  grid-row: 2;
+  border-left: none;
+  border-radius: 0 6px 6px 0;
+}
+
+.vba-dpad-center {
+  grid-column: 2;
+  grid-row: 2;
+  background: #eceef2;
+  position: relative;
+  pointer-events: none;
+}
+
+.vba-dpad-center::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border-radius: 50%;
+  background: #dcdfe6;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+.vba-dpad-arm.is-pressed {
+  background: #18181b;
+  color: #ffffff;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.vba-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-shrink: 0;
+  touch-action: none;
+}
+
+.vba-actions.is-dual {
+  align-items: flex-end;
+  padding-bottom: 4px;
+}
+
+.vba-action-btn {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 1.5px solid #222328;
+  background: linear-gradient(180deg, #ffffff 0%, #e4e6ec 100%);
+  color: #141416;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 4px rgba(0, 0, 0, 0.12);
+  transition: transform 0.06s ease, background-color 0.06s ease;
+}
+
+.vba-action-btn.is-raised {
+  margin-bottom: 18px;
+}
+
+.vba-action-btn.is-primary {
+  width: 58px;
+  height: 58px;
+  background: linear-gradient(180deg, #27272c 0%, #111114 100%);
+  color: #ffffff;
+  border-color: #111114;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 3px 6px rgba(0, 0, 0, 0.2);
+}
+
+.vba-action-btn.is-pressed,
+.vba-action-btn:active {
+  transform: scale(0.93);
+  background: #2c76df;
+  border-color: #1f5cb4;
+  color: #ffffff;
+}
+
+/* Ping Pong Below-Court Mac Touch Trackpad (Zero Finger Obstruction) */
+.pong-touch-pad {
+  display: none;
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  height: 82px;
+  border: 1.5px solid #bdbec6;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #f8f8fa 0%, #ededf1 100%);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.08);
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overflow: hidden;
+}
+
+.pong-touch-pad.is-active {
+  border-color: #2c76df;
+  box-shadow: inset 0 1px 4px rgba(44, 118, 223, 0.14);
+}
+
+.pong-pad-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #7c808b;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.pong-pad-rail {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 16px;
+  width: 4px;
+  border-radius: 999px;
+  background: rgba(20, 20, 24, 0.12);
+  pointer-events: none;
+}
+
+.pong-touch-pad.is-right .pong-pad-rail {
+  left: auto;
+  right: 16px;
+}
+
+.pong-pad-thumb {
+  position: absolute;
+  left: -2px;
+  top: 50%;
+  width: 8px;
+  height: 18px;
+  border-radius: 999px;
+  background: #18181b;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.pong-touch-pad.is-active .pong-pad-thumb {
+  background: #2c76df;
+}
+
+@media (pointer: coarse), (hover: none), (max-width: 900px) {
+  .game-pad-deck {
     display: flex;
+  }
+
+  .pong-touch-pad {
+    display: flex;
+  }
+
+  .game-mini-hint {
+    display: none;
   }
 }
 
@@ -605,11 +810,73 @@
     padding: 2px 7px;
   }
 
+  .lobby-game-window {
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+
   .lobby-game-body {
-    padding: 10px;
+    padding: 8px 10px;
+    gap: 7px;
+    max-height: calc(100vh - 104px);
+    max-height: calc(100dvh - 104px);
+  }
+
+  .lobby-game-footer {
+    padding: 8px 12px 10px;
   }
 
   .chess-board {
     max-width: 300px;
+  }
+
+  .tetris-layout {
+    gap: 10px;
+  }
+
+  .tetris-canvas-wrap {
+    width: clamp(138px, 40vw, 174px);
+  }
+
+  .tetris-sidebar {
+    width: 94px;
+    gap: 6px;
+  }
+
+  .tetris-side-card {
+    padding: 5px 6px;
+  }
+
+  .tetris-stat-val {
+    font-size: 13px;
+  }
+
+  .tetris-next-canvas {
+    width: 56px;
+    height: 40px;
+  }
+
+  .tetris-opp-canvas {
+    width: 64px;
+    height: 128px;
+  }
+
+  .vba-dpad {
+    width: 96px;
+    height: 96px;
+  }
+
+  .vba-action-btn {
+    width: 46px;
+    height: 46px;
+  }
+
+  .vba-action-btn.is-primary {
+    width: 54px;
+    height: 54px;
+  }
+
+  .vba-action-btn.is-raised {
+    margin-bottom: 14px;
   }
 }

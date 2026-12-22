@@ -1316,7 +1316,7 @@ body.lobby-page {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 820px) {
   .lobby-main {
     padding: 0 8px;
   }
@@ -1343,7 +1343,7 @@ body.lobby-page {
 
   .lobby-stage {
     max-width: 100%;
-    max-height: 38dvh;
+    max-height: 44dvh;
   }
 
   .lobby-reaction-bar {
@@ -1426,5 +1426,11 @@ body.lobby-page {
   .sketchpad-frame {
     max-width: 210px;
     margin: 0 auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .lobby-stage {
+    max-height: 38dvh;
   }
 }

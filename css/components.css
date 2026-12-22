@@ -483,6 +483,7 @@
   left: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background: rgba(0, 0, 0, 0.35);
   display: flex;
   align-items: center;
@@ -1204,18 +1205,20 @@
   }
 
   .modal-backdrop {
-    padding: 16px 12px 24px;
+    padding: 10px 10px 14px;
   }
 
   .modal-window {
-    max-height: calc(100vh - 40px);
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 20px);
     display: flex;
     flex-direction: column;
   }
 
   .modal-body {
-    padding: 14px;
-    max-height: 66vh;
+    padding: 12px;
+    max-height: 76vh;
+    max-height: 76dvh;
     overflow-y: auto;
   }
 
