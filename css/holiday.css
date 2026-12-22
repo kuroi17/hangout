@@ -5,13 +5,13 @@
    One-switch removable: set HOLIDAY_MODE = "" in js/holiday.js to restore default.
    ========================================================================= */
 
-/* 1. Christmas Edition Notion Rooms (Symmetric colored holiday props on B&W furniture) */
+/* 1. Christmas Edition Notion Rooms (Asymmetrically balanced colored holiday props on B&W furniture) */
 :root[data-holiday="christmas"] .lobby-stage::before {
-  background-image: url("../assets/lobby-room-xmas.webp?v=3");
+  background-image: url("../assets/lobby-room-xmas.webp?v=4");
 }
 
 :root[data-holiday="christmas"] .lobby-stage[data-room="games"]::before {
-  background-image: url("../assets/lobby-games-xmas.webp?v=3");
+  background-image: url("../assets/lobby-games-xmas.webp?v=4");
 }
 
 /* Dark Mode: invert(0.905) + hue-rotate(180deg) keeps red, pine green, and gold true to color */
