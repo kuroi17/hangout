@@ -44,6 +44,7 @@
     heart: "assets/emoji-heart.png",
     music: "assets/emoji-music.png",
     zzz: "assets/emoji-zzz.png",
+    tree: "assets/emoji-tree.svg",
   };
 
   const REACTION_KEYS = {
@@ -51,6 +52,7 @@
     "2": "heart",
     "3": "music",
     "4": "zzz",
+    "5": "tree",
   };
 
   const REACTION_COOLDOWN_MS = 1400;

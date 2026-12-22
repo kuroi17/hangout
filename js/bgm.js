@@ -7,15 +7,23 @@
   "use strict";
 
   const MUTE_KEY = "hngt_lobby_sfx_muted_v1";
-  const STATE_KEY = "hngt_bgm_state_v1";
+  const IS_CHRISTMAS = document.documentElement.dataset.holiday === "christmas";
+  const STATE_KEY = IS_CHRISTMAS ? "hngt_bgm_state_xmas_v1" : "hngt_bgm_state_v1";
   const TARGET_VOLUME = 0.13;
-  const TRACKS = [
-    "assets/bgm/jazz-1.mp3",
-    "assets/bgm/jazz-2.mp3",
-    "assets/bgm/jazz-3.mp3",
-    "assets/bgm/jazz-4.mp3",
-    "assets/bgm/jazz-5.mp3",
-  ];
+  const TRACKS = IS_CHRISTMAS
+    ? [
+        "assets/bgm/xmas-1.mp3",
+        "assets/bgm/xmas-2.mp3",
+        "assets/bgm/xmas-3.mp3",
+        "assets/bgm/xmas-4.mp3",
+      ]
+    : [
+        "assets/bgm/jazz-1.mp3",
+        "assets/bgm/jazz-2.mp3",
+        "assets/bgm/jazz-3.mp3",
+        "assets/bgm/jazz-4.mp3",
+        "assets/bgm/jazz-5.mp3",
+      ];
 
   // Keep consistent shuffled order within the session, or generate fresh once per session
   let playlist = TRACKS.slice();
