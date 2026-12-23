@@ -7,11 +7,11 @@
 
 /* 1. Christmas Edition Notion Rooms (Asymmetrically balanced colored holiday props on B&W furniture) */
 :root[data-holiday="christmas"] .lobby-stage::before {
-  background-image: url("../assets/lobby-room-xmas.webp?v=6");
+  background-image: url("../assets/lobby-room-xmas.webp?v=7");
 }
 
 :root[data-holiday="christmas"] .lobby-stage[data-room="games"]::before {
-  background-image: url("../assets/lobby-games-xmas.webp?v=6");
+  background-image: url("../assets/lobby-games-xmas.webp?v=7");
 }
 
 /* Dark Mode: invert(0.905) + hue-rotate(180deg) keeps red, pine green, and gold true to color */
