@@ -45,6 +45,10 @@
     return document.documentElement.dataset.theme === "dark";
   }
 
+  function isChristmasHoliday() {
+    return document.documentElement.dataset.holiday === "christmas";
+  }
+
   function resetWindowDragPosition() {
     dragOffset = { x: 0, y: 0 };
     if (windowEl) {
@@ -1203,10 +1207,33 @@
     const ctx = st.ctx;
     if (!ctx) return;
     const dark = isDarkTheme();
-    const bg = dark ? "#17181c" : "#ffffff";
+    const xmas = isChristmasHoliday();
+    const bg = xmas
+      ? dark
+        ? "#131b24"
+        : "#f9fcff"
+      : dark
+        ? "#17181c"
+        : "#ffffff";
     const ink = dark ? "#eceef2" : "#111111";
-    const net = dark ? "#3f4452" : "#c8cbd2";
-    const boxBg = dark ? "rgba(23, 24, 28, 0.9)" : "rgba(255, 255, 255, 0.86)";
+    const net = xmas
+      ? dark
+        ? "#365445"
+        : "#b7d4c2"
+      : dark
+        ? "#3f4452"
+        : "#c8cbd2";
+    const leftPaddleFill = xmas ? (dark ? "#e24d4f" : "#d63638") : ink;
+    const rightPaddleFill = xmas ? (dark ? "#35a866" : "#23864c") : ink;
+    const ballFill = xmas ? "#f0b429" : ink;
+    const boxBg = xmas
+      ? dark
+        ? "rgba(19, 27, 36, 0.92)"
+        : "rgba(255, 255, 255, 0.92)"
+      : dark
+        ? "rgba(23, 24, 28, 0.9)"
+        : "rgba(255, 255, 255, 0.86)";
+    const boxStroke = xmas ? (dark ? "#e24d4f" : "#c82d30") : ink;
 
     ctx.clearRect(0, 0, PONG_W, PONG_H);
 
@@ -1223,27 +1250,32 @@
     ctx.stroke();
     ctx.restore();
 
-    ctx.fillStyle = ink;
-    function drawPaddle(x, cy) {
+    function drawPaddle(x, cy, fill) {
       const y = cy - PADDLE_H / 2;
+      ctx.fillStyle = fill;
       ctx.beginPath();
       ctx.roundRect(x, y, PADDLE_W, PADDLE_H, 4);
       ctx.fill();
     }
-    drawPaddle(18, st.ly);
-    drawPaddle(PONG_W - 18 - PADDLE_W, st.ry);
+    drawPaddle(18, st.ly, leftPaddleFill);
+    drawPaddle(PONG_W - 18 - PADDLE_W, st.ry, rightPaddleFill);
 
     if (st.phase !== "idle") {
       ctx.beginPath();
       ctx.arc(st.bx, st.by, BALL_R, 0, Math.PI * 2);
-      ctx.fillStyle = ink;
+      ctx.fillStyle = ballFill;
       ctx.fill();
+      if (xmas) {
+        ctx.strokeStyle = dark ? "#ffe08a" : "#9c6b08";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
     }
 
     if (st.phase === "idle" || st.phase === "over") {
       ctx.fillStyle = boxBg;
       ctx.fillRect(PONG_W / 2 - 120, PONG_H / 2 - 22, 240, 44);
-      ctx.strokeStyle = ink;
+      ctx.strokeStyle = boxStroke;
       ctx.lineWidth = 1.5;
       ctx.strokeRect(PONG_W / 2 - 120, PONG_H / 2 - 22, 240, 44);
       ctx.fillStyle = ink;
@@ -1700,8 +1732,8 @@
     [0, 4, 8], [2, 4, 6],
   ];
 
-  const TTT_X_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 9l22 22M31 9L9 31" stroke="#111111" stroke-width="4" stroke-linecap="round"/></svg>`;
-  const TTT_O_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="12" fill="none" stroke="#111111" stroke-width="4"/></svg>`;
+  const TTT_X_SVG = `<svg class="ttt-svg-x" viewBox="0 0 40 40" aria-hidden="true"><path d="M9 9l22 22M31 9L9 31" stroke="#111111" stroke-width="4" stroke-linecap="round"/></svg>`;
+  const TTT_O_SVG = `<svg class="ttt-svg-o" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="12" fill="none" stroke="#111111" stroke-width="4"/></svg>`;
 
   function tttSelfMark(st) {
     const me = selfInfo().id;
@@ -2391,6 +2423,15 @@
     L: [[0, 0, 1], [1, 1, 1]],
   };
   const TETRIS_TYPES = ["I", "O", "T", "S", "Z", "J", "L"];
+  const TETRIS_XMAS_COLORS = {
+    I: "#3a8be0", // Frost Ice
+    O: "#e8ad20", // Ornament Gold
+    T: "#d63638", // Holiday Ruby
+    S: "#269253", // Pine Green
+    Z: "#b92b36", // Cranberry
+    J: "#2c64b0", // Winter Blue
+    L: "#d97724", // Gingerbread
+  };
 
   function tetrisEmptyGrid() {
     return Array.from({ length: TETRIS_H }, () => Array(TETRIS_W).fill(0));
@@ -2542,14 +2583,15 @@
 
   function tetrisLockPiece(st) {
     if (!st.piece) return;
-    const { shape, x, y } = st.piece;
+    const { shape, x, y, type } = st.piece;
+    const cellVal = Math.max(3, TETRIS_TYPES.indexOf(type) + 3);
     for (let r = 0; r < shape.length; r++) {
       for (let c = 0; c < shape[r].length; c++) {
         if (!shape[r][c]) continue;
         const ny = y + r;
         const nx = x + c;
         if (ny >= 0 && ny < TETRIS_H && nx >= 0 && nx < TETRIS_W) {
-          st.grid[ny][nx] = 1;
+          st.grid[ny][nx] = cellVal;
         }
       }
     }
@@ -2797,11 +2839,36 @@
   function drawTetrisBoard(ctx, grid, piece, cellSize, showGhost) {
     if (!ctx) return;
     const dark = isDarkTheme();
-    const bg = dark ? "#17181c" : "#ffffff";
-    const gridLine = dark ? "#252831" : "#eceef2";
+    const xmas = isChristmasHoliday();
+    const bg = xmas
+      ? dark
+        ? "#131b24"
+        : "#f9fcff"
+      : dark
+        ? "#17181c"
+        : "#ffffff";
+    const gridLine = xmas
+      ? dark
+        ? "#212e3d"
+        : "#e3edf7"
+      : dark
+        ? "#252831"
+        : "#eceef2";
     const ink = dark ? "#eceef2" : "#141416";
-    const garbageFill = dark ? "#5b6172" : "#9ca0aa";
-    const ghostStroke = dark ? "#687085" : "#9aa0ac";
+    const garbageFill = xmas
+      ? dark
+        ? "#4b6178"
+        : "#93abc2"
+      : dark
+        ? "#5b6172"
+        : "#9ca0aa";
+    const ghostStroke = xmas
+      ? dark
+        ? "#6b88a6"
+        : "#8aa7c4"
+      : dark
+        ? "#687085"
+        : "#9aa0ac";
     const w = TETRIS_W * cellSize;
     const h = TETRIS_H * cellSize;
 
@@ -2824,28 +2891,49 @@
       ctx.stroke();
     }
 
-    const drawBlock = (c, r, fill) => {
+    const resolveBlockColor = (val, typeHint) => {
+      if (val === 2) return garbageFill;
+      if (!xmas) return ink;
+      if (typeHint && TETRIS_XMAS_COLORS[typeHint]) return TETRIS_XMAS_COLORS[typeHint];
+      if (val >= 3 && val < 3 + TETRIS_TYPES.length) {
+        return TETRIS_XMAS_COLORS[TETRIS_TYPES[val - 3]] || "#d63638";
+      }
+      return "#269253";
+    };
+
+    const drawBlock = (c, r, fill, isGift) => {
       const pad = cellSize >= 14 ? 1.5 : 1;
+      const bx = c * cellSize + pad;
+      const by = r * cellSize + pad;
+      const bs = cellSize - pad * 2;
       ctx.fillStyle = fill;
-      ctx.fillRect(c * cellSize + pad, r * cellSize + pad, cellSize - pad * 2, cellSize - pad * 2);
+      ctx.fillRect(bx, by, bs, bs);
       if (cellSize >= 14) {
-        ctx.strokeStyle = bg;
+        ctx.strokeStyle = isGift ? "rgba(255, 255, 255, 0.34)" : bg;
         ctx.lineWidth = 1;
-        ctx.strokeRect(c * cellSize + pad + 1.5, r * cellSize + pad + 1.5, cellSize - pad * 2 - 3, cellSize - pad * 2 - 3);
+        ctx.strokeRect(bx + 1.5, by + 1.5, bs - 3, bs - 3);
+        if (isGift) {
+          // Subtle warm gold/snow highlight gleam on gift-wrapped blocks
+          ctx.fillStyle = "rgba(255, 255, 255, 0.24)";
+          ctx.fillRect(bx + 2, by + 2, bs - 4, 2.5);
+        }
       }
     };
 
     for (let r = 0; r < TETRIS_H; r++) {
       for (let c = 0; c < TETRIS_W; c++) {
-        if (grid[r][c]) drawBlock(c, r, grid[r][c] === 2 ? garbageFill : ink);
+        const val = grid[r][c];
+        if (val) drawBlock(c, r, resolveBlockColor(val, null), xmas && val !== 2);
       }
     }
 
     if (piece && piece.shape) {
+      const pColor = resolveBlockColor(1, piece.type);
       if (showGhost) {
         let gy = piece.y;
         while (!tetrisCollides(grid, piece.shape, piece.x, gy + 1)) gy += 1;
-        ctx.strokeStyle = ghostStroke;
+        ctx.strokeStyle = xmas ? pColor : ghostStroke;
+        ctx.globalAlpha = xmas ? 0.42 : 1;
         ctx.lineWidth = 1.5;
         for (let r = 0; r < piece.shape.length; r++) {
           for (let c = 0; c < piece.shape[r].length; c++) {
@@ -2858,10 +2946,11 @@
             );
           }
         }
+        ctx.globalAlpha = 1;
       }
       for (let r = 0; r < piece.shape.length; r++) {
         for (let c = 0; c < piece.shape[r].length; c++) {
-          if (piece.shape[r][c]) drawBlock(piece.x + c, piece.y + r, ink);
+          if (piece.shape[r][c]) drawBlock(piece.x + c, piece.y + r, pColor, xmas);
         }
       }
     }
@@ -2869,15 +2958,23 @@
 
   function drawTetrisAll(st) {
     const dark = isDarkTheme();
+    const xmas = isChristmasHoliday();
     const ink = dark ? "#eceef2" : "#111111";
-    const boxBg = dark ? "rgba(23, 24, 28, 0.92)" : "rgba(255, 255, 255, 0.9)";
+    const boxBg = xmas
+      ? dark
+        ? "rgba(19, 27, 36, 0.94)"
+        : "rgba(255, 255, 255, 0.94)"
+      : dark
+        ? "rgba(23, 24, 28, 0.92)"
+        : "rgba(255, 255, 255, 0.9)";
+    const boxStroke = xmas ? (dark ? "#e24d4f" : "#c82d30") : ink;
 
     if (st.ctx) {
       drawTetrisBoard(st.ctx, st.grid, st.phase === "playing" ? st.piece : null, 20, true);
       if (st.phase === "idle" || st.phase === "over") {
         st.ctx.fillStyle = boxBg;
         st.ctx.fillRect(14, 174, 172, 48);
-        st.ctx.strokeStyle = ink;
+        st.ctx.strokeStyle = boxStroke;
         st.ctx.lineWidth = 1.5;
         st.ctx.strokeRect(14, 174, 172, 48);
         st.ctx.fillStyle = ink;
@@ -2900,7 +2997,7 @@
         const cs = 13;
         const ox = Math.floor((68 - shape[0].length * cs) / 2);
         const oy = Math.floor((48 - shape.length * cs) / 2);
-        st.nextCtx.fillStyle = ink;
+        st.nextCtx.fillStyle = xmas ? TETRIS_XMAS_COLORS[st.nextType] || "#d63638" : ink;
         for (let r = 0; r < shape.length; r++) {
           for (let c = 0; c < shape[r].length; c++) {
             if (shape[r][c]) st.nextCtx.fillRect(ox + c * cs + 1, oy + r * cs + 1, cs - 2, cs - 2);
@@ -3622,16 +3719,36 @@
     const ctx = st.ctx;
     if (!ctx) return;
     const dark = isDarkTheme();
-    const floorBg = dark ? "#17181c" : "#ffffff";
-    const wallFill = dark ? "#3b404e" : "#18181b";
+    const xmas = isChristmasHoliday();
+    const floorBg = xmas
+      ? dark
+        ? "#131b24"
+        : "#f8fbff"
+      : dark
+        ? "#17181c"
+        : "#ffffff";
+    const wallFill = xmas
+      ? dark
+        ? "#214734"
+        : "#1e5638"
+      : dark
+        ? "#3b404e"
+        : "#18181b";
     const crateFill = dark ? "#272b34" : "#eceef2";
     const ink = dark ? "#eceef2" : "#111111";
-    const boxBg = dark ? "rgba(23, 24, 28, 0.92)" : "rgba(255, 255, 255, 0.88)";
+    const boxBg = xmas
+      ? dark
+        ? "rgba(19, 27, 36, 0.94)"
+        : "rgba(255, 255, 255, 0.92)"
+      : dark
+        ? "rgba(23, 24, 28, 0.92)"
+        : "rgba(255, 255, 255, 0.88)";
+    const boxStroke = xmas ? (dark ? "#e24d4f" : "#c82d30") : ink;
 
     ctx.fillStyle = floorBg;
     ctx.fillRect(0, 0, BM_W, BM_H);
 
-    // Draw arena walls & destructible crates
+    // Draw arena walls & destructible crates (or wrapped Christmas gifts in holiday mode!)
     if (st.grid.length) {
       for (let r = 0; r < BM_ROWS; r++) {
         for (let c = 0; c < BM_COLS; c++) {
@@ -3640,19 +3757,44 @@
           if (st.grid[r][c] === 1) {
             ctx.fillStyle = wallFill;
             ctx.fillRect(x + 1, y + 1, BM_TILE - 2, BM_TILE - 2);
+            if (xmas) {
+              // Crisp snow cap highlight along top of evergreen walls
+              ctx.fillStyle = dark ? "rgba(220, 238, 255, 0.25)" : "rgba(255, 255, 255, 0.72)";
+              ctx.fillRect(x + 2, y + 2, BM_TILE - 4, 4);
+            }
           } else if (st.grid[r][c] === 2) {
-            ctx.fillStyle = crateFill;
-            ctx.fillRect(x + 3, y + 3, BM_TILE - 6, BM_TILE - 6);
-            ctx.strokeStyle = ink;
-            ctx.lineWidth = 1.6;
-            ctx.strokeRect(x + 3, y + 3, BM_TILE - 6, BM_TILE - 6);
-            // Hand-drawn X hatch on destructible crate
-            ctx.beginPath();
-            ctx.moveTo(x + 8, y + 8);
-            ctx.lineTo(x + BM_TILE - 8, y + BM_TILE - 8);
-            ctx.moveTo(x + BM_TILE - 8, y + 8);
-            ctx.lineTo(x + 8, y + BM_TILE - 8);
-            ctx.stroke();
+            if (xmas) {
+              // Wrapped Christmas present crate (alternating Ruby Red & Pine Green with Gold ribbon!)
+              const isRedGift = (r + c) % 2 === 0;
+              ctx.fillStyle = isRedGift
+                ? dark
+                  ? "#a82a2d"
+                  : "#d63638"
+                : dark
+                  ? "#236b43"
+                  : "#289254";
+              ctx.fillRect(x + 3, y + 3, BM_TILE - 6, BM_TILE - 6);
+              // Vertical & horizontal gold ribbon
+              ctx.fillStyle = "#f2c144";
+              ctx.fillRect(x + BM_TILE / 2 - 2.5, y + 3, 5, BM_TILE - 6);
+              ctx.fillRect(x + 3, y + BM_TILE / 2 - 2.5, BM_TILE - 6, 5);
+              ctx.strokeStyle = dark ? "#10161d" : "#18181b";
+              ctx.lineWidth = 1.5;
+              ctx.strokeRect(x + 3, y + 3, BM_TILE - 6, BM_TILE - 6);
+            } else {
+              ctx.fillStyle = crateFill;
+              ctx.fillRect(x + 3, y + 3, BM_TILE - 6, BM_TILE - 6);
+              ctx.strokeStyle = ink;
+              ctx.lineWidth = 1.6;
+              ctx.strokeRect(x + 3, y + 3, BM_TILE - 6, BM_TILE - 6);
+              // Hand-drawn X hatch on destructible crate
+              ctx.beginPath();
+              ctx.moveTo(x + 8, y + 8);
+              ctx.lineTo(x + BM_TILE - 8, y + BM_TILE - 8);
+              ctx.moveTo(x + BM_TILE - 8, y + 8);
+              ctx.lineTo(x + 8, y + BM_TILE - 8);
+              ctx.stroke();
+            }
           }
         }
       }
@@ -3662,41 +3804,50 @@
     st.pickups.forEach((u) => {
       const cx = (u.c + 0.5) * BM_TILE;
       const cy = (u.r + 0.5) * BM_TILE;
-      ctx.fillStyle = floorBg;
-      ctx.strokeStyle = "#2c76df";
+      const accent = xmas ? "#d63638" : "#2c76df";
+      ctx.fillStyle = xmas ? (dark ? "#2b2518" : "#fff8e1") : floorBg;
+      ctx.strokeStyle = xmas ? "#e6a817" : accent;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(cx, cy, 11, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "#2c76df";
+      ctx.fillStyle = accent;
       ctx.font = "800 11px -apple-system, BlinkMacSystemFont, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(u.kind === "range" ? "+F" : "+B", cx, cy + 0.5);
     });
 
-    // Bombs (classic round ink bomb + pulsing warning ring so it stays visible even under a player!)
+    // Bombs (classic round ink bomb or festive ornament bomb + pulsing warning ring)
     st.bombs.forEach((b) => {
       const cx = (b.c + 0.5) * BM_TILE;
       const cy = (b.r + 0.5) * BM_TILE;
       const pulse = 1 + Math.sin(b.timer * 14) * 0.1;
-      ctx.strokeStyle = b.timer < 0.7 ? "#ff5f56" : "rgba(224, 68, 62, 0.55)";
+      ctx.strokeStyle = b.timer < 0.7 ? "#ff5f56" : xmas ? "rgba(240, 180, 41, 0.7)" : "rgba(224, 68, 62, 0.55)";
       ctx.lineWidth = b.timer < 0.7 ? 2.4 : 1.6;
       ctx.beginPath();
       ctx.arc(cx, cy, 15.5 * pulse, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.fillStyle = ink;
+      ctx.fillStyle = xmas ? "#b82024" : ink;
       ctx.beginPath();
       ctx.arc(cx, cy + 2, 11 * pulse, 0, Math.PI * 2);
       ctx.fill();
+      if (xmas) {
+        // Gold ornament cap & glossy highlight
+        ctx.strokeStyle = "#18181b";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.fillStyle = "#f2c144";
+        ctx.fillRect(cx - 3.5, cy - 11.5, 7, 3.5);
+      }
       // Tall visible fuse spark
-      ctx.strokeStyle = "#e0443e";
+      ctx.strokeStyle = xmas ? "#f6b926" : "#e0443e";
       ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.moveTo(cx + 4, cy - 8);
-      ctx.lineTo(cx + 11, cy - 16);
+      ctx.moveTo(cx + 3, cy - 10);
+      ctx.lineTo(cx + 10, cy - 17);
       ctx.stroke();
     });
 
@@ -3704,36 +3855,57 @@
     st.flames.forEach((f) => {
       const x = f.c * BM_TILE;
       const y = f.r * BM_TILE;
-      ctx.fillStyle = dark ? "rgba(255, 189, 46, 0.85)" : "rgba(255, 95, 86, 0.84)";
+      ctx.fillStyle = xmas
+        ? "rgba(242, 180, 38, 0.88)"
+        : dark
+          ? "rgba(255, 189, 46, 0.85)"
+          : "rgba(255, 95, 86, 0.84)";
       ctx.fillRect(x + 3, y + 3, BM_TILE - 6, BM_TILE - 6);
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = xmas ? "#fff8dc" : "#ffffff";
       ctx.fillRect(x + 11, y + 11, BM_TILE - 22, BM_TILE - 22);
     });
 
-    // Players (P1 solid ink bean, P2 outlined white bean)
+    // Players (P1 solid ink/Santa bean, P2 outlined white/Elf bean)
     st.players.forEach((p, idx) => {
       if (!p.alive) return;
       const cx = p.x * BM_TILE;
       const cy = p.y * BM_TILE;
       ctx.beginPath();
       ctx.arc(cx, cy, 12, 0, Math.PI * 2);
-      ctx.fillStyle = idx === 0 ? ink : floorBg;
+      ctx.fillStyle = xmas ? (idx === 0 ? "#d63638" : "#ffffff") : idx === 0 ? ink : floorBg;
       ctx.fill();
       ctx.lineWidth = 2.4;
-      ctx.strokeStyle = idx === 0 ? "#2c76df" : ink;
+      ctx.strokeStyle = xmas ? (idx === 0 ? "#ffffff" : "#23864c") : idx === 0 ? "#2c76df" : ink;
       ctx.stroke();
       // Tiny cute Notion eyes
-      ctx.fillStyle = idx === 0 ? floorBg : ink;
+      ctx.fillStyle = xmas ? (idx === 0 ? "#ffffff" : "#18181b") : idx === 0 ? floorBg : ink;
       ctx.beginPath();
-      ctx.arc(cx - 4, cy - 2, 1.8, 0, Math.PI * 2);
-      ctx.arc(cx + 4, cy - 2, 1.8, 0, Math.PI * 2);
+      ctx.arc(cx - 4, cy - 1.5, 1.8, 0, Math.PI * 2);
+      ctx.arc(cx + 4, cy - 1.5, 1.8, 0, Math.PI * 2);
       ctx.fill();
+      if (xmas) {
+        // Tiny festive Santa/Elf hat triangle perched on top of bean
+        ctx.fillStyle = idx === 0 ? "#d63638" : "#23864c";
+        ctx.beginPath();
+        ctx.moveTo(cx - 8, cy - 9);
+        ctx.lineTo(cx + 1, cy - 19);
+        ctx.lineTo(cx + 8, cy - 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#18181b";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(cx + 1, cy - 19, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
     });
 
     if (st.phase === "idle" || st.phase === "over") {
       ctx.fillStyle = boxBg;
       ctx.fillRect(BM_W / 2 - 126, BM_H / 2 - 22, 252, 44);
-      ctx.strokeStyle = ink;
+      ctx.strokeStyle = boxStroke;
       ctx.lineWidth = 1.5;
       ctx.strokeRect(BM_W / 2 - 126, BM_H / 2 - 22, 252, 44);
       ctx.fillStyle = ink;

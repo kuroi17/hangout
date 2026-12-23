@@ -432,6 +432,238 @@
   display: inline-flex;
 }
 
+/* =========================================================================
+   8. Christmas Edition Mini-Games (Chess, Ping Pong, TTT, Connect 4, Tetris, Bomb Man)
+   Clean festive pine + ruby + gold palette, 100% light & dark mode compatible
+   ========================================================================= */
+
+:root[data-holiday="christmas"] .lobby-game-window {
+  border-color: #a9c0d8;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 12px 34px rgba(20, 48, 82, 0.2);
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .lobby-game-window {
+  border-color: #32455c;
+  box-shadow:
+    inset 0 1px 0 rgba(165, 210, 255, 0.14),
+    0 14px 36px rgba(0, 0, 0, 0.58);
+}
+
+:root[data-holiday="christmas"] .game-seat-pill.is-turn {
+  border-color: rgba(214, 54, 56, 0.65);
+  background: #fff3f3;
+  color: #a91e21;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .game-seat-pill.is-turn {
+  border-color: rgba(229, 88, 90, 0.7);
+  background: #331e22;
+  color: #ff9ea0;
+}
+
+/* Chess: Snow Ivory + Evergreen Pine Board + Warm Gold Last Move + Ruby Selection */
+:root[data-holiday="christmas"] .chess-board {
+  border-color: #1f5437;
+}
+
+:root[data-holiday="christmas"] .chess-sq {
+  background: #fbfdfb;
+}
+
+:root[data-holiday="christmas"] .chess-sq.is-dark {
+  background: #d3e6da;
+}
+
+:root[data-holiday="christmas"] .chess-sq.is-last {
+  background: #fbf0cc;
+}
+
+:root[data-holiday="christmas"] .chess-sq.is-dark.is-last {
+  background: #eddca0;
+}
+
+:root[data-holiday="christmas"] .chess-sq.is-selected {
+  box-shadow: inset 0 0 0 2.5px #d63638;
+}
+
+:root[data-holiday="christmas"] .chess-sq.is-legal::after {
+  background: rgba(214, 54, 56, 0.45);
+}
+
+:root[data-holiday="christmas"] .chess-sq.is-legal.has-piece::after {
+  background: transparent;
+  border-color: rgba(214, 54, 56, 0.65);
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .chess-board {
+  border-color: #367854;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .chess-sq {
+  background: #20282c;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .chess-sq.is-dark {
+  background: #284235;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .chess-sq.is-last {
+  background: #463e23;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .chess-sq.is-dark.is-last {
+  background: #574c28;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .chess-sq.is-selected {
+  box-shadow: inset 0 0 0 2.5px #f05a5d;
+}
+
+/* Tic-Tac-Toe: Holiday Ruby X vs Evergreen Pine O + Warm Gold Win Highlight */
+:root[data-holiday="christmas"] .ttt-board {
+  border-color: #1f5437;
+  background: #2b6646;
+}
+
+:root[data-holiday="christmas"] .ttt-cell {
+  background: #fafdff;
+}
+
+:root[data-holiday="christmas"] .ttt-cell:hover:not(:disabled) {
+  background: #eff7f2;
+}
+
+:root[data-holiday="christmas"] .ttt-cell.is-win {
+  background: #fff3cf;
+}
+
+:root[data-holiday="christmas"] .ttt-svg-x path {
+  stroke: #d63638;
+}
+
+:root[data-holiday="christmas"] .ttt-svg-o circle {
+  stroke: #23864c;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .ttt-board {
+  border-color: #357552;
+  background: #2b543f;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .ttt-cell {
+  background: #141c24;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .ttt-cell:hover:not(:disabled) {
+  background: #1c2927;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .ttt-cell.is-win {
+  background: #3d341c;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .ttt-svg-x path {
+  stroke: #f25558;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .ttt-svg-o circle {
+  stroke: #3ec477;
+}
+
+/* Connect 4: Frosted Pine Frame + Holiday Ruby vs Pine Chips + Warm Gold Win Glow */
+:root[data-holiday="christmas"] .c4-board {
+  border-color: #1f5437;
+  background: #edf6f1;
+}
+
+:root[data-holiday="christmas"] .c4-cell {
+  border-color: #2c6647;
+  background: #ffffff;
+}
+
+:root[data-holiday="christmas"] .c4-cell:not(.is-p1):not(.is-p2):hover:not(:disabled) {
+  background: #fff3f3;
+}
+
+:root[data-holiday="christmas"] .c4-cell.is-p1 {
+  background: radial-gradient(circle at 35% 30%, #f05d60 0%, #d63638 65%, #a82022 100%);
+  border-color: #8f1a1c;
+}
+
+:root[data-holiday="christmas"] .c4-cell.is-p2 {
+  background: radial-gradient(circle at 35% 30%, #3eb56f 0%, #23864c 65%, #176136 100%);
+  border: 2px solid #14542e;
+  box-shadow: inset 0 0 0 2.5px rgba(255, 255, 255, 0.45);
+}
+
+:root[data-holiday="christmas"] .c4-cell.is-win {
+  box-shadow: 0 0 0 3px #f0b429;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .c4-board {
+  border-color: #357552;
+  background: #172420;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .c4-cell {
+  border-color: #35634b;
+  background: #11181d;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .c4-cell:not(.is-p1):not(.is-p2):hover:not(:disabled) {
+  background: #241b20;
+}
+
+/* Ping Pong, Tetris, Bomb Man Frames & Sidebar Cards */
+:root[data-holiday="christmas"] .pong-canvas-wrap,
+:root[data-holiday="christmas"] .tetris-canvas-wrap,
+:root[data-holiday="christmas"] .bomber-canvas-wrap {
+  border-color: #1f5437;
+}
+
+:root[data-holiday="christmas"] .tetris-side-card {
+  border-color: #c2d4e6;
+  background: #f6fafe;
+}
+
+:root[data-holiday="christmas"] .tetris-opp-canvas {
+  border-color: #2c6647;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .pong-canvas-wrap,
+:root[data-holiday="christmas"][data-theme="dark"] .tetris-canvas-wrap,
+:root[data-holiday="christmas"][data-theme="dark"] .bomber-canvas-wrap {
+  border-color: #357552;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .tetris-side-card {
+  border-color: #2b3c4f;
+  background: #161f2a;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .tetris-opp-canvas {
+  border-color: #357552;
+}
+
+/* Mobile Handheld Controller Holiday Accent */
+:root[data-holiday="christmas"] .vba-action-btn.is-primary {
+  background: linear-gradient(180deg, #f06265 0%, #d43336 55%, #b82124 100%);
+  border-color: #8f181a;
+  color: #ffffff;
+}
+
+:root[data-holiday="christmas"] .vba-action-btn:not(.is-primary) {
+  border-color: #21663f;
+  color: #195935;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .vba-action-btn:not(.is-primary) {
+  border-color: #358a58;
+  color: #7ee3a6;
+}
+
 @media (max-width: 760px) {
   :root[data-holiday="christmas"] .apple-tab-logo::before {
     top: -8px;
