@@ -191,6 +191,12 @@
   border-color: #404552;
 }
 
+:root[data-theme="dark"] .lobby-bot-tag {
+  background: #272b36;
+  border-color: #3e4454;
+  color: #aeb5c6;
+}
+
 :root[data-theme="dark"] .lobby-avatar.is-self .lobby-avatar-name {
   color: #8ab8ff;
   border-color: #365c96;

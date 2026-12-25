@@ -300,6 +300,10 @@
     gameListeners: [],
     presenceListeners: [],
     channelReadyListeners: [],
+    selfChatListeners: [],
+    selfReactionListeners: [],
+    roomChangeListeners: [],
+    enterListeners: [],
     roomsRefreshTimer: null,
     unknownSlugCheckedAt: {},
     hiddenDoodles: new Set(),
@@ -1306,6 +1310,7 @@
 
         state.profile = { name: finalName, avatar: finalAvatar, opaqueV2: true };
         saveProfile(state.profile);
+        const firstEntry = !state.hasEnteredLobby;
         state.hasEnteredLobby = true;
         closeAvatarModal(false);
 
@@ -1322,6 +1327,15 @@
           connectLobbyRealtime();
         } else {
           trackSelfPresence();
+        }
+        if (firstEntry) {
+          state.enterListeners.forEach((fn) => {
+            try {
+              fn(state.profile);
+            } catch (err) {
+              // Ignore listener error
+            }
+          });
         }
       });
     }
@@ -1382,10 +1396,18 @@
     const textWrap = document.createElement("div");
     textWrap.className = "lobby-chat-text-wrap";
 
+    const isNpc = isNpcId(userId);
     const nameSpan = document.createElement("span");
     nameSpan.className =
-      "lobby-chat-author" + (userId === state.selfId ? " is-self" : "");
-    nameSpan.textContent = `${authorName}:`;
+      "lobby-chat-author" + (userId === state.selfId ? " is-self" : "") + (isNpc ? " is-bot" : "");
+    nameSpan.textContent = authorName;
+    if (isNpc) {
+      const tag = document.createElement("span");
+      tag.className = "lobby-bot-tag";
+      tag.textContent = "bot";
+      nameSpan.appendChild(tag);
+    }
+    nameSpan.appendChild(document.createTextNode(":"));
 
     const msgSpan = document.createElement("span");
     msgSpan.textContent = text;
@@ -1394,8 +1416,8 @@
     textWrap.appendChild(msgSpan);
     row.appendChild(textWrap);
 
-    // Hover-only flag/report icon strictly on OTHER users' messages
-    if (userId !== state.selfId) {
+    // Hover-only flag/report icon strictly on OTHER real users' messages
+    if (userId !== state.selfId && !isNpc) {
       const flagBtn = document.createElement("button");
       flagBtn.type = "button";
       flagBtn.className = "lobby-chat-flag-btn";
@@ -1497,6 +1519,62 @@
       }
       if (window.HngtGames && typeof window.HngtGames.openGame === "function") {
         window.HngtGames.openGame(gameKey, safeMatchId, { autoJoin: true });
+      }
+    });
+
+    card.appendChild(copy);
+    card.appendChild(playBtn);
+    chatMessagesEl.appendChild(card);
+
+    syncChatEmptyState();
+    trimChatHistory();
+    scheduleChatEntryVanish(card);
+  }
+
+  function isNpcId(id) {
+    return typeof id === "string" && id.startsWith("npc:");
+  }
+
+  function appendBotGameInviteCard(botId, botName, gameKey) {
+    if (!chatMessagesEl) return;
+    const gameLabel = GAME_INVITE_LABELS[gameKey];
+    if (!gameLabel) return;
+
+    const card = document.createElement("div");
+    card.className = "lobby-invite-card";
+    card.dataset.userId = botId;
+
+    const copy = document.createElement("div");
+    copy.className = "lobby-invite-copy";
+
+    const who = document.createElement("div");
+    who.className = "lobby-invite-who";
+    who.textContent = `${botName} (bot) challenged you`;
+
+    const title = document.createElement("div");
+    title.className = "lobby-invite-title";
+    title.textContent = gameLabel;
+
+    copy.appendChild(who);
+    copy.appendChild(title);
+
+    const playBtn = document.createElement("button");
+    playBtn.type = "button";
+    playBtn.className = "aqua-button aqua-button-blue lobby-invite-join";
+    playBtn.textContent = "play";
+    playBtn.addEventListener("click", () => {
+      MacSfx.click();
+      if (!state.profile) {
+        openAvatarModal();
+        return;
+      }
+      if (state.currentRoom !== "games") {
+        switchLobbyRoom("games");
+      }
+      if (window.HngtGames && typeof window.HngtGames.openGameVsBot === "function") {
+        window.HngtGames.openGameVsBot(gameKey, `${botName} (bot)`);
+      } else if (window.HngtGames && typeof window.HngtGames.openGame === "function") {
+        window.HngtGames.openGame(gameKey, "main");
       }
     });
 
@@ -1699,6 +1777,13 @@
     updateLobbyCountBadge();
     trackSelfPresence();
     broadcastSelfMove(true);
+    state.roomChangeListeners.forEach((fn) => {
+      try {
+        fn(target);
+      } catch (err) {
+        // Ignore listener error
+      }
+    });
   }
 
   function upsertAvatar(
@@ -1722,8 +1807,10 @@
 
     let user = state.users.get(id);
     if (!user) {
+      const isNpc = isNpcId(id);
       const el = document.createElement("div");
-      el.className = "lobby-avatar" + (id === state.selfId ? " is-self" : "");
+      el.className =
+        "lobby-avatar" + (id === state.selfId ? " is-self" : "") + (isNpc ? " is-bot" : "");
       el.dataset.userId = id;
       el.style.left = `${clampedX}%`;
       el.style.top = `${clampedY}%`;
@@ -1739,6 +1826,12 @@
       const label = document.createElement("span");
       label.className = "lobby-avatar-name";
       label.textContent = safeName;
+      if (isNpc) {
+        const tag = document.createElement("span");
+        tag.className = "lobby-bot-tag";
+        tag.textContent = "bot";
+        label.appendChild(tag);
+      }
 
       const statusEl = document.createElement("span");
       statusEl.className = "lobby-avatar-status";
@@ -1803,7 +1896,17 @@
         }
       }
     }
-    if (user.nameEl) user.nameEl.textContent = safeName;
+    if (user.nameEl) {
+      if (isNpcId(id)) {
+        user.nameEl.textContent = safeName;
+        const tag = document.createElement("span");
+        tag.className = "lobby-bot-tag";
+        tag.textContent = "bot";
+        user.nameEl.appendChild(tag);
+      } else {
+        user.nameEl.textContent = safeName;
+      }
+    }
     if (user.imgEl) {
       const nextSrc = resolveAvatarSrc(user);
       if (user.imgEl.getAttribute("src") !== nextSrc) {
@@ -1906,6 +2009,13 @@
         payload: { id: state.selfId, reaction: reactionKey },
       });
     }
+    state.selfReactionListeners.forEach((fn) => {
+      try {
+        fn(reactionKey);
+      } catch (err) {
+        // Ignore listener error
+      }
+    });
   }
 
   function setupReactions() {
@@ -2267,7 +2377,7 @@
       });
 
       Array.from(state.users.keys()).forEach((uid) => {
-        if (!activeIds.has(uid)) {
+        if (!activeIds.has(uid) && !isNpcId(uid)) {
           const u = state.users.get(uid);
           if (u && !u.leaveTimer) {
             u.leaveTimer = setTimeout(() => {
@@ -2275,7 +2385,9 @@
               const pNow = channel.presenceState() || {};
               if (pNow[uid] && pNow[uid].length) return;
               removeAvatar(uid);
-              const remainingIds = new Set(state.users.keys());
+              const remainingIds = new Set(
+                Array.from(state.users.keys()).filter((id) => !isNpcId(id))
+              );
               state.presenceListeners.forEach((fn) => {
                 try {
                   fn(remainingIds);
@@ -2290,7 +2402,9 @@
 
       state.hasSyncedPresence = true;
       updateLobbyCountBadge();
-      const activeIdSet = new Set(state.users.keys());
+      const activeIdSet = new Set(
+        Array.from(state.users.keys()).filter((id) => !isNpcId(id))
+      );
       state.presenceListeners.forEach((fn) => {
         try {
           fn(activeIdSet);
@@ -3038,6 +3152,13 @@
             payload: { id: state.selfId, text: cleaned },
           });
         }
+        state.selfChatListeners.forEach((fn) => {
+          try {
+            fn(cleaned);
+          } catch (err) {
+            // Ignore listener error
+          }
+        });
       });
     }
   }
@@ -3341,6 +3462,13 @@
       );
       connectLobbyRealtime();
       connectRoomCountsListener();
+      state.enterListeners.forEach((fn) => {
+        try {
+          fn(state.profile);
+        } catch (err) {
+          // Ignore listener error
+        }
+      });
     } else {
       openAvatarModal();
       connectRoomCountsListener();
@@ -3396,7 +3524,61 @@
         };
       },
       getActiveUserIds() {
-        return new Set(state.users.keys());
+        return new Set(Array.from(state.users.keys()).filter((id) => !isNpcId(id)));
+      },
+      isEntered() {
+        return Boolean(state.hasEnteredLobby && state.profile);
+      },
+      getRealUserCount() {
+        let count = 0;
+        state.users.forEach((_, uid) => {
+          if (!isNpcId(uid)) count += 1;
+        });
+        return Math.max(state.profile ? 1 : 0, count);
+      },
+      npcUpsert(id, name, avatar, x, y, animateMove, status, room) {
+        if (!isNpcId(id)) return;
+        upsertAvatar(id, name, avatar, x, y, Boolean(animateMove), false, status, room);
+      },
+      npcRemove(id) {
+        if (!isNpcId(id)) return;
+        removeAvatar(id);
+      },
+      npcSpeak(id, text, addToPanel = true) {
+        if (!isNpcId(id) || !text) return;
+        showSpeechBubble(id, text, addToPanel);
+        if (addToPanel) MacSfx.arrive();
+      },
+      npcReact(id, reactionKey) {
+        if (!isNpcId(id) || !REACTION_SOURCES[reactionKey]) return;
+        showReactionFloat(id, reactionKey);
+      },
+      npcInviteGame(id, botName, gameKey) {
+        if (!isNpcId(id)) return;
+        appendBotGameInviteCard(id, botName, gameKey);
+        showSpeechBubble(id, `tara ${GAME_INVITE_LABELS[gameKey] || gameKey}?`, false);
+        MacSfx.arrive();
+      },
+      onSelfChat(fn) {
+        if (typeof fn === "function") state.selfChatListeners.push(fn);
+      },
+      onSelfReaction(fn) {
+        if (typeof fn === "function") state.selfReactionListeners.push(fn);
+      },
+      onRoomChange(fn) {
+        if (typeof fn === "function") state.roomChangeListeners.push(fn);
+      },
+      onEnterLobby(fn) {
+        if (typeof fn === "function") {
+          state.enterListeners.push(fn);
+          if (state.hasEnteredLobby && state.profile) {
+            try {
+              fn(state.profile);
+            } catch (err) {
+              // Ignore listener error
+            }
+          }
+        }
       },
       sendGameEvent(payload) {
         if (!state.channel || !state.channelReady || !state.profile) return;

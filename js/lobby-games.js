@@ -4687,7 +4687,16 @@
     if (modalEl) modalEl.classList.remove("is-open");
 
     const me = selfInfo().id;
+    let wasBotMatch = false;
+    let botOpponentName = "";
+    let hadMatchResult = false;
     if (st) {
+      const botSeatObj = st.seats.find((s) => s && s.isBot);
+      if (botSeatObj) {
+        wasBotMatch = true;
+        botOpponentName = botSeatObj.name || "notion bot";
+        hadMatchResult = Boolean(st.resultText || st.phase === "over");
+      }
       if (closing === "chess" && st.seats.some((s) => s && s.isBot)) {
         chessReleaseSeat(st, me, false);
       } else if (closing === "pong") {
@@ -4705,7 +4714,45 @@
       pruneEmptyTable(closing, st);
     }
     syncCloseDotState();
+    try {
+      window.dispatchEvent(
+        new CustomEvent("hngt:game-closed", {
+          detail: {
+            game: closing,
+            wasBot: wasBotMatch,
+            opponentName: botOpponentName,
+            hadResult: hadMatchResult,
+          },
+        })
+      );
+    } catch (err) {
+      // Ignore event dispatch error
+    }
     return true;
+  }
+
+  function openGameVsBot(gameKey, botName) {
+    if (!modalEl || !GAME_KEYS.includes(gameKey)) return;
+    openGame(gameKey, "main");
+    const st = getMatch(gameKey, activeMatchId);
+    if (!st) return;
+    const me = selfInfo();
+    const humanSeat = { id: me.id, name: me.name };
+    const botSeat = {
+      id: `bot:${gameKey}`,
+      name: String(botName || "notion bot").slice(0, 18),
+      isBot: true,
+    };
+    releaseHumanSeatBeforeBot(gameKey, st, me.id);
+    st.seats = [humanSeat, botSeat];
+    updateTableBadges();
+    if (gameKey === "chess") chessResetBoard(st, false);
+    else if (gameKey === "pong") pongStartMatch(st, false);
+    else if (gameKey === "ttt") tttReset(st, false);
+    else if (gameKey === "c4") c4Reset(st, false);
+    else if (gameKey === "tetris") tetrisStartMatch(st, false);
+    else if (gameKey === "bomber") bomberStartMatch(st, false);
+    syncCloseDotState();
   }
 
   function releaseAllMySeats() {
@@ -4994,6 +5041,7 @@
 
   window.HngtGames = {
     openGame,
+    openGameVsBot,
     close: closeGame,
     onLeaveGamesRoom: releaseAllMySeats,
     isOpen() {
