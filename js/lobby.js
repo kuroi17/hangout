@@ -307,7 +307,10 @@
     roomsRefreshTimer: null,
     unknownSlugCheckedAt: {},
     hiddenDoodles: new Set(),
+    avatarFlagReports: new Map(), // targetId -> Set(reporterIds)
     mutedUsers: new Set(),
+    guardStrikes: 0,
+    guardCooldownUntil: 0,
     pendingReport: null, // { userId, userName, text }
     channel: null,
     channelReady: false,
@@ -1217,9 +1220,24 @@
   // Avatar Modal Controller
   // =========================================================================
 
+  function showSketchGuardWarning(msg) {
+    const warnEl = document.getElementById("sketchGuardWarning");
+    if (warnEl) {
+      warnEl.textContent = msg || "";
+      warnEl.hidden = !msg;
+    }
+    if (sketchpadFrame) {
+      sketchpadFrame.classList.toggle("is-rejected", Boolean(msg));
+    }
+  }
+
   function openAvatarModal() {
     if (!setupModal) return;
     stopKeyboardWalk();
+    showSketchGuardWarning("");
+    if (window.HngtDoodleGuard && typeof window.HngtDoodleGuard.preload === "function") {
+      window.HngtDoodleGuard.preload();
+    }
     if (avatarCloseDot) {
       const canClose = Boolean(state.hasEnteredLobby);
       avatarCloseDot.disabled = !canClose;
@@ -1281,9 +1299,9 @@
       });
     }
     if (setupForm) {
-      setupForm.addEventListener("submit", (e) => {
+      setupForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        MacSfx.click();
+        showSketchGuardWarning("");
         const rawName = avatarNameInput ? avatarNameInput.value.trim() : "";
         const fallbackName =
           (state.profile && state.profile.name) ||
@@ -1294,6 +1312,28 @@
 
         let finalAvatar = PRESET_LIST[sketch.presetIndex].key;
         if (sketch.selectedSource === "custom") {
+          const nowTs = Date.now();
+          if (state.guardCooldownUntil > nowTs) {
+            const secs = Math.max(1, Math.ceil((state.guardCooldownUntil - nowTs) / 1000));
+            MacSfx.reject();
+            showSketchGuardWarning(`sketchpad paused (${secs}s) — pick a preset avatar instead`);
+            return;
+          }
+          if (window.HngtDoodleGuard && typeof window.HngtDoodleGuard.checkCanvas === "function") {
+            const check = await window.HngtDoodleGuard.checkCanvas(sketchpadCanvas);
+            if (check && check.safe === false) {
+              state.guardStrikes += 1;
+              MacSfx.reject();
+              if (state.guardStrikes >= 3) {
+                state.guardCooldownUntil = Date.now() + 2 * 60 * 1000;
+                state.guardStrikes = 0;
+                showSketchGuardWarning("keep doodles friendly — sketchpad paused 2m, pick a preset");
+              } else {
+                showSketchGuardWarning("keep doodles friendly — redraw your avatar or pick a preset");
+              }
+              return;
+            }
+          }
           const opaqueCanvas = buildOpaqueInteriorCanvas(sketchpadCanvas);
           const exported = exportCompressedDoodle(opaqueCanvas);
           if (exported && opaqueCanvas) {
@@ -1308,6 +1348,7 @@
           finalAvatar = sketch.selectedSource;
         }
 
+        MacSfx.click();
         state.profile = { name: finalName, avatar: finalAvatar, opaqueV2: true };
         saveProfile(state.profile);
         const firstEntry = !state.hasEnteredLobby;
@@ -1786,6 +1827,51 @@
     });
   }
 
+  function flagCustomAvatar(targetId, targetName) {
+    if (!targetId || targetId === state.selfId || isNpcId(targetId)) return;
+    if (state.hiddenDoodles.has(targetId)) return;
+    state.hiddenDoodles.add(targetId);
+    const target = state.users.get(targetId);
+    if (target) {
+      if (target.el) target.el.classList.remove("has-custom-doodle");
+      if (target.imgEl) target.imgEl.src = resolveAvatarSrc(target);
+    }
+    MacSfx.click();
+    appendSystemLine(`hid custom doodle for ${targetName || "guest"}`);
+    if (state.channel && state.channelReady) {
+      state.channel.send({
+        type: "broadcast",
+        event: "avatar_flag",
+        payload: { targetId, fromId: state.selfId },
+      });
+    }
+  }
+
+  function renderAvatarNameLabel(labelEl, id, safeName, isCustomDoodle) {
+    if (!labelEl) return;
+    labelEl.textContent = safeName;
+    if (isNpcId(id)) {
+      const tag = document.createElement("span");
+      tag.className = "lobby-bot-tag";
+      tag.textContent = "bot";
+      labelEl.appendChild(tag);
+      return;
+    }
+    if (isCustomDoodle && id !== state.selfId && !state.hiddenDoodles.has(id)) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "lobby-avatar-flag-btn";
+      btn.title = "hide & flag doodle";
+      btn.setAttribute("aria-label", `Hide and flag doodle from ${safeName}`);
+      btn.innerHTML = FLAG_ICON_SVG;
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        flagCustomAvatar(id, safeName);
+      });
+      labelEl.appendChild(btn);
+    }
+  }
+
   function upsertAvatar(
     id,
     name,
@@ -1808,9 +1894,13 @@
     let user = state.users.get(id);
     if (!user) {
       const isNpc = isNpcId(id);
+      const isCustomDoodle = !PRESET_SOURCES[safeAvatar] && !state.hiddenDoodles.has(id);
       const el = document.createElement("div");
       el.className =
-        "lobby-avatar" + (id === state.selfId ? " is-self" : "") + (isNpc ? " is-bot" : "");
+        "lobby-avatar" +
+        (id === state.selfId ? " is-self" : "") +
+        (isNpc ? " is-bot" : "") +
+        (isCustomDoodle ? " has-custom-doodle" : "");
       el.dataset.userId = id;
       el.style.left = `${clampedX}%`;
       el.style.top = `${clampedY}%`;
@@ -1825,13 +1915,7 @@
 
       const label = document.createElement("span");
       label.className = "lobby-avatar-name";
-      label.textContent = safeName;
-      if (isNpc) {
-        const tag = document.createElement("span");
-        tag.className = "lobby-bot-tag";
-        tag.textContent = "bot";
-        label.appendChild(tag);
-      }
+      renderAvatarNameLabel(label, id, safeName, isCustomDoodle);
 
       const statusEl = document.createElement("span");
       statusEl.className = "lobby-avatar-status";
@@ -1896,16 +1980,12 @@
         }
       }
     }
+    const isCustomDoodle = !PRESET_SOURCES[safeAvatar] && !state.hiddenDoodles.has(id);
+    if (user.el) {
+      user.el.classList.toggle("has-custom-doodle", isCustomDoodle);
+    }
     if (user.nameEl) {
-      if (isNpcId(id)) {
-        user.nameEl.textContent = safeName;
-        const tag = document.createElement("span");
-        tag.className = "lobby-bot-tag";
-        tag.textContent = "bot";
-        user.nameEl.appendChild(tag);
-      } else {
-        user.nameEl.textContent = safeName;
-      }
+      renderAvatarNameLabel(user.nameEl, id, safeName, isCustomDoodle);
     }
     if (user.imgEl) {
       const nextSrc = resolveAvatarSrc(user);
@@ -2450,6 +2530,41 @@
       if (!REACTION_SOURCES[payload.reaction]) return;
       MacSfx.arrive();
       showReactionFloat(payload.id, payload.reaction);
+    });
+
+    channel.on("broadcast", { event: "avatar_flag" }, ({ payload }) => {
+      if (!payload || !payload.targetId || !payload.fromId) return;
+      const tid = String(payload.targetId);
+      const fid = String(payload.fromId);
+      if (!state.avatarFlagReports.has(tid)) {
+        state.avatarFlagReports.set(tid, new Set());
+      }
+      const reporters = state.avatarFlagReports.get(tid);
+      reporters.add(fid);
+      if (reporters.size >= 2) {
+        state.hiddenDoodles.add(tid);
+        if (tid === state.selfId && state.profile && !PRESET_SOURCES[state.profile.avatar]) {
+          state.profile.avatar = "preset:bean";
+          state.selfHdSketch = null;
+          saveProfile(state.profile);
+          upsertAvatar(
+            state.selfId,
+            state.profile.name,
+            state.profile.avatar,
+            state.selfPos.x,
+            state.selfPos.y,
+            false
+          );
+          trackSelfPresence();
+          appendSystemLine("your custom doodle was reverted to default");
+        } else {
+          const target = state.users.get(tid);
+          if (target) {
+            if (target.el) target.el.classList.remove("has-custom-doodle");
+            if (target.imgEl) target.imgEl.src = resolveAvatarSrc(target);
+          }
+        }
+      }
     });
 
     channel.on("broadcast", { event: "chat" }, ({ payload }) => {

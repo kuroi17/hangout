@@ -197,6 +197,12 @@
   color: #aeb5c6;
 }
 
+:root[data-theme="dark"] .sketch-guard-warning {
+  background: #331c1e;
+  border-color: #6b2b30;
+  color: #ff9ea0;
+}
+
 :root[data-theme="dark"] .lobby-avatar.is-self .lobby-avatar-name {
   color: #8ab8ff;
   border-color: #365c96;
