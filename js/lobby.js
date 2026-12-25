@@ -2193,8 +2193,9 @@
     if (state.mutedUsers.has(userId)) return;
     const user = state.users.get(userId);
     if (!user || !user.el) return;
-    const text = censorText(String(rawText || "")).slice(0, MAX_CHAT_CHARS);
-    if (!text || isGibberishSpam(text)) return;
+    const maxLen = isNpcId(userId) ? 120 : MAX_CHAT_CHARS;
+    const text = censorText(String(rawText || "")).slice(0, maxLen).trim();
+    if (!text || (!isNpcId(userId) && isGibberishSpam(text))) return;
 
     if (addToPanel) {
       appendChatPanelMessage(userId, user.name, text);

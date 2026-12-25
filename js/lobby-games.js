@@ -327,6 +327,8 @@
       bag: [],
       piece: null,
       nextType: "",
+      holdType: "",
+      holdUsed: false,
       score: 0,
       lines: 0,
       dropAcc: 0,
@@ -344,6 +346,8 @@
       ctx: null,
       nextCanvas: null,
       nextCtx: null,
+      holdCanvas: null,
+      holdCtx: null,
       oppCanvas: null,
       oppCtx: null,
     };
@@ -2620,10 +2624,41 @@
     } else {
       sfx("pongWall");
     }
+    st.holdUsed = false;
     tetrisSpawnPiece(st);
     tetrisSendBoardSnap(st, true);
     if (isViewing("tetris", st)) {
       updateTetrisStatsDom(st);
+      drawTetrisAll(st);
+    }
+  }
+
+  function tetrisHoldSwap(st) {
+    if (st.phase !== "playing" || !st.piece || st.holdUsed || tetrisSelfSlot(st) < 0) {
+      if (st.holdUsed) sfx("reject");
+      return;
+    }
+    const curType = st.piece.type;
+    const prevHold = st.holdType;
+    st.holdType = curType;
+    st.holdUsed = true;
+    st.dropAcc = 0;
+
+    const nextType = prevHold || st.nextType || tetrisNextFromBag(st.bag);
+    if (!prevHold) {
+      st.nextType = tetrisNextFromBag(st.bag);
+    }
+    const shape = TETRIS_SHAPES[nextType].map((row) => row.slice());
+    const x = Math.floor((TETRIS_W - shape[0].length) / 2);
+    const y = 0;
+    st.piece = { type: nextType, shape, x, y };
+    if (tetrisCollides(st.grid, shape, x, y)) {
+      tetrisTriggerLocalTopout(st);
+      return;
+    }
+    sfx("click");
+    tetrisSendBoardSnap(st, true);
+    if (isViewing("tetris", st)) {
       drawTetrisAll(st);
     }
   }
@@ -2817,6 +2852,8 @@
     st.bag = [];
     st.botBag = [];
     st.nextType = "";
+    st.holdType = "";
+    st.holdUsed = false;
     st.score = 0;
     st.lines = 0;
     st.oppScore = 0;
@@ -3005,6 +3042,28 @@
         }
       }
     }
+    if (st.holdCtx) {
+      st.holdCtx.clearRect(0, 0, 68, 42);
+      const hShape = TETRIS_SHAPES[st.holdType];
+      if (hShape) {
+        const cs = 12;
+        const ox = Math.floor((68 - hShape[0].length * cs) / 2);
+        const oy = Math.floor((42 - hShape.length * cs) / 2);
+        st.holdCtx.save();
+        st.holdCtx.globalAlpha = st.holdUsed ? 0.42 : 1;
+        st.holdCtx.fillStyle = xmas ? TETRIS_XMAS_COLORS[st.holdType] || "#d63638" : ink;
+        for (let r = 0; r < hShape.length; r++) {
+          for (let c = 0; c < hShape[r].length; c++) {
+            if (hShape[r][c]) st.holdCtx.fillRect(ox + c * cs + 1, oy + r * cs + 1, cs - 2, cs - 2);
+          }
+        }
+        st.holdCtx.restore();
+      }
+      const holdBtn = document.getElementById("tetrisHoldBtn");
+      if (holdBtn) {
+        holdBtn.disabled = st.phase !== "playing" || st.holdUsed || tetrisSelfSlot(st) < 0;
+      }
+    }
     if (st.oppCtx) {
       drawTetrisBoard(st.oppCtx, st.oppGrid, null, 8, false);
     }
@@ -3176,6 +3235,13 @@
           <canvas class="tetris-canvas" id="tetrisCanvas" width="200" height="400"></canvas>
         </div>
         <div class="tetris-sidebar">
+          <div class="tetris-side-card tetris-hold-card">
+            <div class="tetris-hold-head">
+              <span class="tetris-side-label">hold</span>
+              <button type="button" class="aqua-button aqua-button-platinum tetris-swap-btn" id="tetrisHoldBtn" title="swap block (C)">swap</button>
+            </div>
+            <canvas class="tetris-hold-canvas" id="tetrisHoldCanvas" width="68" height="42"></canvas>
+          </div>
           <div class="tetris-side-card">
             <span class="tetris-side-label">next</span>
             <canvas class="tetris-next-canvas" id="tetrisNextCanvas" width="68" height="48"></canvas>
@@ -3190,7 +3256,7 @@
           </div>
         </div>
       </div>
-      <div class="game-mini-hint">←/→ move · ↑ rotate · space drop</div>
+      <div class="game-mini-hint">←/→ move · ↑ rotate · c swap · space drop</div>
       <div class="game-pad-deck" aria-label="Handheld game controls">
         <div class="vba-dpad" id="tetrisDpad" role="group" aria-label="Directional pad">
           <div class="vba-dpad-arm is-up" data-arm="up"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></div>
@@ -3200,6 +3266,7 @@
           <div class="vba-dpad-arm is-down" data-arm="down"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
         </div>
         <div class="vba-actions is-dual">
+          <button type="button" class="vba-action-btn" data-tkey="swap" aria-label="Swap held block">swap</button>
           <button type="button" class="vba-action-btn" data-tkey="rot" aria-label="Rotate">rot</button>
           <button type="button" class="vba-action-btn is-raised" data-tkey="drop" aria-label="Hard drop">drop</button>
         </div>
@@ -3210,8 +3277,18 @@
     st.ctx = st.canvas ? st.canvas.getContext("2d") : null;
     st.nextCanvas = document.getElementById("tetrisNextCanvas");
     st.nextCtx = st.nextCanvas ? st.nextCanvas.getContext("2d") : null;
+    st.holdCanvas = document.getElementById("tetrisHoldCanvas");
+    st.holdCtx = st.holdCanvas ? st.holdCanvas.getContext("2d") : null;
     st.oppCanvas = document.getElementById("tetrisOppCanvas");
     st.oppCtx = st.oppCanvas ? st.oppCanvas.getContext("2d") : null;
+
+    const holdBtn = document.getElementById("tetrisHoldBtn");
+    if (holdBtn) {
+      holdBtn.addEventListener("click", () => {
+        if (holdBtn.blur) holdBtn.blur();
+        tetrisHoldSwap(st);
+      });
+    }
 
     const triggerTetrisDir = (dir) => {
       if (st.phase !== "playing" || tetrisSelfSlot(st) < 0) return;
@@ -3292,6 +3369,7 @@
         const k = btn.dataset.tkey;
         if (k === "rot") tetrisRotate(st);
         else if (k === "drop") tetrisHardDrop(st);
+        else if (k === "swap") tetrisHoldSwap(st);
         drawTetrisAll(st);
       });
       const unpress = () => btn.classList.remove("is-pressed");
@@ -4945,6 +5023,9 @@
       } else if (k === "arrowup" || k === "w" || k === "x") {
         e.preventDefault();
         if (!e.repeat) tetrisRotate(st);
+      } else if (k === "c" || k === "shift") {
+        e.preventDefault();
+        if (!e.repeat) tetrisHoldSwap(st);
       } else if (k === " ") {
         e.preventDefault();
         if (!e.repeat) tetrisHardDrop(st);

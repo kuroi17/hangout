@@ -7,11 +7,11 @@
 
 /* 1. Christmas Edition Notion Rooms (Asymmetrically balanced colored holiday props on B&W furniture) */
 :root[data-holiday="christmas"] .lobby-stage::before {
-  background-image: url("../assets/lobby-room-xmas.webp?v=7");
+  background-image: url("../assets/lobby-room-xmas.webp?v=8");
 }
 
 :root[data-holiday="christmas"] .lobby-stage[data-room="games"]::before {
-  background-image: url("../assets/lobby-games-xmas.webp?v=7");
+  background-image: url("../assets/lobby-games-xmas.webp?v=8");
 }
 
 /* Dark Mode: invert(0.905) + hue-rotate(180deg) keeps red, pine green, and gold true to color */
@@ -521,6 +521,19 @@
   box-shadow: inset 0 0 0 2.5px #f05a5d;
 }
 
+:root[data-holiday="christmas"][data-theme="dark"] .chess-sq.is-check {
+  background: #5a2228;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .chess-sq.is-legal::after {
+  background: rgba(240, 90, 93, 0.52);
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .chess-sq.is-legal.has-piece::after {
+  background: transparent;
+  border-color: rgba(240, 90, 93, 0.72);
+}
+
 /* Tic-Tac-Toe: Holiday Ruby X vs Evergreen Pine O + Warm Gold Win Highlight */
 :root[data-holiday="christmas"] .ttt-board {
   border-color: #1f5437;
@@ -614,6 +627,22 @@
 
 :root[data-holiday="christmas"][data-theme="dark"] .c4-cell:not(.is-p1):not(.is-p2):hover:not(:disabled) {
   background: #241b20;
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .c4-cell.is-p1 {
+  background: radial-gradient(circle at 35% 30%, #ff6b6e 0%, #e03c3f 62%, #b02225 100%);
+  border-color: #ff8e90;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.25);
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .c4-cell.is-p2 {
+  background: radial-gradient(circle at 35% 30%, #52d687 0%, #2ba85f 62%, #1b7540 100%);
+  border: 2px solid #80ebb0;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+:root[data-holiday="christmas"][data-theme="dark"] .c4-cell.is-win {
+  box-shadow: 0 0 0 3px #f6c445;
 }
 
 /* Ping Pong, Tetris, Bomb Man Frames & Sidebar Cards */
