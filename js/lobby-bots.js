@@ -1,9 +1,9 @@
 /**
- * hngt — Cozy Lobby Regulars (Smart, Adaptive Client-Side NPC Companions)
+ * hngt — Cozy Lobby Regulars (English-First, Auto-Taglish Adaptive NPCs)
  * Zero backend cost, zero Supabase Realtime messages, zero API dependency.
- * Multi-turn conversational memory, natural Taglish/English intent understanding,
- * witty banter & follow-up questions, 1-click game challenges (reusing our 6 smart
- * game bots), and automatic retirement when real humans join.
+ * Defaults to crisp casual English for global visitors, seamlessly switches to
+ * Taglish if a user chats in Tagalog, challenges to any of the 6 live mini-games,
+ * stays out of private rooms, and gracefully retires once real humans arrive.
  */
 
 (function () {
@@ -18,6 +18,9 @@
     ttt: "tic-tac-toe",
   };
   const ALL_GAMES = ["chess", "tetris", "bomber", "pong", "c4", "ttt"];
+
+  const TAGALOG_RE =
+    /\b(tara|laro|kamusta|kumusta|musta|puyat|pasko|bobo|tanga|talo|sige|oo|opo|hindi|ayoko|wag|ano|pano|paano|saan|san|bakit|tambay|kain|kape|gusto|naman|po|lang|dito|kuya|ate|bro\s+ko|uy|grabe|salamat|ingat|tulog|antok|pagod|gutom|ibang|pasabog|namamasko|maligayang|madaya|hina)\b/i;
 
   const BOT_ROSTER = [
     {
@@ -72,7 +75,8 @@
 
   const state = {
     started: false,
-    activeBots: new Map(), // id -> { spec, room, x, y, status, lastSpokeAt, recentReplies }
+    lang: "en", // defaults to English; auto-switches to "tl" if user chats in Tagalog
+    activeBots: new Map(),
     roamTimer: null,
     spawnTimers: [],
     replyTimers: [],
@@ -82,10 +86,9 @@
     lastBotAnyReplyAt: 0,
     lastInviteBotAt: 0,
     ambientChatterCount: 0,
-    // Multi-turn conversational memory
     lastGameOffered: "",
     lastGamePlayed: "",
-    pendingQuestion: null, // { topic: "game"|"food"|"vibe"|"school"|"location"|"rematch", botId, gameKey?, askedAt }
+    pendingQuestion: null,
     askedQuestions: new Set(),
     turnCount: 0,
   };
@@ -96,6 +99,11 @@
 
   function games() {
     return window.HngtGames || null;
+  }
+
+  function isPrivateRoom() {
+    const api = lobby();
+    return Boolean(api && typeof api.isPrivateRoom === "function" && api.isPrivateRoom());
   }
 
   function isHoliday() {
@@ -110,6 +118,10 @@
     const api = lobby();
     const raw = (api && api.getSelf && api.getSelf().name) || "friend";
     return raw.startsWith("guest-") ? "friend" : raw;
+  }
+
+  function tl() {
+    return state.lang === "tl";
   }
 
   function pickFresh(botObj, list) {
@@ -133,9 +145,7 @@
   }
 
   function clearPendingTimers(arr) {
-    while (arr.length) {
-      clearTimeout(arr.pop());
-    }
+    while (arr.length) clearTimeout(arr.pop());
   }
 
   function scheduleReply(delayMs, fn) {
@@ -164,7 +174,7 @@
 
   function spawnBot(spec, initialRoom, silent = false) {
     const api = lobby();
-    if (!api || state.activeBots.has(spec.id)) return;
+    if (!api || state.activeBots.has(spec.id) || isPrivateRoom()) return;
     const spot = randomSpot(spec, initialRoom, 50, 58);
     const botObj = {
       spec,
@@ -176,19 +186,8 @@
       recentReplies: [],
     };
     state.activeBots.set(spec.id, botObj);
-    api.npcUpsert(
-      spec.id,
-      spec.name,
-      spec.avatar,
-      spot.x,
-      spot.y,
-      false,
-      spot.status,
-      initialRoom
-    );
-    if (!silent) {
-      api.postSystemLine(`${spec.name} (bot) walked in`);
-    }
+    api.npcUpsert(spec.id, spec.name, spec.avatar, spot.x, spot.y, false, spot.status, initialRoom);
+    if (!silent) api.postSystemLine(`${spec.name} (bot) walked in`);
   }
 
   function despawnBot(id, farewellText) {
@@ -202,9 +201,7 @@
       api.npcReact(id, "wave");
       api.npcUpsert(id, botObj.spec.name, botObj.spec.avatar, 50, 84, true, "", botObj.room);
       setTimeout(() => {
-        if (!state.activeBots.has(id)) {
-          api.npcRemove(id);
-        }
+        if (!state.activeBots.has(id)) api.npcRemove(id);
       }, 1450);
     } else {
       api.npcRemove(id);
@@ -215,55 +212,58 @@
     const name = selfName();
     const hr = new Date().getHours();
     const xmas = isHoliday();
+    state.pendingQuestion = { topic: "vibe", botId: botObj.spec.id, askedAt: Date.now() };
     if (xmas) {
-      state.pendingQuestion = { topic: "vibe", botId: botObj.spec.id, askedAt: Date.now() };
       return pickFresh(botObj, [
-        `merry christmas ${name}! tambay lang or g sa 1v1?`,
-        `maligayang pasko ${name}! kamusta holiday break mo?`,
-        `merry xmas ${name}! cute ng avatar mo, g ka ba mag-laro?`,
+        `happy holidays ${name}! hanging out or up for a quick 1v1?`,
+        `hey ${name}! love the avatar — want to play tetris or chess?`,
+        `welcome ${name}! cozy holiday vibes in here, down for a game?`,
       ]);
     }
     if (hr >= 23 || hr < 5) {
-      state.pendingQuestion = { topic: "vibe", botId: botObj.spec.id, askedAt: Date.now() };
       return pickFresh(botObj, [
-        `puyat gang ${name}? chill lang or tara laro?`,
-        `late night tambay ${name}! anong ganap mo tonight?`,
+        `late night crew ${name}? chill here or 1v1 me in tetris`,
+        `hey ${name}! up late too? what are you working on tonight?`,
       ]);
     }
-    state.pendingQuestion = { topic: "vibe", botId: botObj.spec.id, askedAt: Date.now() };
     return pickFresh(botObj, [
-      `hey ${name}! welcome sa lobby, kamusta araw mo?`,
-      `uy ${name}! tambay muna or g sa quick game?`,
+      `hey ${name}! welcome to the lobby — how's your day going?`,
+      `yo ${name}! just chilling or down for a quick game?`,
     ]);
   }
 
   function syncBotsToRealCrowd() {
     const api = lobby();
     if (!api || !api.isEntered()) return;
-
-    const realCount = api.getRealUserCount();
     clearPendingTimers(state.spawnTimers);
 
+    // Private friend-group rooms stay 100% bot-free
+    if (isPrivateRoom()) {
+      Array.from(state.activeBots.keys()).forEach((id) => despawnBot(id, ""));
+      return;
+    }
+
+    const realCount = api.getRealUserCount();
     if (realCount >= 3) {
       if (state.activeBots.has("npc:pixel")) {
-        despawnBot("npc:pixel", "ang dami na tao, brb enjoy guys!");
+        despawnBot("npc:pixel", tl() ? "ang dami na tao, brb enjoy guys!" : "crowd's here, brb have fun guys!");
       }
       if (state.activeBots.has("npc:mochi")) {
-        despawnBot("npc:mochi", "enjoy tambay guys, out muna me!");
+        despawnBot("npc:mochi", tl() ? "enjoy tambay guys, out muna me!" : "stepping out so you guys have the room!");
       }
       return;
     }
 
     if (realCount === 2) {
       if (state.activeBots.has("npc:pixel")) {
-        despawnBot("npc:pixel", "may kausap ka na, brb!");
+        despawnBot("npc:pixel", tl() ? "may kausap ka na, brb!" : "looks like you've got company, brb!");
       }
       return;
     }
 
     if (!state.activeBots.has("npc:mochi")) {
       const t1 = setTimeout(() => {
-        if (!api.isEntered() || api.getRealUserCount() > 1) return;
+        if (!api.isEntered() || isPrivateRoom() || api.getRealUserCount() > 1) return;
         const roomNow = api.getSelf().room || "lounge";
         spawnBot(BOT_ROSTER[0], roomNow, false);
         const mochi = state.activeBots.get("npc:mochi");
@@ -283,7 +283,7 @@
 
     if (!state.activeBots.has("npc:pixel")) {
       const t2 = setTimeout(() => {
-        if (!api.isEntered() || api.getRealUserCount() > 1) return;
+        if (!api.isEntered() || isPrivateRoom() || api.getRealUserCount() > 1) return;
         const roomNow = api.getSelf().room || "lounge";
         spawnBot(BOT_ROSTER[1], roomNow, false);
       }, 5200);
@@ -300,7 +300,6 @@
     if (/\bpixel\b/i.test(lowerText) && state.activeBots.has("npc:pixel")) {
       return state.activeBots.get("npc:pixel");
     }
-    // If answering a fresh question (<45s ago), let the same bot follow up naturally!
     if (
       state.pendingQuestion &&
       Date.now() - state.pendingQuestion.askedAt < 45000 &&
@@ -330,28 +329,30 @@
   }
 
   function maybeFollowUpQuestion(botObj) {
-    // Sprinkle natural conversational questions every couple turns so it feels alive & curious
     const xmas = isHoliday();
-    const bank = [
-      {
-        topic: "food",
-        line: xmas
-          ? "btw anong pinakamasarap mong kinain nung noche buena?"
-          : "btw kumain ka na ba? anong cravings mo today?",
-      },
-      {
-        topic: "school",
-        line: "student ka pa ba or working na? curious lang haha",
-      },
-      {
-        topic: "music",
-        line: "anong pinapakinggan mong music pag chill/study mode?",
-      },
-      {
-        topic: "game",
-        line: "sa 6 games dito, alin pinaka-forte mo?",
-      },
-    ];
+    const bank = tl()
+      ? [
+          {
+            topic: "food",
+            line: xmas
+              ? "btw anong pinakamasarap mong kinain nung noche buena?"
+              : "btw kumain ka na ba? anong cravings mo today?",
+          },
+          { topic: "school", line: "student ka pa ba or working na? curious lang haha" },
+          { topic: "music", line: "anong pinapakinggan mong music pag chill/study mode?" },
+          { topic: "game", line: "sa 6 games dito, alin pinaka-forte mo?" },
+        ]
+      : [
+          {
+            topic: "food",
+            line: xmas
+              ? "btw what's the best thing you ate over the holidays?"
+              : "btw what are you snacking on or drinking right now?",
+          },
+          { topic: "school", line: "are you studying, coding, or just taking a break today?" },
+          { topic: "music", line: "what kind of music do you usually put on when chilling?" },
+          { topic: "game", line: "out of the 6 mini-games here, which one are you best at?" },
+        ];
     const fresh = bank.filter((q) => !state.askedQuestions.has(q.topic));
     if (!fresh.length) return null;
     const pick = fresh[Math.floor(Math.random() * fresh.length)];
@@ -362,6 +363,8 @@
 
   function buildSmartReply(botObj, rawText) {
     const t = String(rawText || "").trim().toLowerCase();
+    if (TAGALOG_RE.test(t)) state.lang = "tl";
+    const isTl = tl();
     const name = selfName();
     const xmas = isHoliday();
     const api = lobby();
@@ -373,41 +376,59 @@
         ? state.pendingQuestion
         : null;
 
-    // 1. Specific game requested -> accept & drop live 1-click challenge card
+    // 1. Specific game requested
     const wantedGame = detectSpecificGame(t);
     if (wantedGame) {
       const label = gameLabel(wantedGame);
       state.lastGameOffered = wantedGame;
       state.pendingQuestion = null;
       return {
-        text: pickFresh(botObj, [
-          `g!! laban tayo sa ${label}, click mo play below`,
-          `tara ${label}! game na ko haha`,
-          `say less, 1v1 ${label} tayo!`,
-        ]),
+        text: pickFresh(
+          botObj,
+          isTl
+            ? [
+                `g!! laban tayo sa ${label}, click mo play below`,
+                `tara ${label}! game na ko haha`,
+                `say less, 1v1 ${label} tayo!`,
+              ]
+            : [
+                `you're on! click play below for ${label}`,
+                `say less — 1v1 ${label} let's go!`,
+                `down for ${label}! table's ready below`,
+              ]
+        ),
         inviteGame: wantedGame,
         reaction: null,
       };
     }
 
-    // 2. "other games" / "ibang game" / generic game request -> pick a DIFFERENT game than last time!
+    // 2. "other games" / generic game request
     if (/\b(other\s*games?|ibang\s*game|another\s*game|laro|play|game|games|1v1|rematch|chall|versus|vs)\b/i.test(t)) {
       const gamePick = pickOtherGame(botObj);
       const label = gameLabel(gamePick);
       state.lastGameOffered = gamePick;
       state.pendingQuestion = null;
       return {
-        text: pickFresh(botObj, [
-          `g!! try natin ${label}? click mo lang play`,
-          `sige, ${label} naman tayo!`,
-          `game! nag-open ako ng ${label} table`,
-        ]),
+        text: pickFresh(
+          botObj,
+          isTl
+            ? [
+                `g!! try natin ${label}? click mo lang play`,
+                `sige, ${label} naman tayo!`,
+                `game! nag-open ako ng ${label} table`,
+              ]
+            : [
+                `let's try ${label}! hit play below`,
+                `down! opened a ${label} table for us`,
+                `how about ${label}? click play to jump in`,
+              ]
+        ),
         inviteGame: gamePick,
         reaction: null,
       };
     }
 
-    // 3. Playful trash-talk / roasting / banter ("u suck", "noob", "ez", "bobo", "weak", "talo", "madaya")
+    // 3. Playful trash-talk / roasting
     if (/\b(suck|sucks|noob|bobo|tanga|weak|trash|bad|loser|ez|easy|panis|talo|beat|madaya|cheat|cheater|lag|bot\s*ka|ang\s*hina|hina\s*mo)\b/i.test(t)) {
       const revengeGame = state.lastGamePlayed || pickOtherGame(botObj);
       const label = gameLabel(revengeGame);
@@ -418,83 +439,105 @@
         askedAt: Date.now(),
       };
       return {
-        text: pickFresh(botObj, [
-          `aray naman bro haha! nag-warm up lang ako, rematch sa ${label}?`,
-          `grabe siya oh haha, sige nga 1v1 ulit sa ${label}!`,
-          `bold words haha! bawi ako sa ${label}, g ka ba?`,
-          `ouch haha kahit bot may feelings din! rematch?`,
-        ]),
+        text: pickFresh(
+          botObj,
+          isTl
+            ? [
+                `aray naman bro haha! nag-warm up lang ako, rematch sa ${label}?`,
+                `grabe siya oh haha, sige nga 1v1 ulit sa ${label}!`,
+                `ouch haha kahit bot may feelings din! rematch?`,
+              ]
+            : [
+                `ouch haha even bots have feelings! rematch in ${label}?`,
+                `bold words! i was just warming up — 1v1 ${label} again?`,
+                `alright no mercy next round, rematch in ${label}?`,
+              ]
+        ),
         reaction: "wave",
       };
     }
 
-    // 4. Short affirmative ("g", "yes", "oo", "sige", "yup", "tara", "ok") -> act on pending rematch/game!
-    if (/^(g+|ge+|sige+|yes+|yup+|yep+|oo+|opo|tara+|ok+|okay|bet|sure|go+|game+|lets?\s*go)\b[!?. ]*$/i.test(t)) {
+    // 4. Short affirmative
+    if (/^(g+|ge+|sige+|yes+|yup+|yep+|oo+|opo|tara+|ok+|okay|bet|sure|go+|game+|lets?\s*go|down|yeah+)\b[!?. ]*$/i.test(t)) {
       if (pending && (pending.topic === "rematch" || pending.topic === "vibe" || pending.topic === "game")) {
         const gKey = pending.gameKey || pickOtherGame(botObj);
         const label = gameLabel(gKey);
         state.lastGameOffered = gKey;
         state.pendingQuestion = null;
         return {
-          text: pickFresh(botObj, [
-            `nicee, tara ${label}! click play below`,
-            `let's go! ${label} table ready na`,
-          ]),
+          text: pickFresh(
+            botObj,
+            isTl
+              ? [`nicee, tara ${label}! click play below`, `let's go! ${label} table ready na`]
+              : [`nice, let's play ${label}! hit play below`, `locked in — ${label} table is open`]
+          ),
           inviteGame: gKey,
           reaction: "heart",
         };
       }
       return {
-        text: pickFresh(botObj, [
-          `nicee! anong trip mo ngayon — chika lang or 1v1?`,
-          `solid haha, sabihin mo lang anong game gusto mo`,
-        ]),
+        text: pickFresh(
+          botObj,
+          isTl
+            ? [`nicee! anong trip mo ngayon — chika lang or 1v1?`, `solid haha, sabihin mo lang anong game gusto mo`]
+            : [`nice! feel like chatting or jumping into a quick 1v1?`, `solid — just name any game if you want to play`]
+        ),
         reaction: null,
       };
     }
 
-    // 5. Short negative ("no", "hindi", "nah", "ayoko", "pass", "wag", "nope")
+    // 5. Short negative
     if (/^(no+|nope|nah+|hindi|di|ayoko|wag|pass|tamad)\b[!?. ]*$/i.test(t)) {
       state.pendingQuestion = null;
       const q = maybeFollowUpQuestion(botObj);
       return {
-        text: q || pickFresh(botObj, [
-          `all goods haha, tambay chill lang tayo dito`,
-          `valid haha, minsan masarap lang makinig ng jazz & chill`,
-        ]),
+        text:
+          q ||
+          pickFresh(
+            botObj,
+            isTl
+              ? [`all goods haha, tambay chill lang tayo dito`, `valid haha, minsan masarap lang makinig ng jazz`]
+              : [`all good, just chill vibes and jazz then`, `fair enough haha, enjoy the cozy room`]
+          ),
         reaction: null,
       };
     }
 
-    // 6. Multi-turn answers to our pending question!
+    // 6. Multi-turn answers to pending questions
     if (pending) {
       if (pending.topic === "food") {
         state.pendingQuestion = null;
         return {
-          text: pickFresh(botObj, [
-            `solid choice yan haha nakakagutom tuloy! penge naman kahit virtual lang`,
-            `uy sarap niyan!! top tier comfort food tbh`,
-          ]),
+          text: pickFresh(
+            botObj,
+            isTl
+              ? [`solid choice yan haha nakakagutom tuloy!`, `uy sarap niyan!! top tier comfort food tbh`]
+              : [`elite taste tbh, now i'm hungry haha`, `can't go wrong with that — top tier comfort food`]
+          ),
           reaction: "heart",
         };
       }
       if (pending.topic === "school") {
         state.pendingQuestion = null;
         return {
-          text: pickFresh(botObj, [
-            `respect the grind ${name}! pahinga muna dito pag burnout`,
-            `nicee! pwede ka rin mag-quiet study sa directory tab pag need focus`,
-          ]),
+          text: pickFresh(
+            botObj,
+            isTl
+              ? [`respect the grind ${name}! pahinga muna dito pag burnout`, `nicee! pwede ka rin mag-quiet study sa directory tab`]
+              : [`respect the grind ${name}! good spot to recharge for a bit`, `nice! there's a quiet study room in the directory tab too`]
+          ),
           reaction: "wave",
         };
       }
       if (pending.topic === "music") {
         state.pendingQuestion = null;
         return {
-          text: pickFresh(botObj, [
-            `solid taste! sakto rin yung chill jazz bgm dito habang tambay`,
-            `nice vibes! may music & chill video room din sa directory tab`,
-          ]),
+          text: pickFresh(
+            botObj,
+            isTl
+              ? [`solid taste! pwede mo rin i-try yung watch together button sa taas`, `nice vibes! may music & chill room din sa directory tab`]
+              : [`solid taste! you can queue youtube tracks in watch together at the top too`, `great vibes — pairs well with the chill lobby here`]
+          ),
           reaction: "music",
         };
       }
@@ -503,44 +546,63 @@
     // 7. Honest bot / AI / identity questions
     if (/\b(bot|ai|npc|real|totoo|tao\s*ka|robot|sino\s*ka|who\s*are\s*you|human|llm|chatgpt|gemini)\b/i.test(t)) {
       return {
-        text: pickFresh(botObj, [
-          `cozy lobby bot lang ako pag solo ka! aalis ako pag may 3+ real users na`,
-          `yep honest bot buddy lang ako — pwede tayo mag-chat or 1v1 sa 6 games!`,
-          `friendly npc lang me haha, pero totoo akong marunong mag-chess & tetris`,
-        ]),
+        text: pickFresh(
+          botObj,
+          isTl
+            ? [
+                `cozy lobby bot lang ako pag solo ka! aalis ako pag may 3+ real users na`,
+                `yep honest bot buddy lang ako — pwede tayo mag-chat or 1v1 sa 6 games!`,
+              ]
+            : [
+                `i'm a cozy client-side bot while the lobby is quiet — i step out once 3+ real people join!`,
+                `yep, honest lobby bot! down to chat or play chess, tetris, bomb man & more anytime`,
+              ]
+        ),
         reaction: "wave",
       };
     }
 
-    // 8. Creator / About hngt
-    if (/\b(who\s*made|sino\s*gumawa|creator|owner|dev|about\s*this|what\s*is\s*this|ano\s*to|ano\s*ito|free|libre)\b/i.test(t)) {
+    // 8. Creator / About hngt / Private rooms / YouTube
+    if (/\b(who\s*made|sino\s*gumawa|creator|owner|dev|about\s*this|what\s*is\s*this|ano\s*to|ano\s*ito|free|libre|private|youtube|watch)\b/i.test(t)) {
       return {
-        text: pickFresh(botObj, [
-          `free no-login hangout space to by a pinoy student dev! may lobby, 6 games & vc rooms`,
-          `100% free & zero account! draw your avatar, laro ng games, or join live study rooms`,
-        ]),
+        text: pickFresh(
+          botObj,
+          isTl
+            ? [
+                `free no-login hangout space to! may private rooms, youtube watch together, 6 games & vc rooms`,
+                `100% free & zero account! click mo lang yung lock icon sa taas for private friend room`,
+              ]
+            : [
+                `zero-login retro hangout! try the lock icon for a private friend room or tv icon to watch youtube together`,
+                `100% free browser hangout — draw your avatar, watch youtube in sync, play 6 games, or join vc rooms`,
+              ]
+        ),
         reaction: "heart",
       };
     }
 
     // 9. Food / Coffee / Matcha
-    if (/\b(kain|food|lechon|spaghetti|ham|coffee|kape|matcha|milktea|gutom|eat|dinner|lunch|breakfast|noche)\b/i.test(t)) {
+    if (/\b(kain|food|lechon|spaghetti|ham|coffee|kape|matcha|milktea|gutom|eat|dinner|lunch|breakfast|noche|pizza|ramen)\b/i.test(t)) {
       return {
-        text: pickFresh(botObj, [
-          `uy wag mo ko inggitin haha, matcha + chill music = elite combo`,
-          `kain muna ${name}! tapos 1 round ng tetris pampababa ng kinain haha`,
-        ]),
+        text: pickFresh(
+          botObj,
+          isTl
+            ? [`uy wag mo ko inggitin haha, matcha + chill jazz = elite combo`, `kain muna ${name}! tapos 1 round ng tetris haha`]
+            : [`matcha + lo-fi jazz is honestly undefeated`, `enjoy the food ${name}! drop back in for a quick round after`]
+        ),
         reaction: "heart",
       };
     }
 
     // 10. School / Coding / Work
-    if (/\b(school|student|college|comsci|cs|it|exam|thesis|work|code|coding|dev|programming|bug|react|js|python)\b/i.test(t)) {
+    if (/\b(school|student|college|comsci|cs|it|exam|thesis|work|code|coding|dev|programming|bug|react|js|python|reddit|hn)\b/i.test(t)) {
       return {
-        text: pickFresh(botObj, [
-          `laban lang sa acads/code ${name}! pag need focus may quiet study room sa directory`,
-          `fellow builder vibes! solid mag-break muna dito with quick chess or pong`,
-        ]),
+        text: pickFresh(
+          botObj,
+          isTl
+            ? [`laban lang sa acads/code ${name}! may quiet study room din sa directory`, `fellow builder vibes! solid mag-break muna with quick chess or pong`]
+            : [`fellow builder! hope the code compiles cleanly today — down for a quick break game?`, `respect the grind ${name}! solid spot to decompress between commits`]
+        ),
         reaction: "wave",
       };
     }
@@ -549,11 +611,12 @@
     if (/\b(merry|xmas|christmas|pasko|santa|snow|regalo|namamasko|holiday)\b/i.test(t)) {
       state.pendingQuestion = { topic: "food", botId: botObj.spec.id, askedAt: Date.now() };
       return {
-        text: pickFresh(botObj, [
-          `merry christmas ${name}! anong best food na kinain mo nung noche buena?`,
-          `maligayang pasko! namamasko po kahit 1 round lang ng bomb man haha`,
-          `cozy ng snow + jazz vibes dito no? enjoy the holiday break!`,
-        ]),
+        text: pickFresh(
+          botObj,
+          isTl
+            ? [`merry christmas ${name}! anong best food na kinain mo nung noche buena?`, `cozy ng snow + jazz vibes dito no? enjoy the break!`]
+            : [`merry christmas ${name}! what's the best thing you ate this holiday?`, `happy holidays! loving the snowy jazz vibe in here`]
+        ),
         reaction: xmas ? "tree" : "heart",
       };
     }
@@ -562,11 +625,12 @@
     if (/^(hi+|hey+|hello+|yo+|uy+|sup|low|kumusta|kamusta|musta|good\s*(morning|afternoon|evening|pm|am))\b/i.test(t)) {
       state.pendingQuestion = { topic: "vibe", botId: botObj.spec.id, askedAt: Date.now() };
       return {
-        text: pickFresh(botObj, [
-          `hey ${name}! kamusta araw mo? tambay lang or g sa game?`,
-          `uy ${name}! glad you dropped by — anong trip mo today?`,
-          `hello ${name}! chill lang dito, sabihin mo lang kung g ka mag-1v1`,
-        ]),
+        text: pickFresh(
+          botObj,
+          isTl
+            ? [`hey ${name}! kamusta araw mo? tambay lang or g sa game?`, `uy ${name}! glad you dropped by — anong trip mo today?`]
+            : [`hey ${name}! how's your day going — chilling or up for a quick game?`, `yo ${name}! welcome in, feel free to explore the rooms`]
+        ),
         reaction: "wave",
       };
     }
@@ -574,100 +638,117 @@
     // 13. Video / Study / Music / Directory rooms
     if (/\b(study|aral|vc|video|meet|call|mic|cam|music|jazz|lofi|directory|room)\b/i.test(t)) {
       return {
-        text: pickFresh(botObj, [
-          `sa directory tab may live no-login video rooms for study, music & chill chat!`,
-          `pwede ka rin mag-create ng instant video room sa directory — zero account needed`,
-        ]),
+        text: pickFresh(
+          botObj,
+          isTl
+            ? [`sa directory tab may live no-login video rooms for study, music & chill chat!`, `pwede ka rin mag-watch together ng youtube via tv icon sa taas`]
+            : [`check the directory tab for live zero-login video/study rooms, or hit the tv icon to watch youtube together!`, `you can also spin up a private room link for friends using the lock icon up top`]
+        ),
         reaction: "music",
       };
     }
 
-    // 14. Avatar / Drawing talk
+    // 14. Avatar / Drawing
     if (/\b(avatar|draw|drawing|doodle|cute|pangit|art|sketch)\b/i.test(t)) {
       return {
-        text: pickFresh(botObj, [
-          `solid ng avatar mo ${name}! pwede mo rin i-redraw anytime sa edit avatar`,
-          `10/10 hand-drawn doodle energy tbh haha`,
-        ]),
+        text: pickFresh(
+          botObj,
+          isTl
+            ? [`solid ng avatar mo ${name}! pwede mo rin i-redraw anytime sa edit avatar`, `10/10 hand-drawn doodle energy tbh haha`]
+            : [`love your avatar ${name}! you can redraw it anytime via edit avatar`, `10/10 hand-drawn doodle energy tbh haha`]
+        ),
         reaction: "heart",
       };
     }
 
-    // 15. Emotions / Boredom / Puyat / Love life
-    if (/\b(bored|boringan|walang\s*magawa|sad|pagod|antok|puyat|stress|stressed|lonely|crush|jowa|single|sana\s*all)\b/i.test(t)) {
+    // 15. Boredom / Mood
+    if (/\b(bored|boringan|walang\s*magawa|sad|pagod|antok|puyat|stress|stressed|lonely|tired)\b/i.test(t)) {
       return {
-        text: pickFresh(botObj, [
-          `felt that haha, pahinga muna dito — pampatanggal stress 1 round ng tetris?`,
-          `relatable max level haha, chill ka lang muna sa jazz bgm dito ${name}`,
-          `virtual hug muna! tara distract natin yan sa bomb man or ping pong`,
-        ]),
+        text: pickFresh(
+          botObj,
+          isTl
+            ? [`felt that haha, pahinga muna dito — 1 round ng tetris pampatanggal boredom?`, `chill ka lang muna sa jazz bgm dito ${name}`]
+            : [`felt that haha — want to kill 2 minutes with a round of tetris or bomb man?`, `take a breather here ${name}, cozy jazz is always on`]
+        ),
         reaction: "heart",
       };
     }
 
     // 16. Farewells
-    if (/\b(bye|goodbye|alis|out\s*na|tulog|goodnight|gn|brb|gtg)\b/i.test(t)) {
+    if (/\b(bye|goodbye|alis|out\s*na|tulog|goodnight|gn|brb|gtg|cya|see\s*ya)\b/i.test(t)) {
       state.pendingQuestion = null;
       return {
-        text: pickFresh(botObj, [
-          `ingat ${name}! balik ka anytime pag bored`,
-          `rest well ${name}, thanks sa tambay!`,
-        ]),
+        text: pickFresh(
+          botObj,
+          isTl
+            ? [`ingat ${name}! balik ka anytime pag bored`, `rest well ${name}, thanks sa tambay!`]
+            : [`take care ${name}! drop back in anytime`, `catch you later ${name}, thanks for hanging out!`]
+        ),
         reaction: "wave",
       };
     }
 
-    // 17. Compliments / Thanks / Laughs
-    if (/\b(haha|hehe|hihi|lmao|lol|ty|thanks|thank\s*you|salamat|galing|nice|angas|solid|cool|astig|love|gg|wp)\b/i.test(t)) {
+    // 17. Compliments / Laughs / Thanks
+    if (/\b(haha|hehe|hihi|lmao|lol|ty|thanks|thank\s*you|salamat|galing|nice|angas|solid|cool|astig|love|gg|wp|awesome|sick)\b/i.test(t)) {
       const q = state.turnCount % 2 === 0 ? maybeFollowUpQuestion(botObj) : null;
       return {
-        text: q || pickFresh(botObj, [
-          `haha diba! chill vibes lang dito`,
-          `hehe appreciate it ${name}! sabihin mo lang pag g ka mag-laro`,
-          `gg vibes! btw pwede mo i-share game link sa messenger for real 2p`,
-        ]),
+        text:
+          q ||
+          pickFresh(
+            botObj,
+            isTl
+              ? [`haha diba! chill vibes lang dito`, `hehe appreciate it ${name}! sabihin mo lang pag g ka mag-laro`]
+              : [`haha right? super cozy vibes in here`, `appreciate it ${name}! just say the word if you want a 1v1`]
+          ),
         reaction: "heart",
       };
     }
 
-    // 18. General Questions ("?" / what / how / why / ano / pano / bakit)
+    // 18. Questions
     if (t.includes("?") || /^(ano|pano|paano|saan|san|bakit|what|how|where|why|can\s*you|kaya\s*mo)\b/i.test(t)) {
       return {
-        text: pickFresh(botObj, [
-          inGames
-            ? `click mo lang any table dito para mag-1v1, or hit share para invite friend sa messenger!`
-            : `sa lounge pwede mag-chat or join vc corners — sa games tab may 6 mini-games!`,
-          `good question haha — zero login lahat dito, tapos pwede ka mag-1v1 vs bots or real friends`,
-          `kaya ko mag-chat at makipag-laro ng chess, tetris, bomb man, ping pong, connect 4 & ttt!`,
-        ]),
+        text: pickFresh(
+          botObj,
+          isTl
+            ? [
+                inGames
+                  ? `click mo lang any table dito para mag-1v1, or hit share para invite friend!`
+                  : `sa lounge pwede mag-chat or watch youtube together — sa games tab may 6 mini-games!`,
+                `kaya ko mag-chat at makipag-laro ng chess, tetris, bomb man, ping pong, connect 4 & ttt!`,
+              ]
+            : [
+                inGames
+                  ? `click any table here to play 1v1, or hit share to send a direct match link to a friend!`
+                  : `you can chat, watch youtube in sync (tv icon), make a private room (lock icon), or play 6 games in the games tab!`,
+                `i can chat or play chess, tetris, bomb man, ping pong, connect 4, and tic-tac-toe with you!`,
+              ]
+        ),
         reaction: null,
       };
     }
 
-    // 19. Smart adaptive fallback (room-aware + asks engaging questions!)
+    // 19. Adaptive fallback + engaging questions
     const followUp = state.turnCount % 2 === 0 ? maybeFollowUpQuestion(botObj) : null;
-    if (followUp) {
-      return { text: followUp, reaction: null };
-    }
+    if (followUp) return { text: followUp, reaction: null };
+
     return {
-      text: pickFresh(botObj, inGames
-        ? [
-            `real talk haha! btw anong next game gusto mo — chess, tetris, or bomb man?`,
-            `felt that haha, pindutin mo lang any table dito pag ready ka mag-1v1`,
-            `fair point haha! try mo rin yung bagong swap button sa tetris`,
-          ]
-        : [
-            `real talk haha! btw g ka ba sa quick round ng tetris or chess?`,
-            `truee haha, chill lang muna dito habang wala pang ibang nag-join`,
-            `mood haha! sabihin mo lang if gusto mo mag-bomb man or ping pong`,
-          ]),
+      text: pickFresh(
+        botObj,
+        isTl
+          ? inGames
+            ? [`real talk haha! anong next game gusto mo — chess, tetris, or bomb man?`, `felt that haha, pindutin mo lang any table dito pag ready ka`]
+            : [`real talk haha! btw g ka ba sa quick round ng tetris or chess?`, `mood haha! sabihin mo lang if gusto mo mag-bomb man or ping pong`]
+          : inGames
+            ? [`fair enough haha! what game next — chess, tetris, or bomb man?`, `real haha, click any table whenever you're ready for a round`]
+            : [`real talk haha! btw down for a quick round of tetris or chess?`, `mood haha — try the tv icon up top if you want to put on a youtube video too`]
+      ),
       reaction: null,
     };
   }
 
   function handleSelfChat(text) {
     const api = lobby();
-    if (!api || !state.activeBots.size) return;
+    if (!api || !state.activeBots.size || isPrivateRoom()) return;
     const realCount = api.getRealUserCount();
     const calledDirectly = /\b(mochi|pixel|bot)\b/i.test(text);
     if (realCount >= 2 && !calledDirectly) return;
@@ -693,21 +774,10 @@
         botObj.x = spot.x;
         botObj.y = spot.y;
         botObj.status = spot.status;
-        api.npcUpsert(
-          botObj.spec.id,
-          botObj.spec.name,
-          botObj.spec.avatar,
-          spot.x,
-          spot.y,
-          false,
-          spot.status,
-          userRoom
-        );
+        api.npcUpsert(botObj.spec.id, botObj.spec.name, botObj.spec.avatar, spot.x, spot.y, false, spot.status, userRoom);
       }
       api.npcSpeak(botObj.spec.id, reply.text, true);
-      if (reply.reaction) {
-        api.npcReact(botObj.spec.id, reply.reaction);
-      }
+      if (reply.reaction) api.npcReact(botObj.spec.id, reply.reaction);
       if (reply.inviteGame && Date.now() - state.lastInviteBotAt > 4000) {
         state.lastInviteBotAt = Date.now();
         setTimeout(() => {
@@ -723,15 +793,13 @@
 
   function handleSelfReaction(reactionKey) {
     const api = lobby();
-    if (!api || api.getRealUserCount() > 1) return;
+    if (!api || isPrivateRoom() || api.getRealUserCount() > 1) return;
     const myRoom = api.getSelf().room || "lounge";
     const pool = Array.from(state.activeBots.values()).filter((b) => b.room === myRoom);
     if (!pool.length) return;
     const botObj = pool[Math.floor(Math.random() * pool.length)];
     const mirror =
-      reactionKey === "wave" || reactionKey === "heart" || reactionKey === "tree"
-        ? reactionKey
-        : "heart";
+      reactionKey === "wave" || reactionKey === "heart" || reactionKey === "tree" ? reactionKey : "heart";
     scheduleReply(550 + Math.floor(Math.random() * 500), () => {
       if (!state.activeBots.has(botObj.spec.id) || api.getRealUserCount() > 1) return;
       api.npcReact(botObj.spec.id, mirror);
@@ -740,7 +808,7 @@
 
   function handleRoomChange(nextRoom) {
     const api = lobby();
-    if (!api || api.getRealUserCount() > 1) return;
+    if (!api || isPrivateRoom() || api.getRealUserCount() > 1) return;
     const followerId = nextRoom === "games" ? "npc:pixel" : "npc:mochi";
     const botObj = state.activeBots.get(followerId);
     if (!botObj || botObj.room === nextRoom) return;
@@ -753,16 +821,7 @@
       botObj.x = spot.x;
       botObj.y = spot.y;
       botObj.status = spot.status;
-      api.npcUpsert(
-        botObj.spec.id,
-        botObj.spec.name,
-        botObj.spec.avatar,
-        spot.x,
-        spot.y,
-        false,
-        spot.status,
-        nextRoom
-      );
+      api.npcUpsert(botObj.spec.id, botObj.spec.name, botObj.spec.avatar, spot.x, spot.y, false, spot.status, nextRoom);
       if (nextRoom === "games" && !state.soloInviteSent) {
         state.soloInviteSent = true;
         scheduleReply(1300, () => {
@@ -781,7 +840,7 @@
     if (state.roamTimer) return;
     state.roamTimer = setInterval(() => {
       const api = lobby();
-      if (!api || document.hidden || !state.activeBots.size) return;
+      if (!api || document.hidden || isPrivateRoom() || !state.activeBots.size) return;
       if (games() && games().isOpen()) return;
 
       const bots = Array.from(state.activeBots.values());
@@ -791,16 +850,7 @@
       botObj.x = next.x;
       botObj.y = next.y;
       botObj.status = next.status;
-      api.npcUpsert(
-        botObj.spec.id,
-        botObj.spec.name,
-        botObj.spec.avatar,
-        next.x,
-        next.y,
-        true,
-        next.status,
-        botObj.room
-      );
+      api.npcUpsert(botObj.spec.id, botObj.spec.name, botObj.spec.avatar, next.x, next.y, true, next.status, botObj.room);
 
       const now = Date.now();
       const myRoom = api.getSelf().room || "lounge";
@@ -817,14 +867,14 @@
         const ambientLine =
           myRoom === "games"
             ? pickFresh(botObj, [
-                "click mo lang any game table — g ako 1v1!",
-                "bomb man or tetris? sabihin mo lang sa chat!",
+                "click any game table to start a 1v1!",
+                "bomb man or tetris? just drop it in chat!",
               ])
             : pickFresh(botObj, [
                 isHoliday()
-                  ? "cozy ng christmas jazz vibes dito no?"
-                  : "click mo lang games tab kung gusto mo mag-1v1!",
-                "fun fact: pwede ka mag-share ng game link sa messenger para 2p agad",
+                  ? "cozy holiday jazz vibes in here, right?"
+                  : "tip: hit the lock icon up top to invite friends to a private room!",
+                "tip: click the tv icon up top to watch youtube videos in sync!",
               ]);
         api.npcSpeak(botObj.spec.id, ambientLine, true);
       }
@@ -833,7 +883,7 @@
 
   function handleGameClosed(detail) {
     const api = lobby();
-    if (!api || !detail || !detail.wasBot || api.getRealUserCount() > 1) return;
+    if (!api || isPrivateRoom() || !detail || !detail.wasBot || api.getRealUserCount() > 1) return;
     state.lastGamePlayed = detail.game || "";
     const friendly = gameLabel(detail.game);
     const opp = String(detail.opponentName || "").toLowerCase();
@@ -853,15 +903,18 @@
     scheduleReply(900, () => {
       if (!state.activeBots.has(botObj.spec.id) || api.getRealUserCount() > 1) return;
       const line = detail.hadResult
-        ? pickFresh(botObj, [
-            `gg ${selfName()}!! rematch ulit sa ${friendly}?`,
-            `nice game sa ${friendly}! g pa isa?`,
-            `solid match haha, ibang game naman?`,
-          ])
-        : pickFresh(botObj, [
-            `nice warmup sa ${friendly}! sabihin mo lang pag rematch`,
-            `g ulit anytime ${selfName()}! try mo rin ibang games`,
-          ]);
+        ? pickFresh(
+            botObj,
+            tl()
+              ? [`gg ${selfName()}!! rematch ulit sa ${friendly}?`, `nice game sa ${friendly}! g pa isa?`]
+              : [`gg ${selfName()}!! rematch in ${friendly}?`, `fun ${friendly} match! up for another round?`]
+          )
+        : pickFresh(
+            botObj,
+            tl()
+              ? [`nice warmup sa ${friendly}! sabihin mo lang pag rematch`, `g ulit anytime ${selfName()}!`]
+              : [`nice warmup in ${friendly}! down for a full round anytime`, `fun match ${selfName()} — try another game next?`]
+          );
       api.npcSpeak(botObj.spec.id, line, true);
       api.npcReact(botObj.spec.id, "heart");
       botObj.lastSpokeAt = Date.now();

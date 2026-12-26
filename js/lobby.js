@@ -298,12 +298,15 @@
     selfGameStatus: "",
     users: new Map(),
     gameListeners: [],
+    watchListeners: [],
     presenceListeners: [],
     channelReadyListeners: [],
     selfChatListeners: [],
     selfReactionListeners: [],
     roomChangeListeners: [],
     enterListeners: [],
+    privateRoomSlug: "",
+    bgmSuppressed: false,
     roomsRefreshTimer: null,
     unknownSlugCheckedAt: {},
     hiddenDoodles: new Set(),
@@ -2405,7 +2408,10 @@
     const db = getSupabaseClient();
     if (!db || !state.profile || state.channel) return;
 
-    const channel = db.channel(LOBBY_CHANNEL_NAME, {
+    const activeChannelName = state.privateRoomSlug
+      ? `${LOBBY_CHANNEL_NAME}:p:${state.privateRoomSlug}`
+      : LOBBY_CHANNEL_NAME;
+    const channel = db.channel(activeChannelName, {
       config: {
         presence: { key: state.selfId },
         broadcast: { self: false },
@@ -2498,6 +2504,17 @@
     channel.on("broadcast", { event: "game" }, ({ payload }) => {
       if (!payload || payload.from === state.selfId) return;
       state.gameListeners.forEach((fn) => {
+        try {
+          fn(payload);
+        } catch (err) {
+          // Ignore listener error
+        }
+      });
+    });
+
+    channel.on("broadcast", { event: "watch" }, ({ payload }) => {
+      if (!payload || payload.from === state.selfId) return;
+      state.watchListeners.forEach((fn) => {
         try {
           fn(payload);
         } catch (err) {
@@ -3525,6 +3542,11 @@
       state.currentRoom = "games";
     }
 
+    const rawPrivRoom = (urlParams.get("lobby") || "").trim().toLowerCase();
+    if (/^[a-z0-9][a-z0-9_-]{1,22}$/.test(rawPrivRoom)) {
+      state.privateRoomSlug = rawPrivRoom;
+    }
+
     if (window.HngtGuard && typeof window.HngtGuard.checkAccess === "function") {
       const access = await window.HngtGuard.checkAccess();
       if (access && access.banned) return;
@@ -3535,6 +3557,7 @@
     state.selfPos = randomSpawnPos();
 
     setupSfxToggle();
+    setupPrivateRoomControls();
     setupShareDoodleBtn();
     setupSketchpad();
     setupAvatarModal();
@@ -3631,6 +3654,84 @@
     });
   }
 
+  function setupPrivateRoomControls() {
+    const createBtn = document.getElementById("privateRoomBtn");
+    const pillEl = document.getElementById("privateRoomPill");
+    const slugEl = document.getElementById("privateRoomSlugText");
+    const copyBtn = document.getElementById("privateRoomCopyBtn");
+    const leaveBtn = document.getElementById("privateRoomLeaveBtn");
+
+    async function copyText(url) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+          await navigator.clipboard.writeText(url);
+          return true;
+        } catch (e) {}
+      }
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = url;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function buildRoomUrl(slug) {
+      const base = `${window.location.origin}${window.location.pathname}`;
+      return `${base}?lobby=${encodeURIComponent(slug)}`;
+    }
+
+    if (state.privateRoomSlug) {
+      if (pillEl) pillEl.hidden = false;
+      if (slugEl) slugEl.textContent = `private: ${state.privateRoomSlug}`;
+      if (createBtn) createBtn.hidden = true;
+      if (copyBtn) {
+        copyBtn.addEventListener("click", async () => {
+          MacSfx.click();
+          const ok = await copyText(buildRoomUrl(state.privateRoomSlug));
+          const orig = copyBtn.textContent;
+          copyBtn.textContent = ok ? "copied!" : "link";
+          setTimeout(() => { copyBtn.textContent = orig; }, 1600);
+        });
+      }
+      if (leaveBtn) {
+        leaveBtn.addEventListener("click", () => {
+          MacSfx.click();
+          const url = new URL(window.location.href);
+          url.searchParams.delete("lobby");
+          window.location.href = url.toString();
+        });
+      }
+    } else {
+      if (pillEl) pillEl.hidden = true;
+      if (createBtn) {
+        createBtn.hidden = false;
+        createBtn.addEventListener("click", async () => {
+          MacSfx.click();
+          const words = ["cozy", "chill", "hang", "vibe", "late", "club"];
+          const w = words[Math.floor(Math.random() * words.length)];
+          const code = Math.random().toString(36).slice(2, 5);
+          const slug = `${w}-${code}`;
+          const targetUrl = buildRoomUrl(slug);
+          await copyText(targetUrl);
+          window.location.href = targetUrl;
+        });
+      }
+    }
+  }
+
+  // =========================================================================
+  // Global Window Bridge (Lobby <-> Mini-Games / Watch / Bots)
+  // =========================================================================
+
     window.HngtLobby = {
       getSelf() {
         return {
@@ -3638,6 +3739,35 @@
           name: (state.profile && state.profile.name) || "guest",
           room: state.currentRoom,
         };
+      },
+      isPrivateRoom() {
+        return Boolean(state.privateRoomSlug);
+      },
+      getPrivateRoomSlug() {
+        return state.privateRoomSlug || "";
+      },
+      setBgmSuppressed(suppressed) {
+        state.bgmSuppressed = Boolean(suppressed);
+        if (state.bgmSuppressed) {
+          LobbyBgm.pause();
+        } else {
+          LobbyBgm.resume();
+        }
+      },
+      sendWatchEvent(payload) {
+        if (!state.channel || !state.channelReady || !state.profile) return;
+        state.channel.send({
+          type: "broadcast",
+          event: "watch",
+          payload: {
+            ...payload,
+            from: state.selfId,
+            fromName: state.profile.name,
+          },
+        });
+      },
+      onWatchEvent(fn) {
+        if (typeof fn === "function") state.watchListeners.push(fn);
       },
       getActiveUserIds() {
         return new Set(Array.from(state.users.keys()).filter((id) => !isNpcId(id)));
@@ -3672,7 +3802,7 @@
       npcInviteGame(id, botName, gameKey) {
         if (!isNpcId(id)) return;
         appendBotGameInviteCard(id, botName, gameKey);
-        showSpeechBubble(id, `tara ${GAME_INVITE_LABELS[gameKey] || gameKey}?`, false);
+        showSpeechBubble(id, `play ${GAME_INVITE_LABELS[gameKey] || gameKey}?`, false);
         MacSfx.arrive();
       },
       onSelfChat(fn) {

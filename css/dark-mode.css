@@ -203,6 +203,39 @@
   color: #ff9ea0;
 }
 
+:root[data-theme="dark"] .lobby-private-pill {
+  background: linear-gradient(180deg, #1b283b 0%, #152031 100%);
+  border-color: #32507c;
+  color: #8ab8ff;
+}
+
+:root[data-theme="dark"] .lobby-private-action,
+:root[data-theme="dark"] .lobby-private-leave {
+  background: rgba(138, 184, 255, 0.14);
+  color: #9ec5ff;
+}
+
+:root[data-theme="dark"] .lobby-watch-window {
+  background: #1b1d23;
+  border-color: #363a45;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme="dark"] .watch-status-text {
+  color: #9ca3b4;
+}
+
+:root[data-theme="dark"] .watch-url-form {
+  background: linear-gradient(180deg, #242730 0%, #1d2028 100%);
+  border-top-color: #323642;
+}
+
+:root[data-theme="dark"] .watch-url-input {
+  background: #14161b;
+  border-color: #393e4c;
+  color: #eef0f5;
+}
+
 :root[data-theme="dark"] .lobby-avatar.is-self .lobby-avatar-name {
   color: #8ab8ff;
   border-color: #365c96;

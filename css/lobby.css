@@ -126,6 +126,156 @@ body.lobby-page {
   color: #888888;
 }
 
+.lobby-icon-btn.is-active {
+  border-color: #2c76df;
+  color: #1c52a4;
+}
+
+.lobby-icon-btn[hidden] {
+  display: none;
+}
+
+/* Private Friend-Group Room Pill */
+.lobby-private-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #1c52a4;
+  background: linear-gradient(180deg, #f3f8ff 0%, #e4efff 100%);
+  border: 1px solid #a8c7f5;
+  border-radius: 999px;
+  padding: 2px 6px 2px 8px;
+  white-space: nowrap;
+}
+
+.lobby-private-pill[hidden] {
+  display: none;
+}
+
+.lobby-private-action,
+.lobby-private-leave {
+  border: none;
+  background: rgba(28, 82, 164, 0.1);
+  color: #1c52a4;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  cursor: pointer;
+  line-height: 1.3;
+}
+
+.lobby-private-leave {
+  padding: 0 5px;
+  font-size: 12px;
+}
+
+.lobby-private-action:hover,
+.lobby-private-leave:hover {
+  background: rgba(28, 82, 164, 0.2);
+}
+
+/* Synced YouTube Watch-Together Floating Mac Mini-Player */
+.lobby-watch-window {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  width: min(360px, calc(100vw - 24px));
+  background: #ffffff;
+  border: 1px solid #a8a8b0;
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+  z-index: 420;
+  display: flex;
+  flex-direction: column;
+}
+
+.lobby-watch-window[hidden] {
+  display: none;
+}
+
+.watch-titlebar {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  gap: 8px;
+}
+
+.watch-titlebar .modal-title {
+  margin-left: 6px;
+}
+
+.watch-status-text {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 600;
+  color: #5c606a;
+  white-space: nowrap;
+}
+
+.watch-player-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #111216;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.watch-player-stage iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.watch-empty-state {
+  font-size: 11px;
+  color: #a6aab5;
+  text-align: center;
+  padding: 14px;
+  user-select: none;
+}
+
+.watch-empty-state[hidden] {
+  display: none;
+}
+
+.watch-url-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  background: linear-gradient(180deg, #f5f5f7 0%, #e7e7eb 100%);
+  border-top: 1px solid #c8c8ce;
+}
+
+.watch-url-input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: #111111;
+  background: #ffffff;
+  border: 1px solid #b5b5bc;
+  border-radius: 4px;
+  text-transform: none;
+}
+
+.watch-load-btn {
+  padding: 3px 10px;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
 /* Split Main Body: B&W Room (Left) + Ephemeral Chat Panel (Right) */
 .lobby-body {
   display: grid;

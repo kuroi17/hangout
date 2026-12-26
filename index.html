@@ -75,9 +75,9 @@
     <link rel="stylesheet" href="css/aqua-system.css" />
     <link rel="stylesheet" href="css/layout.css?v=3" />
     <link rel="stylesheet" href="css/components.css?v=2" />
-    <link rel="stylesheet" href="css/lobby.css?v=18" />
+    <link rel="stylesheet" href="css/lobby.css?v=19" />
     <link rel="stylesheet" href="css/lobby-games.css?v=11" />
-    <link rel="stylesheet" href="css/dark-mode.css?v=5" />
+    <link rel="stylesheet" href="css/dark-mode.css?v=6" />
     <link rel="stylesheet" href="css/holiday.css?v=9" />
     <script src="js/holiday.js?v=2"></script>
   </head>
@@ -148,8 +148,57 @@
                   games<span class="lobby-room-badge" id="roomCountGames" hidden></span>
                 </button>
               </div>
+              <div class="lobby-private-pill" id="privateRoomPill" hidden>
+                <span id="privateRoomSlugText">private</span>
+                <button type="button" class="lobby-private-action" id="privateRoomCopyBtn" title="copy invite link">copy</button>
+                <button type="button" class="lobby-private-leave" id="privateRoomLeaveBtn" title="return to public lobby" aria-label="Leave private room">&times;</button>
+              </div>
             </div>
             <div class="lobby-titlebar-right">
+              <button
+                type="button"
+                class="aqua-button aqua-button-platinum lobby-icon-btn"
+                id="privateRoomBtn"
+                title="create private friend room"
+                aria-label="Create private friend room"
+              >
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="aqua-button aqua-button-platinum lobby-icon-btn"
+                id="watchTogetherBtn"
+                title="watch together (youtube)"
+                aria-label="Watch YouTube together"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="20" height="15" x="2" y="7" rx="2" ry="2" />
+                  <polyline points="17 2 12 7 7 2" />
+                </svg>
+              </button>
               <button
                 type="button"
                 class="aqua-button aqua-button-platinum lobby-icon-btn"
@@ -1085,6 +1134,48 @@
       </div>
     </div>
 
+    <!-- Synced YouTube Watch-Together Floating Mini-Player -->
+    <div
+      class="lobby-watch-window"
+      id="lobbyWatchWindow"
+      role="dialog"
+      aria-label="Watch together"
+      hidden
+    >
+      <div class="modal-titlebar watch-titlebar">
+        <div class="window-dots">
+          <button
+            type="button"
+            class="window-dot window-dot-red"
+            id="watchCloseDot"
+            title="close watch together"
+            aria-label="Close watch together"
+          ></button>
+          <span class="window-dot window-dot-yellow" aria-hidden="true"></span>
+          <span class="window-dot window-dot-green" aria-hidden="true"></span>
+        </div>
+        <span class="modal-title">watch together</span>
+        <span class="watch-status-text" id="watchStatusText">youtube sync</span>
+      </div>
+      <div class="watch-player-stage" id="watchPlayerStage">
+        <div class="watch-empty-state" id="watchEmptyState">
+          paste any youtube link below to watch in sync
+        </div>
+      </div>
+      <form class="watch-url-form" id="watchUrlForm" autocomplete="off">
+        <input
+          type="text"
+          id="watchUrlInput"
+          class="watch-url-input"
+          placeholder="paste youtube url..."
+          aria-label="YouTube video URL"
+        />
+        <button type="submit" class="aqua-button aqua-button-blue watch-load-btn">
+          play
+        </button>
+      </form>
+    </div>
+
     <!-- Supabase JS v2 SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/config.js"></script>
@@ -1096,8 +1187,9 @@
     <script src="js/footer-modals.js?v=2"></script>
     <script src="js/vendor/chess.min.js"></script>
     <script src="js/doodle-guard.js?v=1"></script>
-    <script src="js/lobby.js?v=27"></script>
+    <script src="js/lobby.js?v=28"></script>
     <script src="js/lobby-games.js?v=16"></script>
-    <script src="js/lobby-bots.js?v=2"></script>
+    <script src="js/lobby-watch.js?v=1"></script>
+    <script src="js/lobby-bots.js?v=3"></script>
   </body>
 </html>
