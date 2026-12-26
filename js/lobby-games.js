@@ -3059,10 +3059,6 @@
         }
         st.holdCtx.restore();
       }
-      const holdBtn = document.getElementById("tetrisHoldBtn");
-      if (holdBtn) {
-        holdBtn.disabled = st.phase !== "playing" || st.holdUsed || tetrisSelfSlot(st) < 0;
-      }
     }
     if (st.oppCtx) {
       drawTetrisBoard(st.oppCtx, st.oppGrid, null, 8, false);
@@ -3235,11 +3231,8 @@
           <canvas class="tetris-canvas" id="tetrisCanvas" width="200" height="400"></canvas>
         </div>
         <div class="tetris-sidebar">
-          <div class="tetris-side-card tetris-hold-card">
-            <div class="tetris-hold-head">
-              <span class="tetris-side-label">hold</span>
-              <button type="button" class="aqua-button aqua-button-platinum tetris-swap-btn" id="tetrisHoldBtn" title="swap block (C)">swap</button>
-            </div>
+          <div class="tetris-side-card">
+            <span class="tetris-side-label">hold</span>
             <canvas class="tetris-hold-canvas" id="tetrisHoldCanvas" width="68" height="42"></canvas>
           </div>
           <div class="tetris-side-card">
@@ -3256,7 +3249,7 @@
           </div>
         </div>
       </div>
-      <div class="game-mini-hint">←/→ move · ↑ rotate · c swap · space drop</div>
+      <div class="game-mini-hint">←/→ move · ↑ rotate · shift hold · space drop</div>
       <div class="game-pad-deck" aria-label="Handheld game controls">
         <div class="vba-dpad" id="tetrisDpad" role="group" aria-label="Directional pad">
           <div class="vba-dpad-arm is-up" data-arm="up"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></div>
@@ -3266,7 +3259,7 @@
           <div class="vba-dpad-arm is-down" data-arm="down"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
         </div>
         <div class="vba-actions is-dual">
-          <button type="button" class="vba-action-btn" data-tkey="swap" aria-label="Swap held block">swap</button>
+          <button type="button" class="vba-action-btn" data-tkey="swap" aria-label="Hold block">hold</button>
           <button type="button" class="vba-action-btn" data-tkey="rot" aria-label="Rotate">rot</button>
           <button type="button" class="vba-action-btn is-raised" data-tkey="drop" aria-label="Hard drop">drop</button>
         </div>
@@ -3281,14 +3274,6 @@
     st.holdCtx = st.holdCanvas ? st.holdCanvas.getContext("2d") : null;
     st.oppCanvas = document.getElementById("tetrisOppCanvas");
     st.oppCtx = st.oppCanvas ? st.oppCanvas.getContext("2d") : null;
-
-    const holdBtn = document.getElementById("tetrisHoldBtn");
-    if (holdBtn) {
-      holdBtn.addEventListener("click", () => {
-        if (holdBtn.blur) holdBtn.blur();
-        tetrisHoldSwap(st);
-      });
-    }
 
     const triggerTetrisDir = (dir) => {
       if (st.phase !== "playing" || tetrisSelfSlot(st) < 0) return;
@@ -5023,7 +5008,7 @@
       } else if (k === "arrowup" || k === "w" || k === "x") {
         e.preventDefault();
         if (!e.repeat) tetrisRotate(st);
-      } else if (k === "c" || k === "shift") {
+      } else if (k === "shift" || e.code === "ShiftLeft" || e.code === "ShiftRight" || k === "c") {
         e.preventDefault();
         if (!e.repeat) tetrisHoldSwap(st);
       } else if (k === " ") {
