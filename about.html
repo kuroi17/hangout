@@ -9,6 +9,7 @@
           if (localStorage.getItem("hngt_theme_v1") === "dark") {
             document.documentElement.dataset.theme = "dark";
           }
+          if (/bot|crawl|spider|slurp|google|bing|duckduck|baidu|yandex|facebookexternalhit|twitterbot|linkedinbot|discordbot|whatsapp|applebot/i.test(navigator.userAgent || "")) return;
           if (!localStorage.getItem("hngt_lobby_profile_v1")) {
             window.location.replace(
               window.location.pathname.endsWith(".html") ? "index.html" : "/"
@@ -74,16 +75,16 @@
         <div class="site-header">
           <!-- Apple 2001 Style Segmented Tabs -->
           <nav class="apple-tab-bar" aria-label="Main Navigation">
-            <a href="hangout.html" class="apple-tab-logo" title="hngt">hngt</a>
+            <a href="/hangout" class="apple-tab-logo" title="hngt">hngt</a>
             <ul class="apple-tab-links">
               <li class="apple-tab-item">
-                <a href="index.html" class="apple-tab-link">Lobby</a>
+                <a href="/" class="apple-tab-link">Lobby</a>
               </li>
               <li class="apple-tab-item">
-                <a href="directory.html" class="apple-tab-link">Directory</a>
+                <a href="/directory" class="apple-tab-link">Directory</a>
               </li>
               <li class="apple-tab-item active">
-                <a href="about.html" class="apple-tab-link">About</a>
+                <a href="/about" class="apple-tab-link">About</a>
               </li>
             </ul>
           </nav>
@@ -207,9 +208,9 @@
           Copyright &copy; 2001–2003 hngt. All rights reserved.
         </p>
         <div class="footer-utility-links">
-          <a href="privacy.html" class="header-blue-link">Privacy Policy</a>
+          <a href="/privacy" class="header-blue-link">Privacy Policy</a>
           <span class="utility-separator">&bull;</span>
-          <a href="about.html" class="header-blue-link">How hngt Works</a>
+          <a href="/about" class="header-blue-link">How hngt Works</a>
           <span class="utility-separator">&bull;</span>
           <a
             href="#contactModal"

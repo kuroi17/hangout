@@ -1,48 +1,54 @@
 # hngt (`hangouttt.me`)
 
-A lightweight, zero-account public video hangout directory inspired by early 2001 desktop UI. Join, talk, and leave — no sign-up required.
+A free, zero-login browser hangout inspired by early 2001 Mac OS X Aqua UI and Notion-style hand-drawn doodles. Sketch an avatar, walk into a shared room, play live multiplayer mini-games, or join open study and video rooms — join, talk, and leave with zero accounts or downloads.
 
 ![hngt Banner](assets/banner.png)
 
 ## Live Site
 
-- **Main Directory:** [https://hangouttt.me/](https://hangouttt.me/)
+- **Interactive Doodle Lobby & Games:** [https://hangouttt.me/](https://hangouttt.me/)
+- **Live Video Room Directory:** [https://hangouttt.me/directory](https://hangouttt.me/directory)
+- **Game Room:** [https://hangouttt.me/play](https://hangouttt.me/play)
 - **Study Rooms:** [https://hangouttt.me/study-rooms](https://hangouttt.me/study-rooms)
-- **Coding Rooms:** [https://hangouttt.me/coding-rooms](https://hangouttt.me/coding-rooms)
-- **Group Video Rooms:** [https://hangouttt.me/random-rooms](https://hangouttt.me/random-rooms)
 
 ## Features
 
-- **Zero Accounts:** Browse and join live public video rooms with no sign-up, passwords, or tracking.
-- **Instant Embedded Rooms:** Launch peer-to-peer live video rooms directly inside hngt with real-time participant counts, or connect optional Google Meet rooms.
-- **Private & Auto-Expiring Rooms:** Optional passcode protection, 15/30/45-minute durations, and evergreen community rooms.
-- **Built-in Discovery & Moderation:** Category filters, live search, sorting, one-click Random Meet, community reporting, and automated abuse protection.
+- **Zero Accounts, Instant Drop-In:** Pick a preset Notion-style doodle avatar or draw your own on the sketchpad and walk straight into the lobby in seconds.
+- **6 Real-Time Multiplayer Mini-Games:** Play **Tetris**, **Bomb Man**, **Chess**, **Ping Pong**, **Connect 4**, and **Tic-Tac-Toe** live with other visitors (2P via Supabase Broadcast) or solo against built-in bots.
+- **Open Video & Study Rooms:** Browse or create instant public/passcode-protected rooms for studying, music & chill, gaming, and casual chat.
+- **Multi-Layer Client & Community Safety:**
+  - **47.5 KB In-Browser CNN (`js/doodle-guard.js` + `assets/doodle-guard.bin`):** Pure vanilla JS neural network trained on open-source QuickDraw data that checks custom avatar sketches locally in ~40ms before they enter the lobby (zero cloud APIs, zero TF.js bloat).
+  - **Chat Profanity & Link Filters, Community Avatar Flagging, Room Reporting, and Passcode-Protected Rooms.**
+- **Light & Dark Mode + Ambient Jazz BGM:** Full 2001 Aqua aesthetic in both Light and Dark mode with toggleable background music and sound effects.
 
 ## Tech Stack
 
-- **Frontend:** Vanilla HTML, CSS, and JavaScript (no build step required)
-- **Backend / Realtime:** Supabase (PostgreSQL, Realtime Presence, RPC)
-- **Serverless API:** Vercel Functions (`api/access.js`)
-- **Video Rooms:** Self-hosted WebRTC (MiroTalk P2P) + optional Google Meet
+- **Frontend:** Vanilla HTML, CSS, and JavaScript (no framework, no build step)
+- **Realtime & Persistence:** Supabase (Realtime Broadcast + Presence for zero-DB lobby movement & games, PostgreSQL + RLS for room listings)
+- **Serverless API:** Vercel Functions (`api/og.js`, `api/access.js`)
+- **Video Rooms:** Self-hosted WebRTC (MiroTalk P2P) + optional Google Meet links
+- **Client-Side Moderation:** Custom 3-layer BatchNorm-fused CNN (`scripts/train_doodle_guard.py`)
 
 ## Project Structure
 
 ```text
-├── api/                 # Vercel serverless endpoints (ban/access guard)
-├── assets/              # Site icons, banners, and static media
-├── css/                 # Design system, layout, and component stylesheets
-├── js/                  # App logic, Supabase client, room manager, validation
-├── index.html           # Main public directory
+├── api/                 # Vercel serverless endpoints (dynamic OG tags, ban/access guard)
+├── assets/              # Logos, icons, doodle avatars, room artwork, BGM, doodle-guard.bin
+├── css/                 # 2001 Aqua design system, lobby, mini-games, dark mode stylesheets
+├── js/                  # Lobby engine, multiplayer mini-games, doodle guard, room directory
+├── scripts/             # Reproducible CNN training script for doodle-guard.bin
+├── index.html           # Interactive virtual doodle lobby & games room
+├── directory.html       # Public video & study room directory
 ├── room.html            # Embedded live video room wrapper
-├── hangout.html         # Direct room landing page
-├── about.html           # About & FAQ page
+├── hangout.html         # Product overview page
+├── about.html           # How hngt works & community guidelines
 ├── privacy.html         # Privacy policy
-└── vercel.json          # Routing & security headers
+└── vercel.json          # Clean URLs, OG rewrites, redirects & security headers
 ```
 
 ## Running Locally
 
-Because the frontend uses vanilla HTML/CSS/JS, you can run it with any static server:
+Because the frontend uses vanilla HTML/CSS/JS, run it with any static server:
 
 ```bash
 git clone https://github.com/kuroi17/hangout.git
@@ -54,7 +60,7 @@ Then open `http://localhost:3000` in your browser.
 
 ## Contributing
 
-Contributions, bug reports, and feature ideas are welcome! Please read our [Contributing Guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before opening a pull request.
+Contributions, bug reports, and mini-game ideas are welcome! Please read our [Contributing Guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before opening a pull request.
 
 ## Author
 
